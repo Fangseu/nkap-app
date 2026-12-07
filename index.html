@@ -2990,7 +2990,10 @@ function tCotStatutBadge(s){
 }
 
 // ── Tirage au sort ────────────────────────────────────────────────
-function genererTirage(tontineId,membres,montantPart,moisDebut,anneeDebut,methode){
+// Durée du cycle (duree_mois, 12 par défaut) : gain = part × durée ; pour 12 mois, résultat identique à avant.
+function finsTrimestre(D){var f=[];for(var q=3;q<=D;q+=3)f.push(q);return f.length?f:[D];}
+function genererTirage(tontineId,membres,montantPart,moisDebut,anneeDebut,methode,duree){
+  var D=parseInt(duree)||12;
   // Construire le pool initial (1 entree par part par membre)
   function buildPool(){
     var p=[];
@@ -2999,7 +3002,7 @@ function genererTirage(tontineId,membres,montantPart,moisDebut,anneeDebut,method
     for(var i=p.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var tmp=p[i];p[i]=p[j];p[j]=tmp;}
     return p;
   }
-  var gainFixe=montantPart*12;
+  var gainFixe=montantPart*D;
   var N=membres.reduce(function(s,m){return s+m.nb_parts;},0);
   var col=N*montantPart; // N*montantPart collecte chaque mois
   var slots=[],pool=buildPool(),fond=0;
@@ -3012,15 +3015,15 @@ function genererTirage(tontineId,membres,montantPart,moisDebut,anneeDebut,method
     // rotation continue sur les derniers mois de chaque trimestre (3, 6, 9, 12,
     // puis 3, 6, 9, 12...). Ex: excedent=3 -> mois 3,6,9 (1 chacun) ; excedent=6
     // -> mois 3,6 ont 2 bonus, mois 9,12 en ont 1 chacun.
-    var excedent=Math.max(0,N-12);
-    var moisFinTrimestre=[3,6,9,12];
+    var excedent=Math.max(0,N-D);
+    var moisFinTrimestre=finsTrimestre(D);
     var bonusParMois={};
     for(var u=0;u<excedent;u++){
-      var moisT=moisFinTrimestre[u%4];
+      var moisT=moisFinTrimestre[u%moisFinTrimestre.length];
       bonusParMois[moisT]=(bonusParMois[moisT]||0)+1;
     }
 
-    for(var mois=1;mois<=12;mois++){
+    for(var mois=1;mois<=D;mois++){
       var ym=tMoisLabel(mois,moisDebut,anneeDebut);
       var dispo=col+fond;
       var nbBonusTrim=bonusParMois[mois]||0;
@@ -3052,12 +3055,12 @@ function genererTirage(tontineId,membres,montantPart,moisDebut,anneeDebut,method
     // pas d'un calendrier trimestriel. Le dernier mois solde le pool restant
     // pour garantir que tous les membres aient gagne en fin de cycle.
     var poolRestant=N;
-    for(var mois2=1;mois2<=12;mois2++){
+    for(var mois2=1;mois2<=D;mois2++){
       var ym2=tMoisLabel(mois2,moisDebut,anneeDebut);
       var dispo2=col+fond;
       var nbG2=gainFixe>0?Math.floor(dispo2/gainFixe):0;
       if(nbG2>poolRestant)nbG2=poolRestant;
-      if(mois2===12&&poolRestant>0)nbG2=poolRestant;
+      if(mois2===D&&poolRestant>0)nbG2=poolRestant;
       fond=dispo2-(nbG2*gainFixe);
       poolRestant-=nbG2;
       var done2={};
@@ -3113,6 +3116,7 @@ function rTontine(){
           '</div>'+
           '<div style="display:flex;gap:8px">'+
           (t.statut==="brouillon"?'<button onclick="event.stopPropagation();lancerTirage(\''+t.id+'\',this)" class="btn btn-primary btn-sm">🎲 Lancer le tirage</button>':'')+
+          (t.statut==="brouillon"?'<button onclick="event.stopPropagation();ouvrirTirageManuel(\''+t.id+'\')" class="btn btn-secondary btn-sm" title="L\'association a déjà fait son tirage : saisir l\'ordre des bénéficiaires">✍️ Saisir un tirage déjà fait</button>':'')+
           (t.statut==="brouillon"?'<button onclick="event.stopPropagation();supprimerCycleBrouillon(\''+t.id+'\')" class="btn btn-danger btn-sm">🗑 Supprimer</button>':'')+
           (t.statut==="en_negociation"?'<button onclick="event.stopPropagation();window._tontineId=\''+t.id+'\';supprimerTirage(\''+t.id+'\')" class="btn btn-danger btn-sm">🗑 Suppr. tirage</button>':'')+
           (t.statut==="en_negociation"?'<button onclick="event.stopPropagation();verrouillerTirage(\''+t.id+'\',this)" class="btn btn-secondary btn-sm" style="border-color:var(--green);color:var(--green)">🔒 Verrouiller</button>':'')+
@@ -3199,26 +3203,26 @@ function verifierPariteTontine(){
     // Pot Mensuel (nouveau systeme) : gain fixe = part x 12, comme Gain Fixe,
     // mais l'excedent au-dela de 12 parts (multiple de 3 obligatoire) genere
     // un gagnant bonus supplementaire aux mois de fin de trimestre (3,6,9,12).
-    var gainPot=mp*12;
-    var excedentPot=Math.max(0,N-12);
+    var gainPot=mp*duree;
+    var excedentPot=Math.max(0,N-duree);
     var p2=document.getElementById('m2-preview');
     if(p2)p2.textContent=(gainPot>=1000?(gainPot/1000).toFixed(0)+'k':gainPot)+' '+getSym();
     if(excedentPot>0&&excedentPot%3!==0){
       el.style.background='rgba(244,100,95,.08)';el.style.borderLeft='3px solid var(--red)';
-      var cibleBasse=12+Math.floor(excedentPot/3)*3,cibleHaute=cibleBasse+3;
-      el.innerHTML='<strong style="color:var(--red)">&#x274C; Pot Mensuel : au-delà de 12 parts, l\'excédent doit être un multiple de 3</strong><br>'
+      var cibleBasse=duree+Math.floor(excedentPot/3)*3,cibleHaute=cibleBasse+3;
+      el.innerHTML='<strong style="color:var(--red)">&#x274C; Pot Mensuel : au-delà de '+duree+' parts (la durée), l\'excédent doit être un multiple de 3</strong><br>'
         +'<span style="font-size:12px">Actuellement '+N+' parts, soit '+excedentPot+' en trop (non multiple de 3). '
         +'<button onclick="ajusterParts('+cibleBasse+')" style="background:var(--accent);color:#1a1400;border:none;border-radius:4px;padding:3px 10px;font-size:11px;cursor:pointer;margin-left:4px">Ramener à '+cibleBasse+'</button> '
         +'<button onclick="ajusterParts('+cibleHaute+')" style="background:var(--accent);color:#1a1400;border:none;border-radius:4px;padding:3px 10px;font-size:11px;cursor:pointer;margin-left:4px">Monter à '+cibleHaute+'</button></span>';
     } else {
-      var moisFinTrimestrePreview=[3,6,9,12];
+      var moisFinTrimestrePreview=finsTrimestre(duree);
       var bonusParMoisPreview={};
-      for(var up=0;up<excedentPot;up++){bonusParMoisPreview[moisFinTrimestrePreview[up%4]]=(bonusParMoisPreview[moisFinTrimestrePreview[up%4]]||0)+1;}
-      var bonusTxt=[3,6,9,12].filter(function(mo){return bonusParMoisPreview[mo];}).map(function(mo){return 'mois '+mo+' (+'+bonusParMoisPreview[mo]+')';}).join(', ');
+      for(var up=0;up<excedentPot;up++){bonusParMoisPreview[moisFinTrimestrePreview[up%moisFinTrimestrePreview.length]]=(bonusParMoisPreview[moisFinTrimestrePreview[up%moisFinTrimestrePreview.length]]||0)+1;}
+      var bonusTxt=moisFinTrimestrePreview.filter(function(mo){return bonusParMoisPreview[mo];}).map(function(mo){return 'mois '+mo+' (+'+bonusParMoisPreview[mo]+')';}).join(', ');
       el.style.background='rgba(62,207,142,.08)';el.style.borderLeft='3px solid var(--green)';
       el.innerHTML='<strong style="color:var(--green)">&#x2705; '+N+' parts · Pot Mensuel</strong><br>'
         +'<span style="font-size:12px">Gain/gagnant : <strong style="color:var(--accent)">'+gainPot+' '+getSym()+'</strong>'
-        +' · 1 gagnant/mois'+(excedentPot>0?' + bonus trimestriel : '+bonusTxt:' (aucun bonus, '+N+' ≤ 12 parts)')+'</span>';
+        +' · 1 gagnant/mois'+(excedentPot>0?' + bonus trimestriel : '+bonusTxt:' (aucun bonus, '+N+' ≤ '+duree+' parts)')+'</span>';
     }
   } else {
     var gainFixe=mp*duree;
@@ -3282,8 +3286,8 @@ function validerNouveauCycle(){
   if(N<2){showErr("Attribuez au moins 2 parts");return;}
   var dureeCheck=parseEntier((E("t-duree")||{}).value,{fallback:12,min:1,max:60});
   var methodeCheck=(document.querySelector('input[name="t-methode"]:checked')||{}).value||"fixe";
-  if(methodeCheck==='pot'&&N>12&&(N-12)%3!==0){
-    showErr("Pot Mensuel : au-delà de 12 parts, l'excédent doit être un multiple de 3 (actuellement "+N+" parts, soit "+(N-12)+" en trop). Ajustez le nombre de parts.");return;
+  if(methodeCheck==='pot'&&N>dureeCheck&&(N-dureeCheck)%3!==0){
+    showErr("Pot Mensuel : au-delà de "+dureeCheck+" parts (la durée du cycle), l'excédent doit être un multiple de 3 (actuellement "+N+" parts, soit "+(N-dureeCheck)+" en trop). Ajustez le nombre de parts.");return;
   }
 
   // Désactiver le bouton
@@ -3411,6 +3415,186 @@ function lancerTirage(tId, btn){
   });
 }
 
+// ── Tirage déjà fait par l'association : saisie manuelle de l'ordre des bénéficiaires ──
+// Tous les cas : les deux méthodes (le nombre prévu par mois n'est qu'un repère), ordre complet ou partiel
+// (« Compléter au hasard »), cycle qui commence ou déjà commencé avant Nkap (mois passés marqués réglés).
+var _tm={};
+function ouvrirTirageManuel(tId){
+  if(!CA||!isAdmin()){toastErr("Permission refusée");return;}
+  Promise.all([
+    sb.from("tontines").select("*").eq("id",tId).eq("association_id",CA.id).maybeSingle(),
+    sb.from("tontine_membres").select("*").eq("tontine_id",tId)
+  ]).then(function(rs){
+    var t=rs[0].data, membres=rs[1].data||[];
+    if(!t){alert("Cycle introuvable.");return;}
+    if(t.statut!=="brouillon"){alert("Ce cycle a déjà un tirage. Supprimez-le d'abord pour en saisir un autre.");return;}
+    if(!membres.length){alert("Aucun membre dans ce cycle.");return;}
+    membres.forEach(function(m){var mb=MC.find(function(x){return x.id===m.membre_id;});m._nom=mb?mb.prenom+" "+mb.nom:"Membre";});
+    // nombre de bénéficiaires prévus chaque mois par la méthode du cycle : un repère, pas une obligation
+    var prevus={};
+    genererTirage(tId,membres,t.montant_part,t.mois_debut,t.annee_debut,t.methode_calcul||'fixe',t.duree_mois||12)
+      .forEach(function(s){prevus[s.mois_num]=(prevus[s.mois_num]||0)+1;});
+    var D=parseInt(t.duree_mois)||12;
+    _tm={t:t,D:D,membres:membres,prevus:prevus,place:{},gain:(+t.montant_part||0)*D,passes:0,notifier:true};
+    for(var mo=1;mo<=D;mo++)_tm.place[mo]=[];
+    var ov=E("tm-overlay");if(ov)ov.remove();
+    ov=document.createElement("div");ov.id="tm-overlay";
+    ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9000;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:24px 12px";
+    document.body.appendChild(ov);
+    tmRendre();
+  });
+}
+function tmNom(mid){var m=_tm.membres.find(function(x){return x.membre_id===mid;});return m?m._nom:"—";}
+function tmRestant(mid){
+  var m=_tm.membres.find(function(x){return x.membre_id===mid;});var n=0;
+  for(var mo=1;mo<=_tm.D;mo++)n+=_tm.place[mo].filter(function(x){return x===mid;}).length;
+  return (m?m.nb_parts:0)-n;
+}
+function tmTotaux(){
+  var N=_tm.membres.reduce(function(s,m){return s+m.nb_parts;},0),places=0;
+  for(var mo=1;mo<=_tm.D;mo++)places+=_tm.place[mo].length;
+  return {N:N,places:places};
+}
+function tmRendre(){
+  var ov=E("tm-overlay");if(!ov)return;
+  var t=_tm.t,sym=getSym(),tot=tmTotaux();
+  var complet=tot.places===tot.N;
+  var lignes="";
+  for(var mo=1;mo<=_tm.D;mo++){
+    var ym=tMoisLabel(mo,t.mois_debut,t.annee_debut),pl=_tm.place[mo],prev=_tm.prevus[mo]||0;
+    var col=pl.length===prev?"var(--green)":(pl.length?"var(--accent)":"var(--text3)");
+    var dispo=_tm.membres.filter(function(m){return tmRestant(m.membre_id)>0;});
+    lignes+='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--border)">'+
+      '<div style="width:118px;flex:none"><div style="font-weight:700;color:var(--text);font-size:13px">Mois '+mo+'</div>'+
+      '<div style="font-size:11px;color:var(--text3)">'+tMoisStr(ym)+(mo<=_tm.passes?' · <span style="color:var(--green)">déjà réglé</span>':'')+'</div></div>'+
+      '<div style="flex:1;min-width:180px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">'+
+      pl.map(function(mid,i){return '<span style="display:inline-flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:3px 6px 3px 10px;font-size:12px;color:var(--text)">'+esc(tmNom(mid))+
+        '<button onclick="tmRetirer('+mo+','+i+')" title="Retirer" style="border:none;background:none;color:var(--red);cursor:pointer;font-size:14px;line-height:1">×</button></span>';}).join("")+
+      (dispo.length?'<select onchange="tmAjouter('+mo+',this.value)" style="width:auto;font-size:12px;padding:4px 8px"><option value="">+ ajouter…</option>'+
+        dispo.map(function(m){return '<option value="'+m.membre_id+'">'+esc(m._nom)+' ('+tmRestant(m.membre_id)+' part'+(tmRestant(m.membre_id)>1?'s':'')+' à placer)'+(pl.indexOf(m.membre_id)>=0?' — déjà ce mois':'')+'</option>';}).join("")+'</select>':'')+
+      '</div>'+
+      '<div style="flex:none;font-size:11px;color:'+col+'" title="Nombre de bénéficiaires prévu par la méthode du cycle (simple repère)">'+pl.length+' / '+prev+' prévu'+(prev>1?'s':'')+'</div>'+
+      '</div>';
+  }
+  var restants=_tm.membres.filter(function(m){return tmRestant(m.membre_id)>0;});
+  var optPasses='<option value="0">Aucun — le cycle commence avec Nkap</option>';
+  for(var k=1;k<=_tm.D;k++)optPasses+='<option value="'+k+'"'+(_tm.passes===k?' selected':'')+'>Mois 1 à '+k+' (jusqu\'à '+tMoisStr(tMoisLabel(k,t.mois_debut,t.annee_debut))+')</option>';
+  ov.innerHTML='<div style="background:var(--bg2);border:1px solid var(--border);border-radius:16px;max-width:860px;width:100%;padding:24px">'+
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px">'+
+    '<div><div style="font-family:\'DM Serif Display\',serif;font-size:22px;color:var(--text)">✍️ Saisir un tirage déjà fait</div>'+
+    '<div style="font-size:13px;color:var(--text2);margin-top:4px">'+esc(t.nom)+' · '+tot.N+' parts · '+_tm.D+' mois · méthode '+((t.methode_calcul||'fixe')==='pot'?'Pot mensuel':'Gain fixe')+'</div></div>'+
+    '<button onclick="tmFermer()" style="border:none;background:none;color:var(--text2);font-size:22px;cursor:pointer">✕</button></div>'+
+    '<div style="font-size:12.5px;color:var(--text2);margin:10px 0 14px;line-height:1.5">Placez chaque bénéficiaire au mois décidé par l\'association. Chaque membre doit apparaître autant de fois qu\'il a de parts. '+
+    'Le nombre « prévu » par mois est celui de la méthode du cycle : un repère, vous pouvez vous en écarter. Si seule une partie de l\'ordre est décidée, « Compléter au hasard » place le reste.</div>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">'+
+    (restants.length?restants.map(function(m){return '<span style="font-size:11px;padding:3px 9px;border-radius:20px;background:rgba(245,200,66,.12);color:var(--accent)">'+esc(m._nom)+' : '+tmRestant(m.membre_id)+' à placer</span>';}).join("")
+      :'<span style="font-size:12px;color:var(--green);font-weight:600">✅ Toutes les parts sont placées</span>')+'</div>'+
+    '<div style="border-bottom:1px solid var(--border)">'+lignes+'</div>'+
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:16px">'+
+    '<div class="form-group" style="margin:0"><label>Gain par bénéficiaire ('+sym+')</label><input type="number" min="0" value="'+_tm.gain+'" onchange="_tm.gain=+this.value||0"></div>'+
+    '<div class="form-group" style="margin:0"><label>Mois déjà réglés avant Nkap</label><select onchange="_tm.passes=+this.value;tmRendre()">'+optPasses+'</select></div>'+
+    '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);margin-top:22px"><input type="checkbox"'+(_tm.notifier?' checked':'')+' onchange="_tm.notifier=this.checked" style="width:auto"> Prévenir les membres de leur mois</label>'+
+    '</div>'+
+    (_tm.passes?'<div class="alert alert-info" style="margin-top:12px;font-size:12px">Le cycle a commencé avant Nkap : à l\'enregistrement, le tirage est verrouillé, les cotisations des mois 1 à '+_tm.passes+' sont marquées payées et les gains de ces mois marqués versés. Les mois suivants se gèrent normalement.</div>'
+      :'<div style="font-size:12px;color:var(--text3);margin-top:10px">À l\'enregistrement, le tirage passe en négociation comme un tirage automatique : vous pourrez encore faire des échanges, puis verrouiller.</div>')+
+    '<div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px">'+
+    '<button onclick="tmToutEffacer()" class="btn btn-secondary">Tout effacer</button>'+
+    (complet?'':'<button onclick="tmCompleter()" class="btn btn-secondary">🎲 Compléter au hasard</button>')+
+    '<button onclick="tmFermer()" class="btn btn-secondary">Annuler</button>'+
+    '<button id="tm-enregistrer" onclick="tmEnregistrer()" class="btn btn-primary"'+(complet?'':' disabled title="Placez toutes les parts d\'abord"')+'>Enregistrer le tirage ('+tot.places+'/'+tot.N+')</button>'+
+    '</div></div>';
+}
+function tmAjouter(mo,mid){
+  if(!mid)return;
+  if(tmRestant(mid)<=0){tmRendre();return;}
+  if(_tm.place[mo].indexOf(mid)>=0&&!confirm(tmNom(mid)+" est déjà bénéficiaire ce mois-ci. L'ajouter une seconde fois (deux parts gagnantes le même mois) ?")){tmRendre();return;}
+  _tm.place[mo].push(mid);tmRendre();
+}
+function tmRetirer(mo,i){_tm.place[mo].splice(i,1);tmRendre();}
+function tmToutEffacer(){if(!confirm("Effacer tous les bénéficiaires saisis ?"))return;for(var mo=1;mo<=_tm.D;mo++)_tm.place[mo]=[];tmRendre();}
+function tmFermer(){var ov=E("tm-overlay");if(ov)ov.remove();_tm={};}
+// place au hasard les parts restantes : d'abord jusqu'au nombre prévu de chaque mois, puis là où il y a le moins de monde
+function tmCompleter(){
+  var pool=[];
+  _tm.membres.forEach(function(m){for(var r=tmRestant(m.membre_id);r>0;r--)pool.push(m.membre_id);});
+  for(var i=pool.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var x=pool[i];pool[i]=pool[j];pool[j]=x;}
+  function placer(mo){for(var k=0;k<pool.length;k++){if(_tm.place[mo].indexOf(pool[k])<0){_tm.place[mo].push(pool.splice(k,1)[0]);return true;}}return false;}
+  for(var mo=1;mo<=_tm.D&&pool.length;mo++){while(_tm.place[mo].length<(_tm.prevus[mo]||0)&&pool.length){if(!placer(mo))break;}}
+  var garde=0;
+  while(pool.length&&garde++<500){
+    var ordre=[];for(var m2=1;m2<=_tm.D;m2++)ordre.push(m2);
+    ordre.sort(function(a,b){return _tm.place[a].length-_tm.place[b].length||b-a;});
+    var fait=false;for(var q=0;q<ordre.length&&!fait;q++)fait=placer(ordre[q]);
+    if(!fait){_tm.place[_tm.D].push(pool.shift());}
+  }
+  tmRendre();
+}
+// insertion des places du tirage, avec les mêmes replis de colonnes que le tirage automatique
+function insererSlotsTirage(slots){
+  return sb.from("tontine_tirage").insert(slots).then(function(r1){
+    if(!r1||!r1.error)return r1;
+    var s2=slots.map(function(s){return {tontine_id:s.tontine_id,association_id:s.association_id,mois_num:s.mois_num,mois_calendrier:s.mois_calendrier,membre_id:s.membre_id,nb_parts_ce_mois:s.nb_parts_ce_mois,montant_gain:s.montant_gain,est_mois_trim:s.est_mois_trim};});
+    return sb.from("tontine_tirage").insert(s2).then(function(r2){
+      if(!r2||!r2.error)return r2;
+      return sb.from("tontine_tirage").insert(slots.map(function(s){return {tontine_id:s.tontine_id,association_id:s.association_id,mois_num:s.mois_num,mois_calendrier:s.mois_calendrier,membre_id:s.membre_id};}));
+    });
+  });
+}
+function tmEnregistrer(){
+  var t=_tm.t,tot=tmTotaux(),tId=t.id;
+  if(tot.places!==tot.N){alert("Placez toutes les parts avant d'enregistrer ("+tot.places+"/"+tot.N+").");return;}
+  if(!(_tm.gain>0)){alert("Indiquez le gain par bénéficiaire.");return;}
+  var passes=_tm.passes||0,notifier=_tm.notifier,gain=_tm.gain;
+  if(passes&&!confirm("Le tirage sera enregistré et verrouillé.\n\nLes cotisations des mois 1 à "+passes+" seront marquées payées et les gains de ces mois marqués versés (situation d'avant Nkap).\n\nContinuer ?"))return;
+  var btn=E("tm-enregistrer");if(btn){btn.disabled=true;btn.textContent="Enregistrement…";}
+  var col=tot.N*(+t.montant_part||0),fond=0,slots=[],pot=(t.methode_calcul||'fixe')==='pot';
+  for(var mo=1;mo<=_tm.D;mo++){
+    var ym=tMoisLabel(mo,t.mois_debut,t.annee_debut),pl=_tm.place[mo];
+    fond+=col-pl.length*gain;
+    pl.forEach(function(mid,i){slots.push({tontine_id:tId,association_id:CA.id,mois_num:mo,mois_calendrier:ym,membre_id:mid,nb_parts_ce_mois:1,montant_gain:gain,collecte_mois:col,surplus_fond:fond,est_mois_trim:pot&&i>0});});
+  }
+  function echec(msg){toastErr(msg);if(btn){btn.disabled=false;btn.textContent="Enregistrer le tirage";}}
+  sb.from("tontine_tirage").delete().eq("tontine_id",tId).then(function(){
+    return insererSlotsTirage(slots);
+  }).then(function(ri){
+    if(ri&&ri.error){echec("Erreur lors de l'enregistrement du tirage : "+ri.error.message);return;}
+    if(!passes){
+      tmFermer();
+      if(notifier){finaliserTirage(tId,null);return;}
+      sb.from("tontines").update({statut:"en_negociation",date_tirage:td()}).eq("id",tId).then(function(){window._tontineId=tId;toastOk("✍️ Tirage enregistré — voici le calendrier");G("tontine-calendrier");});
+      return;
+    }
+    // cycle déjà commencé : verrouiller, générer les cotisations, marquer les mois passés réglés
+    sb.from("tontines").update({statut:"verrouille",verrouille_par:CU.id,date_verrouillage:new Date().toISOString(),date_tirage:td()}).eq("id",tId)
+      .then(function(){return genererCotisations(tId);})
+      .then(function(){
+        var moisPasses=[];for(var k=1;k<=passes;k++)moisPasses.push(k);
+        var maintenant=new Date().toISOString();
+        var majCot=moisPasses.map(function(k){
+          return sb.from("tontine_cotisations").update({statut:"valide",date_paiement:tMoisLabel(k,t.mois_debut,t.annee_debut)+"-01",valide_par:CU.id,date_validation:maintenant})
+            .eq("tontine_id",tId).eq("association_id",CA.id).eq("mois_num",k);
+        });
+        return Promise.all(majCot).then(function(){
+          return sb.from("tontine_tirage").select("id,membre_id,mois_num,mois_calendrier,montant_gain").eq("tontine_id",tId).eq("association_id",CA.id).lte("mois_num",passes);
+        }).then(function(rt){
+          var dist=(rt.data||[]).map(function(s){var d=s.mois_calendrier+"-01";return {tontine_id:tId,association_id:CA.id,tirage_id:s.id,membre_id:s.membre_id,mois_calendrier:s.mois_calendrier,
+            montant:s.montant_gain||gain,statut:"verse",verse_par:CU.id,date_versement:d,confirme_par_beneficiaire:true,date_confirmation:d+"T12:00:00Z",reunion_id:null};});
+          return dist.length?sb.from("tontine_distributions").insert(dist):null;
+        });
+      })
+      .then(function(rd){
+        if(rd&&rd.error)toastErr("Tirage enregistré, mais les gains passés n'ont pas pu être marqués versés : "+rd.error.message);
+        if(typeof appliquerHotesTontine==="function")appliquerHotesTontine();
+        if(notifier){var sym2=getSym();slots.filter(function(s){return s.mois_num>passes;}).forEach(function(s){notifierWATontine(s.membre_id,tMoisStr(s.mois_calendrier),s.montant_gain,sym2);notifierEmailTontine(s.membre_id,tMoisStr(s.mois_calendrier),s.montant_gain,sym2);});}
+        tmFermer();
+        window._tontineId=tId;
+        toastOk("✍️ Tirage enregistré et verrouillé — mois 1 à "+passes+" marqués réglés");
+        G("tontine-calendrier");
+      })
+      .catch(function(e){echec("Erreur : "+(e&&e.message?e.message:e));});
+  });
+}
+
 function verrouillerTirage(tId, btn){
   if(!confirm("Verrouiller le tirage définitivement ?\nPlus aucun échange membre ne sera possible (sauf échange exceptionnel admin)."))return;
   if(btn){btn.disabled=true;}
@@ -3433,13 +3617,14 @@ function verrouillerTirage(tId, btn){
 
 function genererCotisations(tId){
   if(!CA||!isAdmin()){toastErr("Permission refusée");return;}
-  // Générer les lignes tontine_cotisations pour tous les membres et les 12 mois
-  sb.from("tontines").select("*").eq("id",tId).eq("association_id",CA.id).maybeSingle().then(function(rt){
+  // Générer les lignes tontine_cotisations pour tous les membres, sur toute la durée du cycle
+  // (renvoie une promesse : la saisie d'un tirage déjà fait attend la fin pour marquer les mois déjà réglés)
+  return sb.from("tontines").select("*").eq("id",tId).eq("association_id",CA.id).maybeSingle().then(function(rt){
     var t=rt.data;
-    sb.from("tontine_membres").select("*").eq("tontine_id",tId).then(function(rm){
+    return sb.from("tontine_membres").select("*").eq("tontine_id",tId).then(function(rm){
       var membres=rm.data||[];
       var inserts=[];
-      for(var mois=1;mois<=12;mois++){
+      for(var mois=1;mois<=(parseInt(t.duree_mois)||12);mois++){
         var ym=tMoisLabel(mois,t.mois_debut,t.annee_debut);
         membres.forEach(function(m){
           inserts.push({
@@ -3452,8 +3637,8 @@ function genererCotisations(tId){
           });
         });
       }
-      sb.from("tontine_cotisations").insert(inserts).then(function(){
-        sb.from("tontines").update({statut:"en_cours"}).eq("id",tId);
+      return sb.from("tontine_cotisations").insert(inserts).then(function(){
+        return sb.from("tontines").update({statut:"en_cours"}).eq("id",tId);
       });
     });
   });
@@ -3529,7 +3714,8 @@ function rTontineCalendrier(){
         '<div style="font-size:32px;margin-bottom:12px">🎲</div>'+
         '<div style="font-size:16px;font-weight:600;color:var(--text);margin-bottom:8px">Le tirage n\'a pas encore été lancé</div>'+
         '<div style="font-size:13px;color:var(--text2);margin-bottom:20px">'+mbrs.length+' membre(s) · '+N+' parts au total</div>'+
-        (t.statut==="brouillon"?'<button onclick="lancerTirage(\''+tId+'\',this)" class="btn btn-primary" style="margin:0 auto">🎲 Lancer le tirage</button>':'')+
+        (t.statut==="brouillon"?'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button onclick="lancerTirage(\''+tId+'\',this)" class="btn btn-primary">🎲 Lancer le tirage</button>'+
+          '<button onclick="ouvrirTirageManuel(\''+tId+'\')" class="btn btn-secondary">✍️ Saisir un tirage déjà fait</button></div>':'')+
         '</div>';
       // Member list
       if(mbrs.length){
@@ -3568,7 +3754,7 @@ function rTontineCalendrier(){
     }
 
     h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px">';
-    for(var mois=1;mois<=12;mois++){
+    for(var mois=1;mois<=(parseInt(t.duree_mois)||12);mois++){ // toute la durée du cycle
       var m=parMois[mois];if(!m)continue;
       var isTrim=m.est_trim;
       var now=new Date(),ymNow=(now.getFullYear()+"-"+(now.getMonth()<9?"0":"")+(now.getMonth()+1));
