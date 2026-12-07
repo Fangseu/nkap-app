@@ -8619,11 +8619,16 @@ async function rSuperAdmin() {
   SA_ALL_ASSOC = ra.data || [];
 
   // ── Compter membres par association ──────────────────────────────
-  var rm = await sb.from('membres').select('association_id');
+  // La table membres n'est lisible que pour ses propres associations : la fonction sa_compte_membres
+  // (réservée au super-admin) renvoie seulement les compteurs de toutes les associations.
   var mCount = {};
-  (rm.data || []).forEach(function(m) {
-    mCount[m.association_id] = (mCount[m.association_id] || 0) + 1;
-  });
+  var rc = await sb.rpc('sa_compte_membres');
+  if (!rc.error) {
+    (rc.data || []).forEach(function(x) { mCount[x.association_id] = +x.nb || 0; });
+  } else {
+    var rm = await sb.from('membres').select('association_id');
+    (rm.data || []).forEach(function(m) { mCount[m.association_id] = (mCount[m.association_id] || 0) + 1; });
+  }
 
   var total    = SA_ALL_ASSOC.length;
   var gratuits = SA_ALL_ASSOC.filter(function(a){return !a.plan||a.plan==='gratuit'||a.plan==='essai';}).length;
@@ -12826,9 +12831,15 @@ async function _loadSAData() {
   if (!IS_SUPERADMIN) return;
   var ra = await sb.from('associations').select('*').order('created_at', {ascending:false});
   SA_ALL_ASSOC = ra.data || [];
-  var rm = await sb.from('membres').select('association_id');
+  // compteurs de toutes les associations (fonction réservée au super-admin, sans données personnelles)
   var mCount = {};
-  (rm.data || []).forEach(function(m){ mCount[m.association_id] = (mCount[m.association_id]||0)+1; });
+  var rc = await sb.rpc('sa_compte_membres');
+  if (!rc.error) {
+    (rc.data || []).forEach(function(x){ mCount[x.association_id] = +x.nb || 0; });
+  } else {
+    var rm = await sb.from('membres').select('association_id');
+    (rm.data || []).forEach(function(m){ mCount[m.association_id] = (mCount[m.association_id]||0)+1; });
+  }
   return {assocs: SA_ALL_ASSOC, mCount: mCount};
 }
 
