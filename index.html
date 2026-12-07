@@ -1387,7 +1387,7 @@ function chargeD(){
       .ilike("email", email)
       .then(function(r2){
         var pending=(r2.data||[]).filter(function(r){return r.associations;});
-        if(!pending.length) return afficherErreurCompte();
+        if(!pending.length) return creerAssoEnAttente() || afficherErreurCompte();
         // Mettre à jour auth_user_id pour tous les enregistrements trouvés
         var updates=pending.map(function(ud){
           return sb.from("utilisateurs")
@@ -1406,6 +1406,18 @@ function chargeD(){
             });
         });
       });
+  });
+}
+
+// Fondateur inscrit avec confirmation d'e-mail : son association n'a pas pu être créée à l'inscription
+// (pas encore de session). Le nom a été gardé avec le compte : on la crée à la première connexion.
+function creerAssoEnAttente(){
+  var md=(CU&&CU.user_metadata)||{};
+  if(!md.nkap_assoc||window._creationAssoFaite) return null;
+  window._creationAssoFaite=true;
+  return sb.rpc("creer_mon_association",{p_nom:md.nkap_assoc,p_prenom:md.prenom||null,p_nom_famille:md.nom||null}).then(function(r){
+    if(r.error){console.warn("[inscription] création de l'association impossible",r.error);return afficherErreurCompte();}
+    return chargeD();
   });
 }
 
@@ -1654,8 +1666,12 @@ function doRegister(){
     .ilike("email",emailN).is("auth_user_id",null)
     .then(function(ck){
       var pending=(ck.data||[]).find(function(u){return u.role==="membre";});
+      if(!pending&&!asso){btn.innerHTML="Créer mon espace gratuit";btn.disabled=false;showAM("Renseignez le nom de votre association.");return;}
 
-      sb.auth.signUp({email:emailN,password:pwd,options:{emailRedirectTo:null}}).then(function(r){
+      // Le nom de l'association voyage avec le compte : si l'e-mail doit d'abord être confirmé,
+      // l'association est créée à la première connexion (creerAssoEnAttente dans chargeD).
+      var meta=pending?{prenom:prenom,nom:nom}:{nkap_assoc:asso,prenom:prenom,nom:nom};
+      sb.auth.signUp({email:emailN,password:pwd,options:{emailRedirectTo:null,data:meta}}).then(function(r){
         if(r.error){
           btn.innerHTML="Créer mon espace gratuit";btn.disabled=false;
           var msg=r.error.message.toLowerCase();
@@ -1693,29 +1709,28 @@ function doRegister(){
           return;
         }
 
-        // ── NOUVEAU FONDATEUR : créer une association ──
-        if(!asso){btn.innerHTML="Créer mon espace gratuit";btn.disabled=false;showAM("Renseignez le nom de votre association.");return;}
-        var slug=asso.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40)+"-"+Date.now().toString(36);
-        sb.from("associations").insert({nom:asso,slug:slug}).select().single().then(function(ra){
-          if(ra.error){btn.innerHTML="Créer mon espace gratuit";btn.disabled=false;showAM("Erreur: "+ra.error.message);return;}
-          sb.from("utilisateurs").insert({association_id:ra.data.id,auth_user_id:r.data.user.id,email:emailN,prenom:prenom,nom:nom,role:"admin"}).then(function(){
-            btn.innerHTML="Créer mon espace gratuit";btn.disabled=false;
-            aTab(0);
-            var liEmail=E("li-email");if(liEmail)liEmail.value=emailN;
-            var authMsg=E("auth-msg");authMsg.className="";
-            if(r.data&&r.data.session){
-              CU=r.data.session.user;
-              chargeD().then(function(role){if(role!=="membre"){showSS("app");rDash();}});
-              return;
-            }
-            authMsg.style.cssText="background:rgba(26,158,122,.1);border:1px solid rgba(62,207,142,.4);border-radius:10px;padding:16px;text-align:center;margin-bottom:16px;";
-            authMsg.innerHTML=
-              '<div style="font-size:22px;margin-bottom:8px">📧</div>'+
-              '<div style="font-weight:700;color:var(--green);font-size:15px;margin-bottom:6px">Compte créé !</div>'+
-              '<div style="font-size:13px;color:var(--text2);line-height:1.5">Email de confirmation envoyé à<br><strong style="color:var(--text)">'+emailN+'</strong></div>'+
-              '<div style="font-size:12px;color:var(--text3);margin-top:10px">Vérifiez vos spams, puis connectez-vous.</div>';
-            authMsg.classList.remove("hidden");
-          });
+        // ── NOUVEAU FONDATEUR : l'association est créée côté base (fonction creer_mon_association),
+        //    tout de suite si la session est ouverte, sinon à la première connexion après confirmation de l'e-mail ──
+        function finInscription(){
+          btn.innerHTML="Créer mon espace gratuit";btn.disabled=false;
+          aTab(0);
+          var liEmail=E("li-email");if(liEmail)liEmail.value=emailN;
+          var authMsg=E("auth-msg");authMsg.className="";
+          authMsg.style.cssText="background:rgba(26,158,122,.1);border:1px solid rgba(62,207,142,.4);border-radius:10px;padding:16px;text-align:center;margin-bottom:16px;";
+          authMsg.innerHTML=
+            '<div style="font-size:22px;margin-bottom:8px">📧</div>'+
+            '<div style="font-weight:700;color:var(--green);font-size:15px;margin-bottom:6px">Compte créé !</div>'+
+            '<div style="font-size:13px;color:var(--text2);line-height:1.5">Email de confirmation envoyé à<br><strong style="color:var(--text)">'+emailN+'</strong></div>'+
+            '<div style="font-size:12px;color:var(--text3);margin-top:10px">Vérifiez vos spams, puis connectez-vous : votre espace « '+esc(asso)+' » sera prêt à la première connexion.</div>';
+          authMsg.classList.remove("hidden");
+        }
+        if(!(r.data&&r.data.session)){finInscription();return;}
+        CU=r.data.session.user;
+        sb.rpc("creer_mon_association",{p_nom:asso,p_prenom:prenom,p_nom_famille:nom}).then(function(rc){
+          btn.innerHTML="Créer mon espace gratuit";btn.disabled=false;
+          if(rc.error){showAM("Erreur à la création de l'association : "+rc.error.message);return;}
+          window._creationAssoFaite=true;
+          chargeD().then(function(role){if(role!=="membre"){showSS("app");rDash();}});
         });
       }).catch(function(e){
         btn.innerHTML="Créer mon espace gratuit";btn.disabled=false;
@@ -8228,18 +8243,14 @@ function ouvrirCreerAssociation(){
   var nom=prompt("Nom de la nouvelle association à créer :");
   if(!nom||!nom.trim())return;
   nom=nom.trim();
-  var slug=nom.toLowerCase().replace(/[^a-z0-9]+/g,"-").slice(0,40)+"-"+Date.now().toString(36);
   sb.from("utilisateurs").select("prenom,nom").eq("auth_user_id",CU.id).limit(1).then(function(pr){
     var prof=(pr.data&&pr.data[0])||{};
-    sb.from("associations").insert({nom:nom,slug:slug}).select().single().then(function(ra){
-      if(ra.error){toastErr("Erreur: "+ra.error.message);return;}
-      sb.from("utilisateurs").insert({
-        association_id:ra.data.id,auth_user_id:CU.id,email:CU.email,
-        prenom:prof.prenom||"",nom:prof.nom||"",role:"admin"
-      }).select().single().then(function(ru){
-        if(ru.error){toastErr("Erreur: "+ru.error.message);return;}
+    // création côté base (association + ligne admin en une fois) : l'insertion directe était refusée par les règles RLS
+    sb.rpc("creer_mon_association",{p_nom:nom,p_prenom:prof.prenom||null,p_nom_famille:prof.nom||null,p_nouvelle:true}).then(function(rc){
+      if(rc.error){toastErr("Erreur: "+rc.error.message);return;}
+      sb.from("utilisateurs").select("*,associations(*)").eq("auth_user_id",CU.id).eq("association_id",rc.data).single().then(function(ru){
+        if(ru.error||!ru.data){toastErr("Association créée, mais impossible de l'ouvrir : reconnectez-vous.");return;}
         toastOk('Association "'+nom+'" créée !');
-        ru.data.associations=ra.data;
         var p=E("asso-picker");if(p)p.remove();
         routerUtilisateur(ru.data);
       });
