@@ -991,7 +991,7 @@ function G(p){
   else if(p==="cotisations-nouvelle")pSels();
   else if(p==="adhesion-fonds"){pSels();rAdh();}
   else if(p==="adhesion-paiements"){pSels();rAdh();}
-  else if(p==="adhesion-nouveau")pSels();
+  else if(p==="adhesion-nouveau"){pSels();_initMultiMembres("adh-m");}
   else if(p==="retards-liste"){pSels();rRets();}
   else if(p==="retards-nouveau"){pSels();pSelsReunions();}
   else if(p==="amendes-liste"){pSels();rAms();}
@@ -1018,7 +1018,7 @@ function G(p){
   else if(p==="caisses-liste")rCaisses();
   else if(p==="caisses-nouvelle"){}
   else if(p==="caisse-detail"){rCaisseDetail();}
-  else if(p==="caisse-entree"){_populateCaisseEntreeSource();_populateCaisseMembres("co-entree-membre");var ced=E("co-entree-dt");if(ced)ced.value=td();var cen=E("caisse-entree-nom");if(cen)cen.textContent=CAISSE_NOM;}
+  else if(p==="caisse-entree"){_populateCaisseEntreeSource();_populateCaisseMembres("co-entree-membre");_initMultiMembres("co-entree-membre");var ced=E("co-entree-dt");if(ced)ced.value=td();var cen=E("caisse-entree-nom");if(cen)cen.textContent=CAISSE_NOM;}
   else if(p==="caisse-sortie"){_populateCaisseMembres("co-sortie-membre");var csd=E("co-sortie-dt");if(csd)csd.value=td();var csn=E("caisse-sortie-nom");if(csn)csn.textContent=CAISSE_NOM;}
   else if(p==="comptabilite")initCompta();
   else if(p==="alertes")rAlertes();
@@ -1038,7 +1038,7 @@ function G(p){
   else if(p==="sa-modifier")rSAModifier();
   else if(p==="sa-alertes")rSAAlertes();
   else if(p==="vente-fond"){pSels2();rVAFond();}
-  else if(p==="vente-depot"){pSels2();var vd=E("va-dep-dt");if(vd)vd.value=td();var vm=E("va-dep-mois");if(vm)vm.value=td().slice(0,7);}
+  else if(p==="vente-depot"){pSels2();_initMultiMembres("va-dep-membre");var vd=E("va-dep-dt");if(vd)vd.value=td();var vm=E("va-dep-mois");if(vm)vm.value=td().slice(0,7);}
   else if(p==="vente-prets"){pSels2();rVAPrets();}
   else if(p==="vente-pret-new"){pSels2();var vpd=E("va-p-dt");if(vpd)vpd.value=td();sH("va-p-preview","");}
   else if(p==="vente-bilan"){initVABilan();rVABilan();rVAHistorique();}
@@ -1050,6 +1050,51 @@ function pSels(){
   var opts=MC.filter(function(m){return m.statut==="actif";}).map(function(m){return '<option value="'+m.id+'">'+ esc(m.prenom)+' '+esc(m.nom)+'</option>';}).join('');
   ["cot-m","adh-m","ret-m","am-m","am-membre","don-benef","pret-benef","pret-int-benef","vir-membre","proj-remb-filter"].forEach(function(id){var e=E(id);if(e)e.innerHTML='<option value="">-- Membre --</option>'+opts;});
   var fe=E("cot-fm");if(fe)fe.innerHTML='<option value="">Tous les membres</option>'+opts;
+}
+// ── Saisie groupée : « Plusieurs membres » sous un menu de membre ───
+// Ajoute sous le <select id=selId> une case « Plusieurs membres (même montant) »
+// qui remplace le menu par une liste à cocher. _membresChoisis(selId) renvoie
+// les membres retenus (un seul via le menu, ou tous ceux cochés).
+function _initMultiMembres(selId){
+  var sel=E(selId);if(!sel)return;
+  var fg=sel.closest(".form-group")||sel.parentNode;
+  var old=E(selId+"-multi");if(old)old.remove();
+  sel.style.display="";
+  var actifs=MC.filter(function(m){return m.statut==="actif";});
+  var box=document.createElement("div");
+  box.id=selId+"-multi";box.className="form-group";box.style.gridColumn="1/-1";
+  box.innerHTML='<label style="display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer;margin:0"><input type="checkbox" id="'+selId+'-multi-on" style="width:auto"> Plusieurs membres (même montant pour chacun)</label>'+
+    '<div id="'+selId+'-multi-liste" style="display:none;margin-top:8px">'+
+      '<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;font-size:12px"><a href="#" id="'+selId+'-multi-tous">Tout cocher</a> · <a href="#" id="'+selId+'-multi-aucun">Tout décocher</a> <span id="'+selId+'-multi-nb" style="margin-left:auto;color:var(--text3)">0 sélectionné</span></div>'+
+      '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;max-height:240px;overflow-y:auto">'+
+      actifs.map(function(m){return '<label style="display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-weight:400;margin:0"><input type="checkbox" class="'+selId+'-multi-cb" value="'+m.id+'" style="width:auto"> '+esc(m.prenom)+' '+esc(m.nom)+'</label>';}).join("")+
+      '</div></div>';
+  fg.parentNode.insertBefore(box,fg.nextSibling);
+  function maj(){
+    var n=box.querySelectorAll("."+selId+"-multi-cb:checked").length;
+    E(selId+"-multi-nb").textContent=n+" sélectionné"+(n>1?"s":"");
+  }
+  E(selId+"-multi-on").addEventListener("change",function(){
+    var on=this.checked;
+    E(selId+"-multi-liste").style.display=on?"":"none";
+    sel.style.display=on?"none":"";
+    if(on&&sel.value){var cb=box.querySelector('.'+selId+'-multi-cb[value="'+sel.value+'"]');if(cb)cb.checked=true;}
+    maj();
+  });
+  box.addEventListener("change",function(e){if(e.target.classList.contains(selId+"-multi-cb"))maj();});
+  E(selId+"-multi-tous").addEventListener("click",function(e){e.preventDefault();box.querySelectorAll("."+selId+"-multi-cb").forEach(function(c){c.checked=true;});maj();});
+  E(selId+"-multi-aucun").addEventListener("click",function(e){e.preventDefault();box.querySelectorAll("."+selId+"-multi-cb").forEach(function(c){c.checked=false;});maj();});
+}
+function _multiActif(selId){var c=E(selId+"-multi-on");return !!(c&&c.checked);}
+function _membresChoisis(selId){
+  if(_multiActif(selId))return Array.from(document.querySelectorAll("."+selId+"-multi-cb:checked")).map(function(c){return c.value;});
+  var v=gV(selId);return v?[v]:[];
+}
+// Demande confirmation pour une saisie groupée (rien si un seul membre)
+function _confirmerGroupe(ids,mt,quoi){
+  if(ids.length<2)return true;
+  var sym=getSym();
+  return confirm("Enregistrer "+ids.length+" "+quoi+" de "+fmt(mt)+" "+sym+" (total "+fmt(+(mt*ids.length).toFixed(2))+" "+sym+") ?\n\n"+ids.map(mNm).join("\n"));
 }
 function pSelsReunions(){
   if(!CA)return;
@@ -3896,9 +3941,15 @@ function ouvrirEchange(tId, slotId, membreId, nomMembre, statut, fromMembre){
       : sb.from("membres").select("*").eq("association_id",CA.id).then(function(rm){return rm.data||[];});
     getMembres.then(function(localMC){
     function findMb(id){return localMC.find(function(x){return x.id===id;})||null;}
+    var _monS=slots.find(function(s){return s.id===slotId;});
+    var _maTaille=_monS?_tailleSlot(_monS):1;
+    var nbAutreTaille=0;
     var disponibles=slots.filter(function(s){
       if(s.id===slotId)return false;
       if(fromMembre&&s.mois_calendrier<ymNow)return false;
+      // Échange seulement entre mois de même taille (½ ↔ ½, 1 ↔ 1) : le gain
+      // reste attaché au mois, sinon un ½ part toucherait un gain entier.
+      if(_tailleSlot(s)!==_maTaille){nbAutreTaille++;return false;}
       return true;
     });
     var overlay=document.createElement("div");
@@ -3930,6 +3981,7 @@ function ouvrirEchange(tId, slotId, membreId, nomMembre, statut, fromMembre){
       '<div style="background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:28px;max-width:480px;width:100%;max-height:85vh;overflow-y:auto">'+
       '<div style="font-size:16px;font-weight:700;margin-bottom:6px;color:var(--text)">'+titre+'</div>'+
       '<div style="font-size:13px;color:var(--text2);margin-bottom:14px">'+sousTitre+'</div>'+
+      (nbAutreTaille?'<div style="font-size:12px;color:var(--text3);background:var(--bg3);border-radius:8px;padding:8px 10px;margin-bottom:12px">ℹ️ Seuls les mois de même taille ('+txtParts(_maTaille)+') sont proposés : un échange entre ½ part et part entière fausserait les gains.</div>':'')+
       ((estExcep||fromMembre)?'<div style="margin-bottom:12px"><label style="font-size:12px;color:var(--text2);display:block;margin-bottom:4px">Raison '+(estExcep?'(obligatoire)':'(optionnel)')+'</label><textarea id="echange-raison" style="width:100%;height:52px;font-size:12px;background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px" placeholder="Ex: Je serai absent ce mois-là…"></textarea></div>':'')+
       '<div style="margin-bottom:16px"><label style="font-size:12px;color:var(--text2);display:block;margin-bottom:8px">Choisissez le mois à obtenir en échange :</label>'+
       '<div style="display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto" id="slots-list">'+
@@ -3960,11 +4012,29 @@ function ouvrirEchange(tId, slotId, membreId, nomMembre, statut, fromMembre){
   });
 }
 
+// Taille d'un mois de gain (½, 1…) — les anciens tirages sans valeur valent 1 part
+function _tailleSlot(s){return Math.round((s&&s.nb_parts_ce_mois!=null?+s.nb_parts_ce_mois:1)*100)/100;}
+// Vérifie que deux mois ont la même taille avant de les échanger
+function _verifTailleEchange(slotA,slotB){
+  return sb.from("tontine_tirage").select("id,nb_parts_ce_mois").in("id",[slotA,slotB]).then(function(r){
+    var d=r.data||[];
+    var a=d.find(function(x){return x.id===slotA;}),b=d.find(function(x){return x.id===slotB;});
+    if(!a||!b)throw new Error("Mois introuvable.");
+    if(_tailleSlot(a)!==_tailleSlot(b))throw new Error("Échange impossible : "+txtParts(_tailleSlot(a))+" contre "+txtParts(_tailleSlot(b))+". On ne peut échanger qu'entre mois de même taille (½ ↔ ½, 1 ↔ 1).");
+  });
+}
 function soumettrEchange(tId, slotDemandeur, membreDemandeur, statut, fromMembre){
   var sel=document.querySelector('input[name="echange-slot"]:checked');
   if(!sel){alert("Sélectionnez un slot à échanger");return;}
   var parts=sel.value.split(":");
   var slotAccepteur=parts[0], membreAccepteur=parts[1];
+  if(!soumettrEchange._ok){
+    _verifTailleEchange(slotDemandeur,slotAccepteur).then(function(){
+      soumettrEchange._ok=true;
+      try{soumettrEchange(tId,slotDemandeur,membreDemandeur,statut,fromMembre);}finally{soumettrEchange._ok=false;}
+    }).catch(function(e){alert(e.message||String(e));});
+    return;
+  }
   var raison="";
   var rEl=E("echange-raison");if(rEl)raison=rEl.value.trim();
   var estExcep=statut==="verrouille"||statut==="en_cours";
@@ -4036,6 +4106,7 @@ function repondreEchange(eId, decision){
     // Récupérer les détails de l'échange pour faire le swap
     sb.from('tontine_echanges').select('*').eq('id',eId).maybeSingle().then(function(r){
       var e=r.data;if(!e)return;
+      _verifTailleEchange(e.tirage_demandeur,e.tirage_accepteur).then(function(){
       Promise.all([
         sb.from('tontine_tirage').select('membre_id').eq('id',e.tirage_demandeur).maybeSingle(),
         sb.from('tontine_tirage').select('membre_id').eq('id',e.tirage_accepteur).maybeSingle()
@@ -4053,6 +4124,7 @@ function repondreEchange(eId, decision){
           if(window._envoyerNotifLocale)window._envoyerNotifLocale('✅ Échange accepté','Votre demande d\'échange de mois a été acceptée.','nkap-echange-ok');
         });
       });
+      }).catch(function(err){alert(err.message||String(err));});
     });
   } else {
     sb.from('tontine_echanges').update({statut:decision}).eq('id',eId).then(function(){
@@ -5785,7 +5857,8 @@ function repondreEchangeMembre(eId, decision, mid, aid){
   sb.from('tontine_echanges').select('*').eq('id',eId).maybeSingle().then(function(r){
     var e=r.data;if(!e)return;
     if(decision==='accepte'){
-      // Swap les slots dans tontine_tirage
+      // Swap les slots dans tontine_tirage (seulement entre mois de même taille)
+      _verifTailleEchange(e.tirage_demandeur,e.tirage_accepteur).then(function(){
       Promise.all([
         sb.from('tontine_tirage').update({membre_id:e.accepteur_id}).eq('id',e.tirage_demandeur),
         sb.from('tontine_tirage').update({membre_id:e.demandeur_id}).eq('id',e.tirage_accepteur),
@@ -5815,6 +5888,7 @@ function repondreEchangeMembre(eId, decision, mid, aid){
         // Recharger la fiche
         chargeMembrePortal({email:CU.email});
       });
+      }).catch(function(err){alert(err.message||String(err));});
     } else {
       sb.from('tontine_echanges').update({statut:'refuse',fait_par:mid}).eq('id',eId).then(function(){
         var toast=document.createElement('div');
@@ -9458,10 +9532,12 @@ function rVAFond(){
 
 function addVADepot(){
   if(!CA)return;
-  var mid=gV('va-dep-membre'),mois=(document.getElementById('va-dep-mois')||{}).value||'',mt=+document.getElementById('va-dep-mt').value,dt=(document.getElementById('va-dep-dt')||{}).value||'';
-  if(!mid||!mois||!mt||!dt){alert('Tous les champs sont requis.');return;}
-  sb.from('va_depots').insert({association_id:CA.id,membre_id:mid,mois:mois,montant:mt,date_depot:dt}).then(function(r){
+  var ids=_membresChoisis('va-dep-membre'),mois=(document.getElementById('va-dep-mois')||{}).value||'',mt=+document.getElementById('va-dep-mt').value,dt=(document.getElementById('va-dep-dt')||{}).value||'';
+  if(!ids.length||!mois||!mt||!dt){alert(_multiActif('va-dep-membre')&&!ids.length?'Cochez au moins un membre.':'Tous les champs sont requis.');return;}
+  if(!_confirmerGroupe(ids,mt,'dépôts'))return;
+  sb.from('va_depots').insert(ids.map(function(mid){return {association_id:CA.id,membre_id:mid,mois:mois,montant:mt,date_depot:dt};})).then(function(r){
     if(r.error){toastErr('Erreur: '+r.error.message);return;}
+    if(ids.length>1)toastOk(ids.length+' dépôts enregistrés.');
     G('vente-fond');
   });
 }
@@ -12746,11 +12822,23 @@ function addCotP() {
   sb.from('cotisations').insert(d).then(function(){ G('cotisations-liste'); });
 }
 function addAdhP() {
-  var mid=gV('adh-m'), mt=+E('adh-mt').value, st=E('adh-st').value;
-  if (!mid || !mt) { alert('Membre et montant requis.'); return; }
-  sb.from('adhesions').insert({association_id:CA.id,membre_id:mid,annee:+E('adh-an').value,montant:mt,date_paiement:E('adh-dt').value||null,statut:st}).then(function(){
-    if (st === 'paye') { var nv=(FC[mid]||0)+mt; sb.from('fonds_adhesion').upsert({association_id:CA.id,membre_id:mid,solde:nv},{onConflict:'association_id,membre_id'}).then(function(){FC[mid]=nv; G('adhesion-paiements');}); }
-    else G('adhesion-paiements');
+  var ids=_membresChoisis('adh-m'), mt=+E('adh-mt').value, st=E('adh-st').value;
+  if (!ids.length || !mt) { alert(_multiActif('adh-m')?'Cochez au moins un membre et saisissez le montant.':'Membre et montant requis.'); return; }
+  if (!_confirmerGroupe(ids,mt,'paiements d\'adhésion')) return;
+  var an=+E('adh-an').value, dt=E('adh-dt').value||null;
+  var btn=document.querySelector('[onclick="addAdhP()"]');
+  if(btn){if(btn.disabled)return;btn.disabled=true;}
+  sb.from('adhesions').insert(ids.map(function(mid){return {association_id:CA.id,membre_id:mid,annee:an,montant:mt,date_paiement:dt,statut:st};})).then(function(r){
+    if(btn)btn.disabled=false;
+    if(r.error){toastErr('Erreur : '+r.error.message);return;}
+    if (st !== 'paye') { if(ids.length>1)toastOk(ids.length+' paiements enregistrés.'); G('adhesion-paiements'); return; }
+    var rows=ids.map(function(mid){return {association_id:CA.id,membre_id:mid,solde:+((FC[mid]||0)+mt).toFixed(2)};});
+    sb.from('fonds_adhesion').upsert(rows,{onConflict:'association_id,membre_id'}).then(function(ru){
+      if(ru.error){toastErr('Paiements enregistrés mais erreur fonds adhésion : '+ru.error.message);}
+      else rows.forEach(function(x){FC[x.membre_id]=x.solde;});
+      if(ids.length>1)toastOk(ids.length+' paiements enregistrés.');
+      G('adhesion-paiements');
+    });
   });
 }
 // Après une saisie : confirmation, formulaire vidé, et la liste seulement si le rôle y a accès
@@ -12927,21 +13015,23 @@ function _populateCaisseMembres(selId){
 function addCaisseEntreeP(){
   if(!CAISSE_ID){alert("Aucune caisse sélectionnée.");return;}
   var source=gV("co-entree-source")||"Entrée manuelle";
-  var membreId=gV("co-entree-membre")||null;
+  var ids=_membresChoisis("co-entree-membre");
   var mt=+E("co-entree-mt").value;
   var date=(E("co-entree-dt")||{}).value||td();
   var desc=gV("co-entree-desc");
+  if(_multiActif("co-entree-membre")&&!ids.length){alert("Cochez au moins un membre.");return;}
   if(!mt){alert("Montant requis.");return;}
   if(!desc){alert("Description requise.");return;}
+  if(!_confirmerGroupe(ids,mt,"entrées"))return;
   var btn=document.querySelector("#page-caisse-entree button");
   if(btn){btn.disabled=true;btn.textContent="Enregistrement…";}
-  sb.from("caisse_operations").insert({caisse_id:CAISSE_ID,association_id:CA.id,type:"entree",
-    source:source,membre_id:membreId||null,montant:mt,description:desc,date_operation:date}).then(function(r){
+  sb.from("caisse_operations").insert((ids.length?ids:[null]).map(function(mid){return {caisse_id:CAISSE_ID,association_id:CA.id,type:"entree",
+    source:source,membre_id:mid,montant:mt,description:desc,date_operation:date};})).then(function(r){
     if(btn){btn.disabled=false;btn.textContent="Enregistrer l'entrée";}
     if(r.error){if(r.error.code==="42P01")showCaisseSQL();else alert("Erreur: "+r.error.message);return;}
     var em=E("co-entree-mt");if(em)em.value="";
     var ed=E("co-entree-desc");if(ed)ed.value="";
-    toastOk("Entrée enregistrée !");
+    toastOk(ids.length>1?ids.length+" entrées enregistrées !":"Entrée enregistrée !");
     G("caisse-detail");
   });
 }
