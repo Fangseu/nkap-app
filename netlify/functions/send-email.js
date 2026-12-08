@@ -221,6 +221,14 @@ function contenuTemplate(template, data) {
         cloture: "Merci à tous les votants !",
       };
     }
+    case "alerte_commissaire":
+      return {
+        icone: "🔍",
+        titre: "Contrôle des comptes",
+        souslitre: esc(data.operation),
+        lignes: ligneCard("Montant", data.montant) + ligneCard("Membre concerné", data.membre) + ligneCard("Effectué par", data.par) + ligneCard("Date", data.date) + ligneCard("Détail", data.detail),
+        cloture: "Vous recevez ce message en tant que commissaire aux comptes. Vous pouvez tout vérifier dans l'application (lecture seule).",
+      };
     default:
       return {
         icone: "🔔",

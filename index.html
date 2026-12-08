@@ -1393,6 +1393,7 @@ function loadSBScript(cb){
 function initSB(url,key){
   loadSBScript(function(){
     sb=window.supabase.createClient(url,key);
+    _installerGardeLectureSeule();
     sb.auth.getSession().then(function(res){
       if(res.data&&res.data.session){CU=res.data.session.user;chargeD();}
       else if(window._lpLogin){
@@ -1564,6 +1565,7 @@ function _routerSuite(ud){
     detecterRoleBureau();
     appliquerPermissionsBureau();
     checkSuperAdmin(); // toujours après appliquerPermissionsBureau qui remet les nav-section visibles
+    _activerMasquageLectureSeule();
     return "admin";
   });
 }
@@ -2611,6 +2613,7 @@ function supprimerPaiementAdhesion(id){
     if(paye&&fondApres<0&&!confirm("⚠️ Le fonds d'adhésion de "+nom+" ("+fmt(fondAvant)+" "+sym+") est inférieur au montant supprimé : il a peut-être déjà servi (prêt, don).\nIl sera ramené à 0. Continuer ?"))return;
     sb.from("adhesions").delete().eq("id",id).eq("association_id",CA.id).select("id").then(function(rd){
       if(rd.error||!(rd.data||[]).length){toastErr("Suppression refusée"+(rd.error?" : "+rd.error.message:" (droits insuffisants)")+".");return;}
+      alerterCommissaire("Suppression d'un paiement d'adhésion",a.montant,a.membre_id,"Année "+a.annee+(paye?" — fonds d'adhésion diminué d'autant":""));
       if(!paye){toastOk("Paiement supprimé.");rAdh();return;}
       var nv=Math.max(0,fondApres);
       sb.from("fonds_adhesion").upsert({association_id:CA.id,membre_id:a.membre_id,solde:nv},{onConflict:"association_id,membre_id"}).then(function(ru){
@@ -2686,7 +2689,16 @@ function confirmPay(){
   var tb=E("pay-tb").value,id=E("pay-id").value,dt=E("pay-dt").value;
   sb.from(tb).update({statut:"paye",date_paiement:dt}).eq("id",id).then(function(){closeMO("modal-pay");if(tb==="retards")rRets();else rAms();});
 }
-function delI(table,id,fn){if(!confirm("Supprimer?"))return;sb.from(table).delete().eq("id",id).then(fn);}
+function delI(table,id,fn){
+  if(!confirm("Supprimer?"))return;
+  sb.from(table).select("*").eq("id",id).maybeSingle().then(function(r0){
+    var o=r0.data||{};
+    sb.from(table).delete().eq("id",id).select("id").then(function(r){
+      if(!r.error&&(r.data||[]).length)alerterCommissaire("Suppression ("+table.replace(/_/g," ")+")",o.montant!=null?o.montant:o.capital,o.membre_id||o.beneficiaire_id||o.emprunteur_id,o.motif||o.description||"");
+      if(fn)fn(r);
+    });
+  });
+}
 function prvDon(){
   var mt=+(E("don-mt")||{}).value||0,benef=(E("don-benef")||{}).value;
   var contrib=MC.filter(function(m){return m.statut==="actif"&&m.id!==benef;});
@@ -8160,7 +8172,7 @@ function _renderBureau(b){
       _bCard('🎖️','Président(e)',nomP,'president')+
       _bCard('💰','Trésorier(e)',nomT,'tresorier')+
       _bCard('📋','Secrétaire',nomS,'secretaire')+
-      _bCard('🔍','Commissaire aux comptes',nomC,null)+
+      _bCard('🔍','Commissaire aux comptes (lecture seule)',nomC,'commissaire')+
       _bCard('⚖️','Censeur',nomCe,null)+
       (b.dateDebut?'<div style="grid-column:1/-1;font-size:12px;color:var(--text3);padding-top:4px">En fonction depuis le '+fdD(b.dateDebut)+'</div>':'');
     setTimeout(function(){_verifierAccesBureau(b);},50);
@@ -8200,7 +8212,7 @@ function sauvegarderBureau(){
     _bureauCache={president:presId,tresorier:tresId,secretaire:secId,commissaire:comId,censeur:censId,dateDebut:dateDebut};
     try{localStorage.setItem('nkap-bureau',JSON.stringify(_bureauCache));}catch(e){}
     _syncLegacySignataires(presId,secId);
-    _syncBureauSupabase(presId,tresId,secId);
+    _syncBureauSupabase(presId,tresId,secId,comId);
     toggleBureauEdit();
     _renderBureau(_bureauCache);
     toastOk('Bureau enregistré');
@@ -8214,9 +8226,9 @@ function _syncLegacySignataires(presId,secId){
   if(ss&&secId)ss.value=secId;
 }
 
-function _syncBureauSupabase(presId,tresId,secId){
+function _syncBureauSupabase(presId,tresId,secId,comId){
   if(!CA)return;
-  [presId,tresId,secId].forEach(function(mid){
+  [presId,tresId,secId,comId].forEach(function(mid){
     if(!mid)return;
     activerAccesBureau(mid,true);
   });
@@ -8230,7 +8242,8 @@ function _verifierAccesBureau(b){
     [
       {id:b.president,key:'president'},
       {id:b.tresorier,key:'tresorier'},
-      {id:b.secretaire,key:'secretaire'}
+      {id:b.secretaire,key:'secretaire'},
+      {id:b.commissaire,key:'commissaire'}
     ].forEach(function(item){
       var el=E('bureau-acces-'+item.key);if(!el)return;
       if(!item.id){el.innerHTML='';return;}
@@ -8308,7 +8321,7 @@ function confirmerRenouvellement(){
     _bureauCache={president:presId,tresorier:tresId,secretaire:secId,commissaire:comId,censeur:censId,dateDebut:dateElex};
     try{localStorage.setItem('nkap-bureau',JSON.stringify(_bureauCache));}catch(e){}
     _syncLegacySignataires(presId,secId);
-    _syncBureauSupabase(presId,tresId,secId);
+    _syncBureauSupabase(presId,tresId,secId,comId);
     _renderBureau(_bureauCache);
     toastOk('Nouveau bureau enregistré — ancien bureau archivé dans l\'historique');
   });
@@ -8385,6 +8398,18 @@ var PERMS_BUREAU = {
     'vente-fond','vente-depot','vente-retrait','vente-prets','vente-pret-new','vente-bilan',
     'votes-liste','votes-nouvelle',
     'comptabilite','alertes','mon-compte','documents','assistant-ia','guide','messagerie'
+  ],
+  // Commissaire aux comptes : consultation de toutes les pages d'argent, sans pages de saisie
+  commissaire: [
+    'dashboard','membres','reunions-liste',
+    'cotisations-liste','adhesion-fonds','adhesion-paiements',
+    'retards-liste','amendes-liste','dons-liste','dons-remboursements',
+    'prets-liste','prets-remboursements','pret-interet-liste','pret-interet-remboursements',
+    'projets-liste','projets-remboursements',
+    'tontine','tontine-calendrier','tontine-cotisations',
+    'fond-caisse-journal','fond-cotisation-journal','caisses-liste','caisse-detail',
+    'vente-fond','vente-prets','vente-bilan',
+    'comptabilite','alertes','mon-compte','documents','guide','messagerie'
   ],
   secretaire: [
     'dashboard','membres',
@@ -8506,6 +8531,87 @@ function supprimerDelegation(id){
   });
 }
 
+// ================================================================
+// COMMISSAIRE AUX COMPTES
+// Lecture seule : il voit toutes les pages d'argent mais toute écriture en
+// base est bloquée côté application (garde sur sb.from) et les boutons
+// d'action sont masqués. Dans son espace membre, ses propres actions
+// (vote, déclaration de paiement…) restent possibles.
+// Alertes : un email lui est envoyé à chaque suppression, sortie de caisse,
+// retrait Vente Argent ou remboursement de projet.
+// ================================================================
+function _nomActeur(){
+  var m=window._monMembreId&&MC.find(function(x){return x.id===window._monMembreId;});
+  return m?(m.prenom+" "+m.nom):((CU&&CU.email)||"un administrateur");
+}
+function alerterCommissaire(operation,montant,membreId,detail){
+  try{
+    if(!CA)return;
+    var b=getBureau();if(!b||!b.commissaire)return;
+    if(b.commissaire===window._monMembreId)return;
+    var c=MC.find(function(x){return x.id===b.commissaire;});
+    if(!c||!c.email)return;
+    envoyerEmail(c.email,"🔍 Contrôle des comptes — "+operation+" — "+CA.nom,"alerte_commissaire",{
+      assoc:CA.nom,operation:operation,
+      montant:(montant!=null&&montant!=="")?fmt(+montant)+" "+getSym():"",
+      membre:membreId?mNm(membreId):"",par:_nomActeur(),
+      date:new Date().toLocaleDateString("fr-FR"),detail:detail||""});
+  }catch(e){console.warn("[alerte commissaire]",e);}
+}
+var _RO_TABLES_LIBRES=["messages","push_subscriptions"];
+function _estLectureSeule(){
+  if(window._roleInBureau!=="commissaire"||window._isSuperAdmin)return false;
+  if(CU&&CU.email===SUPERADMIN_EMAIL)return false;
+  var mb=E("mb-content");if(mb&&mb.offsetParent!==null)return false;
+  return true;
+}
+function _fauxBuilderLectureSeule(){
+  var res={data:null,error:{message:"Lecture seule : le commissaire aux comptes consulte mais ne modifie pas."}};
+  var p=new Proxy(function(){},{
+    get:function(t,k){
+      if(k==="then")return function(a,b){return Promise.resolve(res).then(a,b);};
+      if(k==="catch")return function(b){return Promise.resolve(res).catch(b);};
+      if(k==="finally")return function(f){return Promise.resolve(res).finally(f);};
+      return function(){return p;};
+    },
+    apply:function(){return p;}
+  });
+  return p;
+}
+function _installerGardeLectureSeule(){
+  if(!sb||sb._gardeRO)return;
+  var orig=sb.from.bind(sb);
+  sb.from=function(t){
+    var q=orig(t);
+    if(_RO_TABLES_LIBRES.indexOf(t)<0&&_estLectureSeule()){
+      ["insert","update","upsert","delete"].forEach(function(m){
+        q[m]=function(){toastWarn("🔍 Lecture seule — en tant que commissaire aux comptes, vous pouvez tout consulter mais rien modifier.");return _fauxBuilderLectureSeule();};
+      });
+    }
+    return q;
+  };
+  sb._gardeRO=true;
+}
+var _RO_BTN_RE=/^\s*(add|del|suppr|pay|valid|clotur|verrouill|retir|ajout|enregistr|sauvegard|save|modif|edit|confirm|acompte|solde|annul|gener(?!erPV)|lancer|marquer|rembours|transf|creer|import|activer|toggleBureauEdit|ouvrirParticipants|ouvrirEchange|repondre|reinit|reset|rouvr|_confirmerVersGain|ajusterParts|verser|mrk|openMM|ouvrirNouveauCycle|ouvrirTirageManuel|ouvrirUploadDoc|inviter|revoquer|devalider|quickEdit|toggleReunEdit|sauver|envoyerLienReinit|ouvrirPersonnalisation|demanderMdpAdmin|tm[A-Z])/;
+var _RO_PAGE_RE=/G\(['"][a-z-]*(nouveau|nouvelle|sortie|virement|entree|depot|retrait|pret-new)['"]\)/;
+var _roObs=null,_roPlanifie=false;
+function _masquerActionsLectureSeule(){
+  _roPlanifie=false;
+  if(!_estLectureSeule())return;
+  document.querySelectorAll(".page button[onclick], .page .btn[onclick]").forEach(function(b){
+    var oc=b.getAttribute("onclick")||"";
+    if(_RO_BTN_RE.test(oc)||_RO_PAGE_RE.test(oc))b.style.display="none";
+  });
+}
+function _activerMasquageLectureSeule(){
+  if(!_estLectureSeule()){if(_roObs){_roObs.disconnect();_roObs=null;}return;}
+  _masquerActionsLectureSeule();
+  if(!_roObs){
+    _roObs=new MutationObserver(function(){if(!_roPlanifie){_roPlanifie=true;requestAnimationFrame(_masquerActionsLectureSeule);}});
+    _roObs.observe(document.body,{childList:true,subtree:true});
+  }
+}
+
 // Détermine le rôle bureau du compte connecté (rôle direct ou délégation active)
 function detecterRoleBureau(){
   var b=getBureau();
@@ -8515,6 +8621,7 @@ function detecterRoleBureau(){
   if(b.president===window._monMembreId)window._roleInBureau='president';
   else if(b.tresorier===window._monMembreId)window._roleInBureau='tresorier';
   else if(b.secretaire===window._monMembreId)window._roleInBureau='secretaire';
+  else if(b.commissaire===window._monMembreId)window._roleInBureau='commissaire';
   // Si aucun rôle direct, vérifier une délégation temporaire active aujourd'hui
   if(!window._roleInBureau){
     var today=new Date().toISOString().slice(0,10);
@@ -8546,7 +8653,7 @@ function appliquerPermissionsBureau(){
   // Badge rôle dans la sidebar
   var roleEl=E('sb-role');
   if(roleEl){
-    var labels={tresorier:'💰 Trésorier',secretaire:'📋 Secrétaire',president:'🎖️ Président'};
+    var labels={tresorier:'💰 Trésorier',secretaire:'📋 Secrétaire',president:'🎖️ Président',commissaire:'🔍 Commissaire aux comptes (lecture seule)'};
     var lbl=role?labels[role]||'Admin':'Admin';
     if(window._isDelegue&&role)lbl='🔄 Délégué(e) '+lbl;
     roleEl.textContent=lbl;
@@ -9543,7 +9650,13 @@ function addVADepot(){
 }
 function delVADepot(id){
   if(!confirm('Supprimer ce depot ?'))return;
-  sb.from('va_depots').delete().eq('id',id).then(function(){rVAFond();}).catch(sbErr("delete"));
+  sb.from('va_depots').select('*').eq('id',id).maybeSingle().then(function(r0){
+    var o=r0.data||{};
+    sb.from('va_depots').delete().eq('id',id).select('id').then(function(r){
+      if(!r.error&&(r.data||[]).length)alerterCommissaire("Suppression d'un dépôt Vente Argent",o.montant,o.membre_id,o.mois?"Mois "+o.mois:"");
+      rVAFond();
+    });
+  }).catch(sbErr("delete"));
 }
 
 function prvVAPret(){
@@ -10040,6 +10153,7 @@ function addVARetrait(){
     if(mt>dispo){alert('Montant trop eleve. Disponible: '+fmt(dispo)+' '+sym);return;}
     sb.from('va_retraits').insert({association_id:CA.id,membre_id:mid,montant:mt,date_retrait:dt,motif:mo||null}).then(function(r){
       if(r.error){toastErr('Erreur: '+r.error.message);return;}
+      alerterCommissaire('Retrait Vente Argent',mt,mid,mo||'');
       document.getElementById('va-ret-mt').value='';sH('va-ret-preview','');G('vente-fond');
     });
   }).catch(function(){alert('Erreur verification solde.');});
@@ -10271,7 +10385,7 @@ function retirerParticipantProjet(ppId){
       source:"Remboursement projet",membre_id:x.membre_id,montant:paye,
       description:"Remboursement à "+mNm(x.membre_id)+" (retrait du projet « "+p.nom+" »)",
       date_operation:td()
-    }).then(function(ri){if(ri.error)throw new Error("Participant retiré mais erreur caisse : "+ri.error.message);});
+    }).then(function(ri){if(ri.error)throw new Error("Participant retiré mais erreur caisse : "+ri.error.message);alerterCommissaire("Remboursement projet « "+p.nom+" »",paye,x.membre_id,"Retrait du participant du projet");});
   }).then(function(){
     return mode==="total"?_ppgMajParts(restants,nvQp):null;
   }).then(function(){
@@ -10547,6 +10661,7 @@ function delProjet(projId){
       }
       if(!confirm("Supprimer définitivement le projet \""+p.nom+"\" et sa caisse ?\nCette action est irréversible."))return;
       sb.from("projets").delete().eq("id",projId).then(function(){
+        alerterCommissaire("Suppression du projet « "+p.nom+" »",p.montant_total,null,"");
         refreshCache(true);
         rProjets();
       }).catch(sbErr("delete"));
@@ -12869,7 +12984,7 @@ function addPIP() { addPI(); }
 function addFCP() {
   var d = {association_id:CA.id, description:gV('caisse-desc'), montant:+E('caisse-mt').value, date_sortie:E('caisse-dt').value||td()};
   if (!d.description || !d.montant) { alert('Description et montant requis.'); return; }
-  sb.from('sorties_caisse').insert(d).then(function(){ G('fond-caisse-journal'); });
+  sb.from('sorties_caisse').insert(d).then(function(r){ if(!r.error)alerterCommissaire('Sortie du fond de caisse',d.montant,null,d.description); G('fond-caisse-journal'); });
 }
 function addVirP() { addVir(); }
 
@@ -12970,7 +13085,13 @@ function rCaisseDetail(){
 
 function delCaisseOp(id){
   if(!confirm("Supprimer cette opération ?"))return;
-  sb.from("caisse_operations").delete().eq("id",id).then(function(){rCaisseDetail();});
+  sb.from("caisse_operations").select("*").eq("id",id).maybeSingle().then(function(r0){
+    var o=r0.data||{};
+    sb.from("caisse_operations").delete().eq("id",id).select("id").then(function(r){
+      if(!r.error&&(r.data||[]).length)alerterCommissaire("Suppression d'une opération de la caisse « "+(CAISSE_NOM||"")+" » ("+(o.type==="sortie"?"sortie":"entrée")+")",o.montant,o.membre_id,o.description||"");
+      rCaisseDetail();
+    });
+  });
 }
 
 function delCaisse(id){
@@ -12978,7 +13099,7 @@ function delCaisse(id){
   if(c&&c.projet_id){alert("Cette caisse est liée à un projet. Clôturez le projet depuis la page Projets pour la supprimer proprement (avec remboursement ou transfert du solde restant).");return;}
   if(!confirm("Supprimer cette caisse et toutes ses opérations ? Cette action est irréversible."))return;
   sb.from("caisse_operations").delete().eq("caisse_id",id).then(function(){
-    sb.from("caisses_perso").delete().eq("id",id).then(function(){rCaisses();});
+    sb.from("caisses_perso").delete().eq("id",id).select("id").then(function(r){if(!r.error&&(r.data||[]).length)alerterCommissaire("Suppression de la caisse « "+((c&&c.nom)||"")+" » et de toutes ses opérations",null,null,"");rCaisses();});
   });
 }
 
@@ -13052,6 +13173,7 @@ function addCaisseSortieP(){
     if(r.error){if(r.error.code==="42P01")showCaisseSQL();else alert("Erreur: "+r.error.message);return;}
     var sm=E("co-sortie-mt");if(sm)sm.value="";
     var sd=E("co-sortie-desc");if(sd)sd.value="";
+    alerterCommissaire("Sortie de la caisse « "+(CAISSE_NOM||"")+" »",mt,membreId,desc);
     toastOk("Sortie enregistrée !");
     G("caisse-detail");
   });
