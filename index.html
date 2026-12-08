@@ -2532,10 +2532,46 @@ function rAdh(){
           +"</tr>";
       }).join("") : '<tr><td colspan="5"><div class="empty">Aucun membre</div></td></tr>');
       // Historique paiements
+      var peutSuppr=peutSupprimerAdhesion();
       sH("adh-tb", adhs.length ? adhs.map(function(a){
         return "<tr><td>"+mChip(a.membre_id)+"</td><td>"+a.annee+"</td><td>"+fmt(a.montant)+" "+sym+"</td><td>"+fdD(a.date_paiement)+"</td>"+
-          "<td><span class='badge "+(a.statut==="paye"?"badge-green":"badge-red")+"'>"+(a.statut==="paye"?"Paye":"Impaye")+"</span></td></tr>";
-      }).join("") : '<tr><td colspan="5"><div class="empty">Aucun paiement</div></td></tr>');
+          "<td><span class='badge "+(a.statut==="paye"?"badge-green":"badge-red")+"'>"+(a.statut==="paye"?"Paye":"Impaye")+"</span></td>"+
+          "<td>"+(peutSuppr?'<button class="btn btn-d btn-sm" onclick="supprimerPaiementAdhesion(\''+a.id+'\')" title="Supprimer ce paiement (doublon, erreur de saisie)">Suppr.</button>':'')+"</td></tr>";
+      }).join("") : '<tr><td colspan="6"><div class="empty">Aucun paiement</div></td></tr>');
+    });
+  });
+}
+// Suppression d'un paiement d'adhésion (doublon, erreur) : président, trésorier, superadmin.
+// Un paiement « payé » avait été ajouté au fonds d'adhésion du membre (solde cumulé) : on le retire aussi.
+function peutSupprimerAdhesion(){
+  if(window._isSuperAdmin||(CU&&CU.email===SUPERADMIN_EMAIL))return true;
+  if(!isAdmin())return false;
+  return !window._roleInBureau||window._roleInBureau==="president"||window._roleInBureau==="tresorier";
+}
+function supprimerPaiementAdhesion(id){
+  if(!CA||!peutSupprimerAdhesion()){toastErr("Seuls le président et le trésorier peuvent supprimer un paiement d'adhésion.");return;}
+  var sym=getSym();
+  sb.from("adhesions").select("*").eq("id",id).eq("association_id",CA.id).maybeSingle().then(function(r){
+    var a=r.data;
+    if(!a){toastErr("Paiement introuvable (déjà supprimé ?).");rAdh();return;}
+    var mb=MC.find(function(x){return x.id===a.membre_id;});
+    var nom=mb?mb.prenom+" "+mb.nom:"ce membre";
+    var paye=a.statut==="paye";
+    var fondAvant=+(FC[a.membre_id]||0),fondApres=+(fondAvant-(+a.montant||0)).toFixed(2);
+    var msg="Supprimer ce paiement d'adhésion ?\n\n"+nom+" · année "+a.annee+" · "+fmt(a.montant)+" "+sym+(a.date_paiement?" · payé le "+fdD(a.date_paiement):"")+
+      (paye?"\n\nLe fonds d'adhésion de "+nom+" passera de "+fmt(fondAvant)+" à "+fmt(Math.max(0,fondApres))+" "+sym+".":"")+"\n\nCette action est irréversible.";
+    if(!confirm(msg))return;
+    if(paye&&fondApres<0&&!confirm("⚠️ Le fonds d'adhésion de "+nom+" ("+fmt(fondAvant)+" "+sym+") est inférieur au montant supprimé : il a peut-être déjà servi (prêt, don).\nIl sera ramené à 0. Continuer ?"))return;
+    sb.from("adhesions").delete().eq("id",id).eq("association_id",CA.id).select("id").then(function(rd){
+      if(rd.error||!(rd.data||[]).length){toastErr("Suppression refusée"+(rd.error?" : "+rd.error.message:" (droits insuffisants)")+".");return;}
+      if(!paye){toastOk("Paiement supprimé.");rAdh();return;}
+      var nv=Math.max(0,fondApres);
+      sb.from("fonds_adhesion").upsert({association_id:CA.id,membre_id:a.membre_id,solde:nv},{onConflict:"association_id,membre_id"}).then(function(ru){
+        if(ru.error){toastErr("Paiement supprimé, mais le fonds de "+nom+" n'a pas pu être corrigé : "+ru.error.message);rAdh();return;}
+        FC[a.membre_id]=nv;
+        toastOk("Paiement supprimé — fonds d'adhésion de "+nom+" : "+fmt(nv)+" "+sym);
+        rAdh();
+      });
     });
   });
 }
@@ -10017,12 +10053,13 @@ function rProjets(){
       tbody.innerHTML=projs.map(function(p){
         var pp=parts.filter(function(x){return x.projet_id===p.id;});
         var nb=pp.length;
-        var qp=nb?+(p.montant_total/nb).toFixed(2):0;
+        var qp=nb?+(pp.reduce(function(s,x){return s+(+x.quote_part||0);},0)/nb).toFixed(2):0;
         var tous_ok=nb&&pp.every(function(x){return x.solde_restant<=0;});
         var cloture=p.statut==="cloture";
         var statut=cloture?"<span class='badge badge-gray'>Clôturé</span>":(tous_ok?"<span class='badge badge-green'>Financé</span>":"<span class='badge badge-yellow'>En cours</span>");
         var actions=cloture?"<span style='color:var(--text3);font-size:12px'>--</span>":
           (p.caisse_id&&hasPerm('caisse-detail')?"<button class='btn btn-secondary btn-sm' onclick=\"voirCaisseProjet('"+p.caisse_id+"','"+escH(p.nom).replace(/'/g,"\\'")+"')\">💰 Caisse</button> ":"")+
+          "<button class='btn btn-secondary btn-sm' onclick='ouvrirParticipantsProjet(\""+p.id+"\")'>👥 Participants</button> "+
           "<button class='btn btn-primary btn-sm' onclick='cloturerProjet(\""+p.id+"\")'>Clôturer</button> "+
           "<button class='btn btn-d btn-sm' onclick='delProjet(\""+p.id+"\")'>Suppr.</button>";
         return "<tr>"+
@@ -10038,6 +10075,146 @@ function rProjets(){
       }).join("");
     });
   });
+}
+
+// ── Gérer les participants d'un projet après sa création ──────────
+// Retrait : soit on garde le montant total (les quote-parts des autres sont
+// recalculées), soit on baisse le total de la part du membre. S'il avait déjà
+// versé : remboursement par une sortie de la caisse du projet, ou le montant
+// reste acquis au projet (il diminue alors ce que doivent les autres).
+// Ajout : inverse (total gardé → quote-parts baissées ; ou total augmenté).
+var _PPG={projet:null,parts:[]};
+function ouvrirParticipantsProjet(projId){
+  if(!CA)return;
+  Promise.all([
+    sb.from("projets").select("*").eq("id",projId).eq("association_id",CA.id).single(),
+    sb.from("projets_participants").select("*").eq("projet_id",projId).eq("association_id",CA.id)
+  ]).then(function(rs){
+    if(rs[0].error||!rs[0].data){toastErr("Projet introuvable.");return;}
+    _PPG.projet=rs[0].data;_PPG.parts=rs[1].data||[];
+    _renderParticipantsProjet();
+    openMO("modal-proj-parts");
+  });
+}
+function _ppPaye(x){return Math.max(0,+((+x.quote_part||0)-(+x.solde_restant||0)).toFixed(2));}
+function _renderParticipantsProjet(){
+  var p=_PPG.projet,parts=_PPG.parts,sym=getSym();
+  sH("ppg-titre","👥 Participants — "+escH(p.nom));
+  var somme=parts.reduce(function(s,x){return s+(+x.quote_part||0);},0);
+  sH("ppg-resume","Montant total : <strong>"+fmt(p.montant_total)+" "+sym+"</strong> · "+parts.length+" participant(s) · Reste à répartir entre eux : "+fmt(somme)+" "+sym);
+  sH("ppg-liste",parts.length?parts.map(function(x){
+    return "<tr><td>"+mNm(x.membre_id)+"</td><td>"+fmt(x.quote_part)+" "+sym+"</td><td style='color:var(--green)'>"+fmt(_ppPaye(x))+" "+sym+"</td><td>"+fmt(x.solde_restant)+" "+sym+"</td>"+
+      "<td><button class='btn btn-d btn-sm' onclick='retirerParticipantProjet(\""+x.id+"\")'>Retirer</button></td></tr>";
+  }).join(""):"<tr><td colspan='5'><div class='empty'>Aucun participant</div></td></tr>");
+  var dejaIds=parts.map(function(x){return x.membre_id;});
+  var dispo=MC.filter(function(m){return m.statut==="actif"&&dejaIds.indexOf(m.id)<0;});
+  sH("ppg-ajout-sel",dispo.length?dispo.map(function(m){return '<option value="'+m.id+'">'+escH(m.prenom+" "+m.nom)+'</option>';}).join(""):'<option value="">-- Aucun autre membre actif --</option>');
+}
+function _ppgMode(){var r=document.querySelector('input[name="ppg-mode"]:checked');return r?r.value:"total";}
+// Recalcule quote-part et reste dû de chaque participant restant
+function _ppgMajParts(rows,nvQp){
+  return Promise.all(rows.map(function(x){
+    var nvSolde=+Math.max(0,nvQp-_ppPaye(x)).toFixed(2);
+    return sb.from("projets_participants").update({quote_part:nvQp,solde_restant:nvSolde}).eq("id",x.id).eq("association_id",CA.id);
+  })).then(function(res){
+    var err=res.filter(function(r){return r.error;})[0];
+    if(err)throw new Error(err.error.message);
+  });
+}
+function _ppgFin(msg){
+  toastOk(msg);
+  ouvrirParticipantsProjet(_PPG.projet.id);
+  rProjets();
+}
+function retirerParticipantProjet(ppId){
+  var p=_PPG.projet,parts=_PPG.parts,sym=getSym();
+  var x=parts.find(function(y){return y.id===ppId;});
+  if(!x)return;
+  if(parts.length<=1){alert("C'est le dernier participant. Utilisez plutôt « Clôturer » ou « Suppr. » sur le projet.");return;}
+  var mode=_ppgMode();
+  var paye=_ppPaye(x);
+  var rembourser=false;
+  if(paye>0){
+    var ch=prompt(mNm(x.membre_id)+" a déjà versé "+fmt(paye)+" "+sym+".\n\nTapez :\n\"rembourser\" pour lui rendre ce montant (sortie de la caisse du projet)\n\"garder\" pour que ce montant reste acquis au projet (il diminue ce que doivent les autres)","rembourser");
+    if(!ch)return;
+    ch=ch.trim().toLowerCase();
+    if(ch.indexOf("r")===0)rembourser=true;
+    else if(ch.indexOf("g")!==0){alert("Choix invalide.");return;}
+  }
+  var restants=parts.filter(function(y){return y.id!==ppId;});
+  var nb=restants.length;
+  var somme=parts.reduce(function(s,y){return s+(+y.quote_part||0);},0);
+  var acquis=(paye>0&&!rembourser)?paye:0;
+  var nvTotal=+p.montant_total,nvQp=null,detail;
+  if(mode==="total"){
+    nvQp=+((somme-acquis)/nb).toFixed(2);
+    detail="Montant total inchangé ("+fmt(nvTotal)+" "+sym+").\nNouvelle quote-part des "+nb+" autres participants : "+fmt(nvQp)+" "+sym+".";
+  }else{
+    nvTotal=+(nvTotal-(+x.quote_part)+acquis).toFixed(2);
+    detail="Montant total ramené à "+fmt(nvTotal)+" "+sym+".\nQuote-part des autres inchangée.";
+  }
+  var msg="Retirer "+mNm(x.membre_id)+" du projet « "+p.nom+" » ?\n\n"+detail+
+    (paye>0?(rembourser?"\n\nRemboursement de "+fmt(paye)+" "+sym+" par une sortie de la caisse du projet.":"\n\nSes "+fmt(paye)+" "+sym+" déjà versés restent acquis au projet."):"");
+  if(!confirm(msg))return;
+  var etapeCaisse=Promise.resolve();
+  if(rembourser){
+    if(!p.caisse_id){alert("Ce projet n'a pas de caisse : remboursement impossible ici. Choisissez « garder » ou remboursez manuellement.");return;}
+    etapeCaisse=sb.from("caisse_operations").select("type,montant").eq("caisse_id",p.caisse_id).then(function(rc){
+      var solde=(rc.data||[]).reduce(function(s,o){return s+(o.type==="entree"?+o.montant:-o.montant);},0);
+      if(solde+0.01<paye)throw new Error("La caisse du projet ne contient que "+fmt(solde)+" "+sym+" : remboursement de "+fmt(paye)+" "+sym+" impossible.");
+    });
+  }
+  etapeCaisse.then(function(){
+    return sb.from("projets_participants").delete().eq("id",ppId).eq("association_id",CA.id).select("id");
+  }).then(function(rd){
+    if(rd.error)throw new Error(rd.error.message);
+    if(!rd.data||!rd.data.length)throw new Error("Suppression refusée (droits insuffisants).");
+    if(!rembourser)return;
+    return sb.from("caisse_operations").insert({
+      caisse_id:p.caisse_id,association_id:CA.id,type:"sortie",
+      source:"Remboursement projet",membre_id:x.membre_id,montant:paye,
+      description:"Remboursement à "+mNm(x.membre_id)+" (retrait du projet « "+p.nom+" »)",
+      date_operation:td()
+    }).then(function(ri){if(ri.error)throw new Error("Participant retiré mais erreur caisse : "+ri.error.message);});
+  }).then(function(){
+    return mode==="total"?_ppgMajParts(restants,nvQp):null;
+  }).then(function(){
+    var qpMoy=+(restants.reduce(function(s,y){return s+(mode==="total"?nvQp:+y.quote_part);},0)/nb).toFixed(2);
+    return sb.from("projets").update({montant_total:nvTotal,nb_participants:nb,quote_part:qpMoy}).eq("id",p.id).eq("association_id",CA.id);
+  }).then(function(){
+    _ppgFin(mNm(x.membre_id)+" retiré du projet.");
+  }).catch(function(e){toastErr(e.message||String(e));ouvrirParticipantsProjet(p.id);});
+}
+function ajouterParticipantProjet(){
+  var p=_PPG.projet,parts=_PPG.parts,sym=getSym();
+  var mid=gV("ppg-ajout-sel");
+  if(!mid){alert("Aucun membre sélectionné.");return;}
+  var mode=_ppgMode();
+  var nb=parts.length+1;
+  var somme=parts.reduce(function(s,y){return s+(+y.quote_part||0);},0);
+  var nvTotal=+p.montant_total,nvQp,detail,trop=[];
+  if(mode==="total"){
+    nvQp=+(somme/nb).toFixed(2);
+    parts.forEach(function(y){var ex=+(_ppPaye(y)-nvQp).toFixed(2);if(ex>0)trop.push(mNm(y.membre_id)+" : excédent "+fmt(ex)+" "+sym);});
+    detail="Montant total inchangé ("+fmt(nvTotal)+" "+sym+").\nNouvelle quote-part pour les "+nb+" participants : "+fmt(nvQp)+" "+sym+".";
+  }else{
+    nvQp=parts.length?+(somme/parts.length).toFixed(2):+p.montant_total;
+    nvTotal=+(nvTotal+nvQp).toFixed(2);
+    detail="Montant total porté à "+fmt(nvTotal)+" "+sym+".\nQuote-part du nouveau membre : "+fmt(nvQp)+" "+sym+" (celle des autres est inchangée).";
+  }
+  var ech=(parts[0]&&parts[0].date_echeance)||p.date_limite||td();
+  if(!confirm("Ajouter "+mNm(mid)+" au projet « "+p.nom+" » ?\n\n"+detail+
+    (trop.length?"\n\n⚠ Ont déjà versé plus que la nouvelle quote-part (à leur rendre via la caisse si besoin) :\n"+trop.join("\n"):"")))return;
+  sb.from("projets_participants").insert({
+    association_id:CA.id,projet_id:p.id,membre_id:mid,quote_part:nvQp,solde_restant:nvQp,date_echeance:ech,mode:"caisse"
+  }).then(function(ri){
+    if(ri.error)throw new Error(ri.error.message);
+    return mode==="total"?_ppgMajParts(parts,nvQp):null;
+  }).then(function(){
+    return sb.from("projets").update({montant_total:nvTotal,nb_participants:nb,quote_part:nvQp}).eq("id",p.id).eq("association_id",CA.id);
+  }).then(function(){
+    _ppgFin(mNm(mid)+" ajouté au projet.");
+  }).catch(function(e){toastErr(e.message||String(e));ouvrirParticipantsProjet(p.id);});
 }
 
 // Charger remboursements des projets
@@ -11412,7 +11589,7 @@ function lpFocusLogin(){
     <!-- ADHESION - PAIEMENTS -->
     <div class="page" id="page-adhesion-paiements">
       <div class="card" style="padding:0"><div class="table-wrap"><table>
-        <thead><tr><th>Membre</th><th>Année</th><th>Montant</th><th>Date</th><th>Statut</th></tr></thead>
+        <thead><tr><th>Membre</th><th>Année</th><th>Montant</th><th>Date</th><th>Statut</th><th></th></tr></thead>
         <tbody id="adh-tb"></tbody>
       </table></div></div>
     </div>
@@ -13108,6 +13285,23 @@ addPret = function() {
       <button class="btn btn-secondary" style="width:auto" onclick="closeMO('modal-pay')">Annuler</button>
       <button onclick="confirmPay()" style="background:var(--green);color:#fff;border:none;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:600;cursor:pointer">✓ Confirmer</button>
     </div>
+  </div>
+</div>
+
+<!-- MODAL PARTICIPANTS PROJET -->
+<div class="modal-overlay" id="modal-proj-parts">
+  <div class="modal" style="max-width:640px">
+    <h3 id="ppg-titre">Participants</h3>
+    <div id="ppg-resume" style="font-size:13px;color:var(--text2);margin-bottom:12px"></div>
+    <div class="form-group"><label>Quand un participant part ou arrive</label>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:4px 0"><input type="radio" name="ppg-mode" value="total" checked style="width:auto"> Garder le montant total — les quote-parts des autres sont recalculées</label>
+      <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin:4px 0"><input type="radio" name="ppg-mode" value="ajuster" style="width:auto"> Ajuster le montant total — les quote-parts des autres ne changent pas</label>
+    </div>
+    <div style="overflow-x:auto"><table><thead><tr><th>Membre</th><th>Quote-part</th><th>Versé</th><th>Reste dû</th><th></th></tr></thead><tbody id="ppg-liste"></tbody></table></div>
+    <div class="form-group" style="margin-top:14px"><label>Ajouter un membre</label>
+      <div style="display:flex;gap:8px"><select id="ppg-ajout-sel" style="flex:1"></select><button class="btn btn-primary btn-sm" style="width:auto" onclick="ajouterParticipantProjet()">+ Ajouter</button></div>
+    </div>
+    <div class="modal-actions"><button class="btn btn-secondary" style="width:auto" onclick="closeMO('modal-proj-parts')">Fermer</button></div>
   </div>
 </div>
 
