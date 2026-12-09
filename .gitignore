@@ -2,3 +2,6 @@
 .netlify
 
 supabase/.temp/
+
+# index.html est généré par « node assemble.js » à partir de src/ — ne pas le modifier ni le committer
+/index.html

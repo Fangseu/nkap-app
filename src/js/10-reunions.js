@@ -1,0 +1,466 @@
+// ================================================================
+// RÉUNIONS RÉCURRENTES
+// ================================================================
+function initRecurrence(){
+  if(!CA||!CA.id)return;
+  // Charger depuis Supabase (colonne config_recurrence de l'association)
+  var conf=CA.config_recurrence||null;
+  // Fallback localStorage pour migration
+  if(!conf){
+    try{conf=JSON.parse(localStorage.getItem('nkap-recurrence')||'null');}catch(e){}
+  }
+  if(!conf)return;
+  if(E('conf-recur-freq'))E('conf-recur-freq').value=conf.freq||'';
+  if(E('conf-recur-regle'))E('conf-recur-regle').value=conf.regle||'premier_samedi';
+  if(E('conf-recur-jour'))E('conf-recur-jour').value=conf.jour||15;
+  if(E('conf-recur-heure'))E('conf-recur-heure').value=conf.heure||'17:00';
+  if(E('conf-recur-lieu'))E('conf-recur-lieu').value=conf.lieu||'';
+  if(E('conf-recur-hote'))E('conf-recur-hote').value=conf.hote||'aucun';
+  if(E('conf-recur-rappel'))E('conf-recur-rappel').value=conf.rappel||2;
+  if(E('conf-recur-avance'))E('conf-recur-avance').value=conf.avance||2;
+  toggleJourFixe();
+}
+
+function toggleJourFixe(){
+  var regle=(E('conf-recur-regle')||{}).value;
+  var wrap=E('conf-recur-jour-wrap');
+  if(wrap)wrap.style.display=regle==='jour_fixe'?'block':'none';
+}
+
+function sauverRecurrence(){
+  var conf={
+    freq:gV('conf-recur-freq'),
+    regle:gV('conf-recur-regle'),
+    jour:parseEntier(gV('conf-recur-jour'),{fallback:15,min:1,max:31}),
+    heure:gV('conf-recur-heure')||'17:00',
+    lieu:gV('conf-recur-lieu')||'',
+    hote:gV('conf-recur-hote')||'aucun',
+    rappel:parseEntier(gV('conf-recur-rappel'),{fallback:0,min:0,max:30}),
+    avance:parseEntier(gV('conf-recur-avance'),{fallback:2,min:0,max:30})
+  };
+  // Sauvegarder dans Supabase (colonne config_recurrence de l'association)
+  if(CA&&CA.id){
+    sb.from('associations')
+      .update({config_recurrence:conf})
+      .eq('id',CA.id)
+      .then(function(r){
+        if(!r.error){
+          CA.config_recurrence=conf; // Mettre à jour le cache local
+          // Supprimer l'ancienne entrée localStorage
+          try{lsDel('nkap-recurrence');}catch(e){}
+        }
+      });
+  }
+  return conf;
+}
+
+// Calculer la date d'une réunion selon la règle
+function dateSelon(regle, jour, annee, mois){
+  var d;
+
+  // Tous les X (hebdomadaire) — retourne le premier de ce jour dans le mois
+  var joursHebdo={tous_lundis:1,tous_mardis:2,tous_mercredis:3,tous_jeudis:4,tous_vendredis:5,tous_samedis:6,tous_dimanches:0};
+  if(joursHebdo[regle]!==undefined){
+    d=new Date(annee,mois,1);
+    while(d.getDay()!==joursHebdo[regle])d.setDate(d.getDate()+1);
+    return d;
+  }
+
+  // Nième jour du mois
+  var nieme={premier_samedi:{n:1,j:6},deuxieme_samedi:{n:2,j:6},troisieme_samedi:{n:3,j:6},
+             premier_dimanche:{n:1,j:0},deuxieme_dimanche:{n:2,j:0},troisieme_dimanche:{n:3,j:0}};
+  if(nieme[regle]){
+    var cfg=nieme[regle];
+    d=new Date(annee,mois,1);
+    var count=0;
+    while(true){
+      if(d.getDay()===cfg.j){count++;if(count===cfg.n)break;}
+      d.setDate(d.getDate()+1);
+    }
+    return d;
+  }
+
+  // Dernier samedi/dimanche
+  if(regle==='dernier_samedi'||regle==='dernier_dimanche'){
+    var target=regle==='dernier_samedi'?6:0;
+    d=new Date(annee,mois+1,0);
+    while(d.getDay()!==target)d.setDate(d.getDate()-1);
+    return d;
+  }
+
+  // Jour fixe
+  var j=Math.min(jour,new Date(annee,mois+1,0).getDate());
+  return new Date(annee,mois,j);
+}
+
+function genererReunionsRecurrentes(){
+  if(!CA)return;
+  var conf=sauverRecurrence();
+  if(!conf.freq){
+    var r=E('recur-result');if(r)r.textContent='Récurrence désactivée.';
+    return;
+  }
+
+  var now=new Date();
+  var moisDebut=now.getMonth();
+  var anneeDebut=now.getFullYear();
+  var avance=conf.avance||2;
+  var dates=[];
+
+  var joursHebdo={tous_lundis:1,tous_mardis:2,tous_mercredis:3,tous_jeudis:4,tous_vendredis:5,tous_samedis:6,tous_dimanches:0};
+  var isHebdo=joursHebdo[conf.regle]!==undefined;
+
+  // Générer les dates selon la fréquence
+  for(var m=0;m<avance*3;m++){
+    var mois=(moisDebut+m)%12;
+    var annee=anneeDebut+Math.floor((moisDebut+m)/12);
+
+    if(isHebdo){
+      // Toutes les occurrences du jour dans le mois
+      var dStart=new Date(annee,mois,1);
+      var dEnd=new Date(annee,mois+1,0);
+      var d=new Date(dStart);
+      while(d.getDay()!==joursHebdo[conf.regle])d.setDate(d.getDate()+1);
+      while(d<=dEnd){dates.push(new Date(d));d.setDate(d.getDate()+7);}
+    } else if(conf.freq==='mensuelle'){
+      dates.push(dateSelon(conf.regle,conf.jour,annee,mois));
+    } else if(conf.freq==='bimensuelle'){
+      var d1=dateSelon(conf.regle,conf.jour,annee,mois);
+      var d2=new Date(d1);d2.setDate(d2.getDate()+15);
+      dates.push(d1);
+      if(d2.getMonth()===mois)dates.push(d2);
+    } else if(conf.freq==='trimestrielle'){
+      if(m%3===0)dates.push(dateSelon(conf.regle,conf.jour,annee,mois));
+    }
+  }
+
+  // Limiter au nombre de mois d'avance
+  var limite=new Date(anneeDebut,moisDebut+avance,1);
+  dates=dates.filter(function(d){return d>=now&&d<limite;});
+
+  // Formater les dates
+  function padZ(n){return n<10?'0'+n:n;}
+  function fmtDate(d){return d.getFullYear()+'-'+padZ(d.getMonth()+1)+'-'+padZ(d.getDate());}
+  function fmtNom(d){
+    var jours=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+    var mois2=['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'];
+    return jours[d.getDay()]+' '+d.getDate()+' '+mois2[d.getMonth()]+' '+d.getFullYear();
+  }
+
+  if(!dates.length){
+    var r=E('recur-result');if(r)r.textContent='Aucune réunion à générer.';
+    return;
+  }
+
+  // Insérer dans Supabase en évitant les doublons
+  // D'abord charger les réunions existantes pour éviter doublons
+  sb.from('reunions').select('date_reunion').eq('association_id',CA.id)
+  .gte('date_reunion',fmtDate(now)).then(function(res){
+    var existantes=new Set((res.data||[]).map(function(r){return r.date_reunion;}));
+    var nouvelles=dates.filter(function(d){return !existantes.has(fmtDate(d));});
+
+    if(!nouvelles.length){
+      var r=E('recur-result');
+      if(r)r.innerHTML='<span style="color:var(--accent)">✅ Toutes les réunions sont déjà planifiées.</span>';
+      return;
+    }
+
+    var inserts=nouvelles.map(function(d){
+      return {
+        association_id:CA.id,
+        titre:'Réunion — '+fmtNom(d),
+        date_reunion:fmtDate(d),
+        lieu:conf.lieu||null,
+        notes:(conf.heure?'Heure : '+conf.heure+' — ':'')+' Réunion récurrente générée automatiquement',
+        presents:[],
+        absents:[],
+        retards_list:[]
+      };
+    });
+
+    sb.from('reunions').insert(inserts).then(function(ri){
+      var r=E('recur-result');
+      if(ri.error){
+        if(r)r.innerHTML='<span style="color:var(--red)">❌ Erreur: '+ri.error.message+'</span>';
+        return;
+      }
+      if(r)r.innerHTML='<span style="color:var(--green)">✅ '+nouvelles.length+' réunion(s) générée(s) : '+
+        nouvelles.map(fmtNom).join(', ')+'</span>';
+      // Mode "bénéficiaire tontine" : renseigner l'hôte des nouvelles réunions
+      appliquerHotesTontine();
+    });
+  });
+}
+
+// ── Hôte des réunions : lieu = "Chez Prénom Nom — adresse" ──────────
+function lieuHote(membreId){
+  var m=MC.find(function(x){return x.id===membreId;});
+  if(!m)return null;
+  var adr=(m.adresse||"").trim();
+  return "Chez "+m.prenom+" "+m.nom+(adr?" — "+adr:"");
+}
+
+// Lieu → lien Google Maps sur l'adresse (après "Chez X — "). Sans adresse : texte simple.
+function lieuMapsUrl(lieu){
+  var l=String(lieu||"");
+  var adr=l.indexOf(" — ")>=0?l.split(" — ").slice(1).join(" — ").trim():(l.indexOf("Chez ")===0?"":l.trim());
+  return adr?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(adr):"";
+}
+function lieuLienH(lieu){
+  var u=lieuMapsUrl(lieu);
+  return u?'<a href="'+u+'" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline">'+esc(lieu)+'</a>':esc(lieu||"");
+}
+
+// Mode "tontine" : hôte = 1er bénéficiaire (cycle verrouillé/en cours) du mois de chaque
+// réunion à venir. Ne touche que les réunions sans hôte, pour garder les changements manuels.
+function appliquerHotesTontine(cb){
+  var conf=(CA&&CA.config_recurrence)||{};
+  if(!CA||conf.hote!=="tontine"){if(cb)cb(0);return;}
+  Promise.all([
+    sb.from("reunions").select("id,date_reunion").eq("association_id",CA.id).gte("date_reunion",td()).is("hote_membre_id",null),
+    sb.from("tontine_tirage").select("membre_id,mois_calendrier,mois_num,tontines(statut)").eq("association_id",CA.id).gte("mois_calendrier",td().slice(0,7))
+  ]).then(function(rs){
+    var reuns=rs[0].data||[];
+    var slots=(rs[1].data||[]).filter(function(s){return s.tontines&&(s.tontines.statut==="verrouille"||s.tontines.statut==="en_cours");});
+    slots.sort(function(a,b){return (a.mois_num||0)-(b.mois_num||0);});
+    var parMois={};
+    slots.forEach(function(s){if(!parMois[s.mois_calendrier])parMois[s.mois_calendrier]=s.membre_id;});
+    var ups=reuns.filter(function(r){return parMois[r.date_reunion.slice(0,7)];}).map(function(r){
+      var mid=parMois[r.date_reunion.slice(0,7)];
+      return sb.from("reunions").update({hote_membre_id:mid,lieu:lieuHote(mid)}).eq("id",r.id);
+    });
+    Promise.all(ups).then(function(){if(cb)cb(ups.length);});
+  });
+}
+
+// Planning d'accueil (page Réunions) : changer l'hôte d'une réunion à venir
+function changerHoteReunion(reunId,membreId){
+  var conf=(CA&&CA.config_recurrence)||{};
+  var lieu=membreId?lieuHote(membreId):(conf.lieu||null);
+  sb.from("reunions").update({hote_membre_id:membreId||null,lieu:lieu}).eq("id",reunId).eq("association_id",CA.id).then(function(r){
+    if(r.error){toastErr("Erreur : "+r.error.message);return;}
+    toastOk(membreId?"Hôte enregistré : "+mNm(membreId):"Hôte retiré");
+    rReuns();
+  });
+}
+
+function rPlanningAccueil(){
+  var el=E("reun-planning-accueil");if(!el)return;
+  var t=td();
+  var futures=(window._reunionsCache||[]).filter(function(r){return r.date_reunion>=t;})
+    .sort(function(a,b){return a.date_reunion<b.date_reunion?-1:1;});
+  if(!futures.length){el.innerHTML="";return;}
+  var actifs=MC.filter(function(m){return m.statut==="actif";})
+    .sort(function(a,b){return (a.prenom+a.nom).localeCompare(b.prenom+b.nom);});
+  var sansAdr=0;
+  var rows=futures.map(function(ru){
+    var h=ru.hote_membre_id;
+    if(h){var mh=MC.find(function(x){return x.id===h;});if(mh&&!(mh.adresse||"").trim())sansAdr++;}
+    return '<tr><td style="white-space:nowrap">'+fdD(ru.date_reunion)+'</td>'+
+      '<td><select onchange="changerHoteReunion(\''+ru.id+'\',this.value)" style="min-width:170px">'+
+      '<option value="">— Personne —</option>'+
+      actifs.map(function(m){return '<option value="'+m.id+'"'+(m.id===h?' selected':'')+'>'+esc(m.prenom+" "+m.nom)+'</option>';}).join("")+
+      '</select></td>'+
+      '<td style="font-size:12px;color:var(--text2)">'+esc(ru.lieu||"--")+'</td></tr>';
+  }).join("");
+  el.innerHTML='<div class="card" style="margin-top:16px"><div class="card-title">🏠 Planning d\'accueil — réunions à venir</div>'+
+    '<div style="font-size:12px;color:var(--text3);margin-bottom:10px">Choisissez le membre qui reçoit : le lieu devient « Chez … — adresse » et apparaît dans les rappels email et l\'espace membre.</div>'+
+    (sansAdr?'<div class="alert alert-warning" style="margin-bottom:10px">⚠️ '+sansAdr+' hôte(s) sans adresse dans leur fiche membre — complétez-la pour qu\'elle s\'affiche.</div>':'')+
+    '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Reçu par</th><th>Lieu</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+
+function rFC(){
+  if(!CA)return;
+  var aid=CA.id;
+  var sym=(typeof getDevSymbol==="function")?getDevSymbol():"EUR";
+  Promise.all([
+    sb.from("retards").select("montant,membre_id,motif,date_paiement").eq("association_id",aid).eq("statut","paye"),
+    sb.from("amendes").select("montant,membre_id,motif,date_paiement").eq("association_id",aid).eq("statut","paye"),
+    sb.from("sorties_caisse").select("*").eq("association_id",aid).order("date_sortie"),
+    sb.from("prets_interets").select("beneficiaire_id,interets,interet_retard,date_echeance,motif,fond").eq("association_id",aid).eq("statut","rembourse").eq("fond","caisse")
+  ]).then(function(rs){
+    var entries=[];
+    (rs[0].data||[]).forEach(function(r){entries.push({date:r.date_paiement,type:"Retard",mid:r.membre_id,desc:r.motif||"Retard",e:+r.montant,s:0});});
+    (rs[1].data||[]).forEach(function(a){entries.push({date:a.date_paiement,type:"Amende",mid:a.membre_id,desc:a.motif||"Amende",e:+a.montant,s:0});});
+    (rs[2].data||[]).forEach(function(so){
+      // Ignorer les entrees negatives (anciennes entrees interets precomptes)
+      if(+so.montant>0)entries.push({date:so.date_sortie,type:"Sortie",mid:null,desc:so.description,e:0,s:+so.montant});
+      else if(+so.montant<0)entries.push({date:so.date_sortie,type:"Interets PI",mid:null,desc:so.description||"Interets pret",e:-so.montant,s:0});
+    });
+    (rs[3].data||[]).forEach(function(p){
+      var totInt=(+p.interets||0)+(+p.interet_retard||0);
+      if(totInt>0)entries.push({date:p.date_echeance,type:"Interets PI",mid:p.beneficiaire_id,desc:"Interets pret"+(p.motif?" — "+p.motif:""),e:totInt,s:0});
+    });
+    entries.sort(function(a,b){return (a.date||"").localeCompare(b.date||"");});
+    var totE=entries.reduce(function(s,e){return s+e.e;},0),totS=entries.reduce(function(s,e){return s+e.s;},0);
+    sH("caisse-stats",
+      '<div class="stat-card green"><div class="stat-label">Total entrees</div><div class="stat-val">'+fmt(totE)+' '+sym+'</div></div>'+
+      '<div class="stat-card red"><div class="stat-label">Total sorties</div><div class="stat-val">'+fmt(totS)+' '+sym+'</div></div>'+
+      '<div class="sc '+(totE-totS>=0?"y":"r")+'"><div class="stat-label">Solde caisse</div><div class="stat-val">'+fmt(totE-totS)+' '+sym+'</div></div>');
+    var BADGE={Retard:"badge-red",Amende:"badge-red",Sortie:"badge-gray","Interets PI":"badge-green"};
+    var run=0;
+    sH("caisse-tbody",entries.length?entries.map(function(en){run+=en.e-en.s;
+      return "<tr><td>"+fdD(en.date)+"</td><td><span class=\"badge "+(BADGE[en.type]||"badge-gray")+'">'+en.type+"</span></td><td>"+(en.mid?mChip(en.mid):"--")+"</td><td>"+en.desc+"</td>"+
+        '<td style="color:var(--green)">'+(en.e?fmt(en.e)+" "+sym:"--")+"</td><td style=\"color:var(--red)\">"+(en.s?fmt(en.s)+" "+sym:"--")+"</td>"+
+        '<td style="font-weight:500;color:'+(run>=0?"var(--green)":"var(--red)")+'">'+fmt(run)+" "+sym+"</td></tr>";
+    }).join(''):'<tr><td colspan="7"><div class="empty">Aucune operation</div></td></tr>');
+  });
+}
+function addFC(){
+  var desc=gV("caisse-desc"),mt=+E("caisse-mt").value,date=E("caisse-dt").value;
+  if(!desc||!mt||!date){alert("Remplissez tous les champs.");return;}
+  sb.from("sorties_caisse").insert({association_id:CA.id,description:desc,montant:mt,date_sortie:date}).then(function(){E("caisse-desc").value="";E("caisse-mt").value="";rFC();(function(){var _p=E("page-fond-caisse");if(_p){var _t=_p.querySelectorAll(".tab");if(_t.length)_t[0].click();}})();});
+}
+function rFK(){
+  if(!CA)return;
+  var aid=CA.id;
+  Promise.all([sb.from("cotisations").select("montant,membre_id,mois,date_paiement").eq("association_id",aid).eq("statut","paye"),sb.from("virements_cotisation").select("*").eq("association_id",aid).order("date_virement")]).then(function(rs){
+    var entries=[];
+    (rs[0].data||[]).forEach(function(c){entries.push({date:c.date_paiement,type:"Cotisation",mid:c.membre_id,desc:"Cotisation "+(c.mois||""),e:+c.montant,s:0});});
+    (rs[1].data||[]).forEach(function(v){entries.push({date:v.date_virement,type:"Virement",mid:v.membre_id,desc:v.motif||"Virement",e:0,s:+v.montant});});
+    entries.sort(function(a,b){return (a.date||"").localeCompare(b.date||"");});
+    var totE=entries.reduce(function(s,e){return s+e.e;},0),totS=entries.reduce(function(s,e){return s+e.s;},0),solde=totE-totS;
+    sH("fondcot-stats",
+      '<div class="stat-card green"><div class="stat-label">Total cotisations</div><div class="stat-val">'+fmt(totE)+' '+getSym()+'</div></div>'+
+      '<div class="stat-card red"><div class="stat-label">Total virements</div><div class="stat-val">'+fmt(totS)+' '+getSym()+'</div></div>'+
+      '<div class="sc '+(solde>=0?"b":"r")+'"><div class="stat-label">Solde fond cotisation</div><div class="stat-val">'+fmt(solde)+' '+getSym()+'</div></div>');
+    var sv=E("vir-solde");if(sv)sv.innerHTML='<div class="alert alert-warning" style="margin-top:10px">Solde disponible: <strong>'+fmt(Math.max(0,solde))+' '+getSym()+'</strong></div>';
+    var BADGE={Cotisation:"badge-yellow",Virement:"badge-blue"};
+    var run=0;
+    sH("fondcot-tbody",entries.length?entries.map(function(en){run+=en.e-en.s;
+      return "<tr><td>"+fdD(en.date)+"</td><td><span class=\"badge "+(BADGE[en.type]||"badge-gray")+'">'+en.type+"</span></td><td>"+(en.mid?mChip(en.mid):"--")+"</td><td>"+en.desc+"</td>"+
+        '<td style="color:var(--green)">'+(en.e?fmt(en.e)+' '+getSym():"--")+"</td><td style=\"color:var(--red)\">"+(en.s?fmt(en.s)+' '+getSym():"--")+"</td>"+
+        '<td style="font-weight:500;color:'+(run>=0?"var(--green)":"var(--red)")+'">'+fmt(run)+' '+getSym()+'</td></tr>';
+    }).join(''):'<tr><td colspan="7"><div class="empty">Aucune operation</div></td></tr>');
+  });
+}
+function addVir(){
+  var mid=gV("vir-membre"),mt=+E("vir-mt").value,date=E("vir-dt").value,motif=gV("vir-mo");
+  if(!mid||!mt||!date){alert("Remplissez tous les champs.");return;}
+  sb.from("virements_cotisation").insert({association_id:CA.id,membre_id:mid,montant:mt,date_virement:date,motif:motif||null}).then(function(){rFK();(function(){var _p=E("page-fond-cotisation");if(_p){var _t=_p.querySelectorAll(".tab");if(_t.length)_t[0].click();}})();});
+}
+function mRetard(heure){
+  if(!heure)return 0;
+  var parts=heure.split(":"),h=+parts[0],m=+parts[1],mins=h*60+m;
+  var t1=(CA&&CA.heure_reunion)||"17:30",t2=(CA&&CA.tranche1_max)||"18:00",t3=(CA&&CA.tranche2_max)||"19:00",t4=(CA&&CA.tranche3_max)||"20:00";
+  var p1=t1.split(":"),t1m=+p1[0]*60+(+p1[1]);
+  var p2=t2.split(":"),t2m=+p2[0]*60+(+p2[1]);
+  var p3=t3.split(":"),t3m=+p3[0]*60+(+p3[1]);
+  var p4=t4.split(":"),t4m=+p4[0]*60+(+p4[1]);
+  if(mins<t1m)return 0;
+  if(mins<t2m)return (CA&&CA.tranche1_montant)||2.5;
+  if(mins<t3m)return (CA&&CA.tranche2_montant)||5;
+  if(mins<t4m)return (CA&&CA.tranche3_montant)||10;
+  return 0;
+}
+function nbAbsSaison(mid,reuns,excl){
+  var deb=debut();
+  return reuns.filter(function(r){return r.id!==excl&&(r.absents||[]).indexOf(mid)>=0&&r.date_reunion>=deb;}).length;
+}
+// pReun: version unifiee
+
+// upRP: version unifiee
+
+// saveReun défini plus bas (version avec anti-double-click)
+function rReuns(){
+  if(!CA)return;
+  var sai=saison(),deb=debut(),nxt=ds2(sai);
+  var infoEl=E("reun-saison-info");if(infoEl)infoEl.textContent="Saison "+sai+" -- Depuis le "+fdD(deb)+" -- Prochain reset: "+fdD(nxt);
+  initCloturerSaison();
+  sb.from("reunions").select("*").eq("association_id",CA.id).limit(500).order("date_reunion",{ascending:false}).then(function(r){
+    var reuns=r.data||[];
+    window._reunionsCache=reuns;
+    remplirFiltreSaisonReun(reuns,sai);
+    rReunsTable();
+    rPlanningAccueil();
+    var reunSai=reuns.filter(function(r){return r.date_reunion>=deb&&r.date_reunion<=td();});
+    var tot=reunSai.length,nbS=(CA&&CA.nb_absences_avant_amende)||3;
+    sH("reun-suivi-tbody",MC.filter(function(m){return m.statut==="actif";}).map(function(m){
+      var nbP=reunSai.filter(function(r){return (r.presents||[]).indexOf(m.id)>=0;}).length;
+      var nbRet=reunSai.filter(function(r){return (r.retards_list||[]).some(function(x){return x.membreId===m.id&&x.montant>0;});}).length;
+      var nbA=reunSai.filter(function(r){return (r.absents||[]).indexOf(m.id)>=0;}).length;
+      var pct=tot?Math.round(nbP/tot*100):100;
+      var col=pct>=80?"var(--green)":pct>=50?"var(--accent)":"var(--red)";
+      return "<tr><td>"+mChip(m.id)+"</td><td>"+tot+"</td>"+
+        '<td><div style="display:flex;align-items:center;gap:6px"><div class="progress" style="width:60px"><div class="progress-bar" style="width:'+pct+"%;background:"+col+'"></div></div><span style="font-size:11px">'+nbP+" ("+pct+"%)</span></div></td>"+
+        "<td>"+(nbRet?'<span class="badge by">'+nbRet+"</span>":"0")+"</td>"+
+        "<td>"+(nbA?'<span class="badge '+(nbA>=nbS?"badge-red":"badge-yellow")+'">'+nbA+(nbA>=nbS?" !":"")+"</span>":"0")+"</td>"+
+        "<td>"+(nbA>=nbS?'<span class="badge br">Amende active</span>':"<span style=\"color:var(--text3)\">--</span>")+"</td></tr>";
+    }).join('')||'<tr><td colspan="6"><div class="empty">Aucun membre actif</div></td></tr>');
+  });
+}
+
+// Remplit le select "Saison" du filtre à partir des saisons réellement
+// présentes dans les réunions chargées (évite de lister des saisons vides).
+function remplirFiltreSaisonReun(reuns,saisonCourante){
+  var sel=E("reun-filtre-saison");
+  if(!sel)return;
+  var saisons=Array.from(new Set(reuns.map(function(r){return saisonDe(r.date_reunion);}))).sort(function(a,b){return b-a;});
+  if(saisons.indexOf(saisonCourante)===-1)saisons.unshift(saisonCourante);
+  var cur=sel.value||String(saisonCourante);
+  sel.innerHTML='<option value="toutes">Toutes les saisons</option>'+
+    saisons.map(function(s){return '<option value="'+s+'">Saison '+(s-1)+'-'+s+'</option>';}).join('');
+  sel.value=saisons.map(String).indexOf(cur)!==-1?cur:String(saisonCourante);
+}
+
+// Ré-affiche le tableau des réunions à partir du cache, filtré par saison
+// et par recherche texte (titre / lieu) — évite de redéfiler dans 12+ réunions.
+function rReunsTable(){
+  var reuns=window._reunionsCache||[];
+  var selSaison=E("reun-filtre-saison"),selRech=E("reun-filtre-recherche");
+  var saisonVal=selSaison?selSaison.value:"toutes";
+  var rech=(selRech?selRech.value:"").trim().toLowerCase();
+  if(saisonVal&&saisonVal!=="toutes"){
+    reuns=reuns.filter(function(r){return String(saisonDe(r.date_reunion))===saisonVal;});
+  }
+  if(rech){
+    reuns=reuns.filter(function(r){return (r.titre||"").toLowerCase().indexOf(rech)!==-1||(r.lieu||"").toLowerCase().indexOf(rech)!==-1;});
+  }
+  var cptEl=E("reun-filtre-count");
+  if(cptEl)cptEl.textContent=reuns.length+" réunion(s)";
+  sH("reun-tbody",reuns.length?reuns.map(function(ru){
+    var aH=(ru.presents||[]).filter(function(id){return !(ru.retards_list||[]).find(function(x){return x.membreId===id&&x.montant>0;});});
+    var enR=(ru.retards_list||[]).filter(function(x){return x.montant>0;});
+    return "<tr><td>"+fdD(ru.date_reunion)+"</td><td>"+esc(ru.titre)+(ru.lieu?'<div style="font-size:11px;color:var(--text3);margin-top:2px">📍 '+esc(ru.lieu)+'</div>':'')+"</td>"+
+      "<td><div style=\"display:flex;flex-wrap:wrap;gap:3px\">"+aH.map(function(id){return avEl(id);}).join("")+(aH.length===0?"<span>--</span>":"")+"</div></td>"+
+      "<td><div style=\"display:flex;flex-wrap:wrap;gap:3px\">"+enR.map(function(x){return '<div style="position:relative">'+avEl(x.membreId)+'<span style="position:absolute;top:-3px;right:-3px;background:var(--accent);color:#000;font-size:8px;border-radius:8px;padding:0 2px;font-weight:700">'+fmt(x.montant)+"</span></div>";}).join("")+(enR.length===0?"<span>--</span>":"")+"</div></td>"+
+      "<td><div style=\"display:flex;flex-wrap:wrap;gap:3px\">"+(ru.absents||[]).map(function(id){return '<div style="opacity:.4">'+avEl(id)+"</div>";}).join("")+((ru.absents||[]).length===0?'<span class="badge bg">Tous</span>':"")+"</div></td>"+
+      '<td style="display:flex;gap:4px;flex-wrap:wrap">'+
+      '<button class="btn btn-s btn-sm" onclick="detReun(\''+ru.id+'\')">Détail</button>'+
+      '<button class="btn btn-s btn-sm" style="background:var(--accent-light);border-color:rgba(26,158,122,.3);color:var(--accent)" onclick="genererPV(\''+ru.id+'\')">📄 PV</button>'+
+      (ru.pv_valide
+        ? '<button class="btn btn-s btn-sm" style="background:rgba(26,158,122,.15);border:1px solid var(--green);color:var(--green)" onclick="devaliderPV(\''+ru.id+'\')" title="PV validé — cliquer pour retirer">✓ Validé</button>'
+        : '<button class="btn btn-s btn-sm" style="background:rgba(245,200,66,.12);border:1px solid rgba(245,200,66,.4);color:#a07a00" onclick="validerPV(\''+ru.id+'\')" title="Valider ce PV pour les membres">Valider PV</button>'
+      )+
+      '</td></tr>';
+  }).join(''):'<tr><td colspan="6"><div class="empty">Aucune reunion</div></td></tr>');
+}
+function genererPVMembre(reunId){
+  // Vérifie que le PV est bien validé avant de générer
+  sb.from("reunions").select("pv_valide").eq("id",reunId).eq("association_id",window._mbAid||CA.id).single().then(function(r){
+    if(!r.data||!r.data.pv_valide){
+      toastErr("Ce PV n'est pas encore disponible.");return;
+    }
+    // Utilise la même fonction que l'admin (CA et MC sont disponibles)
+    genererPV(reunId);
+  });
+}
+
+function validerPV(reunId){
+  if(!confirm("Valider ce PV ?\n\nLes membres pourront le télécharger depuis leur espace."))return;
+  sb.from("reunions").update({pv_valide:true}).eq("id",reunId).eq("association_id",CA.id).then(function(r){
+    if(r.error){toastErr("Erreur : "+r.error.message);return;}
+    toastOk("PV validé — visible pour les membres.");
+    rReuns();
+  });
+}
+
+function devaliderPV(reunId){
+  if(!confirm("Retirer la validation de ce PV ?\n\nLes membres ne pourront plus le télécharger."))return;
+  sb.from("reunions").update({pv_valide:false}).eq("id",reunId).eq("association_id",CA.id).then(function(r){
+    if(r.error){toastErr("Erreur : "+r.error.message);return;}
+    toastOk("Validation retirée.");
+    rReuns();
+  });
+}
+

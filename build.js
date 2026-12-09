@@ -1,6 +1,7 @@
 // ================================================================
 // Nkap. — Étape de build Netlify
-// Remplace le jeton __SUPABASE_ANON_KEY__ dans index.html par la
+// Recolle les sources de src/ en un seul index.html (assemble.js),
+// puis remplace le jeton __SUPABASE_ANON_KEY__ par la
 // vraie clé (variable d'environnement SUPABASE_ANON_KEY sur Netlify),
 // pour ne plus avoir cette clé en clair dans le dépôt Git (public).
 //
@@ -26,7 +27,12 @@ if (!anonKey) {
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(DIST, { recursive: true });
 
-let html = fs.readFileSync(path.join(SRC, "index.html"), "utf8");
+// index.html est recollé à partir de src/ (voir assemble.js) — on ne lit plus un index.html à la racine.
+let html = require("./assemble")();
+if (html.includes("@@INCLUDE")) {
+  console.error("[build] Marqueur @@INCLUDE non résolu — build interrompu.");
+  process.exit(1);
+}
 if (!html.includes("__SUPABASE_ANON_KEY__")) {
   console.error("[build] Jeton __SUPABASE_ANON_KEY__ introuvable dans index.html — build interrompu.");
   process.exit(1);

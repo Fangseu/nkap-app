@@ -1,0 +1,2 @@
+# Sources découpées : toujours en LF (le recollage doit redonner exactement le même fichier)
+src/** text eol=lf
