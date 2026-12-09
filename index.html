@@ -2364,7 +2364,7 @@ function rMembres(){
     };
     var h=MC.length?MC.map(function(m){
       var _telHtml=m.tel?'<span style="cursor:pointer;font-family:monospace" title="Cliquer pour révéler" data-revealed="0" onclick="toggleTel(this,\''+m.tel+'\')">'+maskTel(m.tel)+'</span>':"--";
-      var roleBadge=ROLE_BADGES[m.role_bureau]||'<span style="font-size:11px;color:var(--text3)">—</span>';
+      var roleBadge=ROLE_BADGES[m.role_bureau]||(m.role_bureau_txt?'<span class="badge" style="background:rgba(26,158,122,.12);color:var(--accent);font-size:10px">📌 '+esc(m.role_bureau_txt)+'</span>':'<span style="font-size:11px;color:var(--text3)">—</span>');
       return "<tr><td>"+mChip(m.id)+"</td><td>"+_telHtml+"</td><td>"+(m.email||"--")+"</td>"+
         '<td><span class="badge '+(m.statut==="actif"?"badge-green":"badge-gray")+'">'+(m.statut==="actif"?"Actif":"Inactif")+"</span></td>"+
         '<td>'+roleBadge+'</td>'+
@@ -8071,7 +8071,7 @@ function getBureau(){return _bureauCache;}
 function loadBureau(){
   if(!CA)return Promise.resolve({});
   return sb.from('bureau')
-    .select('president_id,tresorier_id,secretaire_id,commissaire_id,censeur_id,date_debut')
+    .select('president_id,tresorier_id,secretaire_id,commissaire_id,censeur_id,autres_postes,date_debut')
     .eq('association_id',CA.id)
     .maybeSingle()
     .then(function(r){
@@ -8082,6 +8082,7 @@ function loadBureau(){
           secretaire:r.data.secretaire_id,
           commissaire:r.data.commissaire_id,
           censeur:r.data.censeur_id,
+          autres:Array.isArray(r.data.autres_postes)?r.data.autres_postes:[],
           dateDebut:r.data.date_debut
         };
       }else{
@@ -8093,7 +8094,7 @@ function loadBureau(){
 }
 
 // Upsert bureau dans Supabase (UNIQUE sur association_id)
-function _saveBureauSB(presId,tresId,secId,dateDebut,comId,censId){
+function _saveBureauSB(presId,tresId,secId,dateDebut,comId,censId,autres){
   if(!CA)return Promise.resolve({});
   return sb.from('bureau').upsert({
     association_id:CA.id,
@@ -8102,13 +8103,14 @@ function _saveBureauSB(presId,tresId,secId,dateDebut,comId,censId){
     secretaire_id:secId||null,
     commissaire_id:comId||null,
     censeur_id:censId||null,
+    autres_postes:_postesValides(autres),
     date_debut:dateDebut||null
   },{onConflict:'association_id'});
 }
 
 // Archive l'ancien bureau dans historique_bureaux
 function _archiveBureauSB(ancien,dateFin){
-  if(!CA||(!ancien.president&&!ancien.tresorier&&!ancien.secretaire&&!ancien.commissaire&&!ancien.censeur))return Promise.resolve({});
+  if(!CA||(!ancien.president&&!ancien.tresorier&&!ancien.secretaire&&!ancien.commissaire&&!ancien.censeur&&!(ancien.autres||[]).length))return Promise.resolve({});
   return sb.from('historique_bureaux').insert({
     association_id:CA.id,
     president_id:ancien.president||null,
@@ -8116,10 +8118,40 @@ function _archiveBureauSB(ancien,dateFin){
     secretaire_id:ancien.secretaire||null,
     commissaire_id:ancien.commissaire||null,
     censeur_id:ancien.censeur||null,
+    autres_postes:_postesValides(ancien.autres),
     date_debut:ancien.dateDebut||null,
     date_fin:dateFin
   });
 }
+
+// Postes informatifs libres : [{poste, membre_id}] (aucun droit dans l'application)
+function _postesValides(l){
+  return (l||[]).filter(function(x){return x&&x.poste&&String(x.poste).trim()&&x.membre_id;})
+    .map(function(x){return {poste:String(x.poste).trim().slice(0,60),membre_id:x.membre_id};});
+}
+function _renderPostesForm(l){
+  var el=E('bureau-autres-liste');if(!el)return;
+  var opts='<option value="">— Sélectionner —</option>'+MC.filter(function(m){return m.statut==='actif';}).map(function(m){
+    return '<option value="'+m.id+'">'+esc(m.prenom)+' '+esc(m.nom)+'</option>';
+  }).join('');
+  el.innerHTML=(l||[]).map(function(x,i){
+    return '<div class="bureau-autre-ligne" style="display:flex;gap:8px;align-items:center;margin-bottom:6px">'+
+      '<input type="text" class="bureau-autre-poste" placeholder="Ex : Conseiller, Chargé culturel…" value="'+esc(x.poste||'')+'" style="flex:1">'+
+      '<select class="bureau-autre-membre" style="flex:1">'+opts+'</select>'+
+      '<button type="button" class="btn btn-secondary btn-sm" style="width:auto" onclick="retirerPosteBureau('+i+')">✕</button></div>';
+  }).join('');
+  var sels=el.querySelectorAll('.bureau-autre-membre');
+  (l||[]).forEach(function(x,i){if(sels[i]&&x.membre_id)sels[i].value=x.membre_id;});
+}
+function _lirePostesForm(){
+  var out=[];
+  document.querySelectorAll('#bureau-autres-liste .bureau-autre-ligne').forEach(function(row){
+    out.push({poste:row.querySelector('.bureau-autre-poste').value,membre_id:row.querySelector('.bureau-autre-membre').value});
+  });
+  return out;
+}
+function ajouterPosteBureau(){var l=_lirePostesForm();l.push({poste:'',membre_id:''});_renderPostesForm(l);}
+function retirerPosteBureau(i){var l=_lirePostesForm();l.splice(i,1);_renderPostesForm(l);}
 
 function _bNom(id){
   if(!id)return null;
@@ -8162,9 +8194,11 @@ function _renderBureau(b){
   if(b.commissaire&&E('bureau-commissaire'))E('bureau-commissaire').value=b.commissaire;
   if(b.censeur&&E('bureau-censeur'))E('bureau-censeur').value=b.censeur;
   if(E('bureau-date-debut'))E('bureau-date-debut').value=b.dateDebut||td();
+  _renderPostesForm(b.autres||[]);
 
   var nomP=_bNom(b.president),nomT=_bNom(b.tresorier),nomS=_bNom(b.secretaire),nomC=_bNom(b.commissaire),nomCe=_bNom(b.censeur);
-  var hasBureau=!!(nomP||nomT||nomS||nomC||nomCe);
+  var autres=_postesValides(b.autres);
+  var hasBureau=!!(nomP||nomT||nomS||nomC||nomCe||autres.length);
   var disp=E('bureau-actuel-display'),vide=E('bureau-actuel-vide');
   if(hasBureau&&disp){
     disp.style.display='';if(vide)vide.style.display='none';
@@ -8174,6 +8208,7 @@ function _renderBureau(b){
       _bCard('📋','Secrétaire',nomS,'secretaire')+
       _bCard('🔍','Commissaire aux comptes (lecture seule)',nomC,'commissaire')+
       _bCard('⚖️','Censeur',nomCe,null)+
+      autres.map(function(x){return _bCard('📌',esc(x.poste),_bNom(x.membre_id),null);}).join('')+
       (b.dateDebut?'<div style="grid-column:1/-1;font-size:12px;color:var(--text3);padding-top:4px">En fonction depuis le '+fdD(b.dateDebut)+'</div>':'');
     setTimeout(function(){_verifierAccesBureau(b);},50);
   }else if(disp){
@@ -8202,14 +8237,17 @@ function sauvegarderBureau(){
   var secId=(E('bureau-secretaire')||{}).value;
   var comId=(E('bureau-commissaire')||{}).value;
   var censId=(E('bureau-censeur')||{}).value;
+  var autres=_lirePostesForm();
+  if(autres.some(function(x){return (x.poste.trim()&&!x.membre_id)||(!x.poste.trim()&&x.membre_id);})){toastWarn('Chaque poste ajouté doit avoir un nom et un membre.');return;}
+  autres=_postesValides(autres);
   var dateDebut=(E('bureau-date-debut')||{}).value||td();
   if(!presId){toastWarn('Le Président est obligatoire');return;}
   var btn=document.querySelector('#bureau-form-card .btn-primary');
   if(btn){btn.disabled=true;btn.textContent='Enregistrement...';}
-  _saveBureauSB(presId,tresId,secId,dateDebut,comId,censId).then(function(r){
+  _saveBureauSB(presId,tresId,secId,dateDebut,comId,censId,autres).then(function(r){
     if(btn){btn.disabled=false;btn.textContent='💾 Enregistrer';}
     if(r&&r.error){toastErr('Erreur : '+r.error.message);return;}
-    _bureauCache={president:presId,tresorier:tresId,secretaire:secId,commissaire:comId,censeur:censId,dateDebut:dateDebut};
+    _bureauCache={president:presId,tresorier:tresId,secretaire:secId,commissaire:comId,censeur:censId,autres:autres,dateDebut:dateDebut};
     try{localStorage.setItem('nkap-bureau',JSON.stringify(_bureauCache));}catch(e){}
     _syncLegacySignataires(presId,secId);
     _syncBureauSupabase(presId,tresId,secId,comId);
@@ -8315,10 +8353,10 @@ function confirmerRenouvellement(){
   if(!confirm('Confirmer le renouvellement du bureau ?\n\nL\'ancien bureau sera archivé dans l\'historique.'))return;
   var ancien=getBureau();
   _archiveBureauSB(ancien,dateElex).then(function(){
-    return _saveBureauSB(presId,tresId,secId,dateElex,comId,censId);
+    return _saveBureauSB(presId,tresId,secId,dateElex,comId,censId,ancien.autres);
   }).then(function(r){
     if(r&&r.error){toastErr('Erreur : '+r.error.message);return;}
-    _bureauCache={president:presId,tresorier:tresId,secretaire:secId,commissaire:comId,censeur:censId,dateDebut:dateElex};
+    _bureauCache={president:presId,tresorier:tresId,secretaire:secId,commissaire:comId,censeur:censId,autres:_postesValides(ancien.autres),dateDebut:dateElex};
     try{localStorage.setItem('nkap-bureau',JSON.stringify(_bureauCache));}catch(e){}
     _syncLegacySignataires(presId,secId);
     _syncBureauSupabase(presId,tresId,secId,comId);
@@ -8332,7 +8370,7 @@ function rHistoriqueBureau(){
   el.innerHTML='<div class="empty" style="font-size:12px">Chargement…</div>';
   if(!CA){el.innerHTML='<div class="empty">Aucun historique de bureau</div>';return;}
   sb.from('historique_bureaux')
-    .select('president_id,tresorier_id,secretaire_id,commissaire_id,censeur_id,date_debut,date_fin')
+    .select('president_id,tresorier_id,secretaire_id,commissaire_id,censeur_id,autres_postes,date_debut,date_fin')
     .eq('association_id',CA.id)
     .order('date_fin',{ascending:false})
     .then(function(r){
@@ -8351,6 +8389,7 @@ function rHistoriqueBureau(){
           '<span>📋 '+(_bNom(bh.secretaire_id)||'—')+'</span>'+
           (bh.commissaire_id?'<span>🔍 '+(_bNom(bh.commissaire_id)||'—')+'</span>':'')+
           (bh.censeur_id?'<span>⚖️ '+(_bNom(bh.censeur_id)||'—')+'</span>':'')+
+          _postesValides(bh.autres_postes).map(function(x){return '<span>📌 '+esc(x.poste)+' : '+(_bNom(x.membre_id)||'—')+'</span>';}).join('')+
           '</div></div>';
       });
       h+='</div>';
@@ -8360,12 +8399,13 @@ function rHistoriqueBureau(){
 
 function appliquerBureau(b){
   if(!b)return;
-  MC.forEach(function(m){delete m.role;delete m.role_bureau;});
+  MC.forEach(function(m){delete m.role;delete m.role_bureau;delete m.role_bureau_txt;});
   if(b.president){var p=MC.find(function(m){return m.id===b.president;});if(p){p.role='president';p.role_bureau='president';}}
   if(b.tresorier){var t=MC.find(function(m){return m.id===b.tresorier;});if(t){t.role='tresorier';t.role_bureau='tresorier';}}
   if(b.secretaire){var s=MC.find(function(m){return m.id===b.secretaire;});if(s){s.role='secretaire';s.role_bureau='secretaire';}}
   if(b.commissaire){var c=MC.find(function(m){return m.id===b.commissaire;});if(c&&!c.role_bureau)c.role_bureau='commissaire';}
   if(b.censeur){var ce=MC.find(function(m){return m.id===b.censeur;});if(ce&&!ce.role_bureau)ce.role_bureau='censeur';}
+  _postesValides(b.autres).forEach(function(x){var a=MC.find(function(m){return m.id===x.membre_id;});if(a&&!a.role_bureau){a.role_bureau='autre';a.role_bureau_txt=x.poste;}});
 }
 
 // ================================================================
@@ -11579,9 +11619,13 @@ function lpFocusLogin(){
             <div class="form-group"><label>🎖️ Président(e)</label><select id="bureau-president"></select></div>
             <div class="form-group"><label>💰 Trésorier(e)</label><select id="bureau-tresorier"></select></div>
             <div class="form-group"><label>📋 Secrétaire</label><select id="bureau-secretaire"></select></div>
-            <div class="form-group"><label>🔍 Commissaire aux comptes <small style="color:var(--text3)">(informatif)</small></label><select id="bureau-commissaire"></select></div>
+            <div class="form-group"><label>🔍 Commissaire aux comptes <small style="color:var(--text3)">(lecture seule)</small></label><select id="bureau-commissaire"></select></div>
             <div class="form-group"><label>⚖️ Censeur <small style="color:var(--text3)">(informatif)</small></label><select id="bureau-censeur"></select></div>
             <div class="form-group"><label>📅 Date de prise de fonction</label><input type="date" id="bureau-date-debut"></div>
+          </div>
+          <div class="form-group" style="margin-top:6px"><label>📌 Autres postes <small style="color:var(--text3)">(informatifs — Conseiller, Chargé des projets, Chargé culturel…)</small></label>
+            <div id="bureau-autres-liste"></div>
+            <button type="button" class="btn btn-secondary btn-sm" style="width:auto;margin-top:4px" onclick="ajouterPosteBureau()">+ Ajouter un poste</button>
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
             <button class="btn btn-primary" style="width:auto" onclick="sauvegarderBureau()">💾 Enregistrer</button>
