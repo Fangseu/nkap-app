@@ -705,10 +705,7 @@ var addRetard = addRet;
 var addAmende = addAm;
 var addSortieCaisse = addFC;
 var addVirement = addVir;
-var addPretInteret = addPI;
 var previewDon = prvDon;
-var previewPret = prvPret;
-var previewPretInteret = prvPI;
 var saveReunion = saveReun;
 var loadConfPage = loadConf;
 var forgotPwd = dofPwd;
@@ -987,13 +984,13 @@ function swT(el,id){
 }
 function togSB(){var s=E("sidebar");s.classList.toggle("open");E("overlay").style.display=s.classList.contains("open")?"block":"none";}
 function closeSB(){E("sidebar").classList.remove("open");E("overlay").style.display="none";}
-var TITLES={dashboard:"Tableau de bord",membres:"Membres",cotisations:"Cotisations",adhesion:"Adhesion",retards:"Retards",amendes:"Amendes",dons:"Dons",prets:"Prets simples","pret-interet":"Prets avec Interets","fond-caisse":"Fond Caisse","fond-cotisation":"Fond Cotisation",reunions:"Reunions",comptabilite:"Comptabilite",alertes:"Alertes","mon-compte":"Mon Compte",documents:"Documents",configuration:"Configuration",superadmin:"Super Admin"};
+var TITLES={dashboard:"Tableau de bord",membres:"Membres",cotisations:"Cotisations",adhesion:"Adhesion",retards:"Retards",amendes:"Amendes",dons:"Dons","fond-caisse":"Fond Caisse","fond-cotisation":"Fond Cotisation",reunions:"Reunions",comptabilite:"Comptabilite",alertes:"Alertes","mon-compte":"Mon Compte",documents:"Documents",configuration:"Configuration",superadmin:"Super Admin"};
 function G(p){
   if(!hasPerm(p)){toastWarn('Accès non autorisé pour votre rôle bureau');return;}
   document.querySelectorAll(".page").forEach(function(x){x.classList.remove("active");});
   document.querySelectorAll(".nav-item,.ni").forEach(function(x){x.classList.remove("active");});
   var pg=E("page-"+p);if(pg)pg.classList.add("active");
-  var TITLES={dashboard:"Tableau de bord",membres:"Membres","reunions-liste":"Reunions","reunions-suivi":"Suivi absences","reunions-nouvelle":"Nouvelle reunion","votes-liste":"Votes","votes-nouvelle":"Nouveau vote","cotisations-liste":"Cotisations","cotisations-nouvelle":"Nouvelle cotisation","adhesion-fonds":"Fonds Adhesion","adhesion-paiements":"Paiements Adhesion","adhesion-nouveau":"Nouveau paiement","retards-liste":"Retards","retards-nouveau":"Nouveau retard","amendes-liste":"Amendes","amendes-nouvelle":"Nouvelle amende","dons-liste":"Dons","dons-remboursements":"Remboursements Dons","dons-nouveau":"Nouveau don","prets-liste":"Prets","prets-remboursements":"Remboursements Prets","prets-nouveau":"Nouveau pret","pret-interet-liste":"Prets Interets","pret-interet-remboursements":"Remboursements PI","pret-interet-nouveau":"Nouveau pret interets","projets-liste":"Projets","projets-remboursements":"Remboursements Projets","projets-nouveau":"Nouveau Projet","fond-caisse-journal":"Fond Caisse","fond-caisse-sortie":"Sortie Caisse","fond-cotisation-journal":"Fond Cotisation","fond-cotisation-virement":"Virement Cotisation",comptabilite:"Comptabilite",alertes:"Alertes","mon-compte":"Mon Compte",documents:"Documents",configuration:"Configuration",superadmin:"Super Admin","sa-dashboard":"SA Dashboard","sa-associations":"SA Associations","sa-creer":"SA Creer","sa-modifier":"SA Modifier","sa-alertes":"SA Alertes","vente-fond":"Vente Argent","vente-depot":"Nouveau depot","vente-prets":"Vente Prets","vente-pret-new":"Nouveau pret VA","vente-bilan":"Bilan annuel","vente-retrait":"Retrait fond",tontine:"Tontine","tontine-calendrier":"Calendrier tontine","tontine-cotisations":"Cotisations tontine","caisses-liste":"Caisses perso.","caisses-nouvelle":"Nouvelle caisse","caisse-detail":"Caisse","caisse-entree":"Entrée caisse","caisse-sortie":"Sortie caisse","assistant-ia":"Assistant IA",guide:"Guide vidéo",messagerie:"Messagerie"};
+  var TITLES={dashboard:"Tableau de bord",membres:"Membres","reunions-liste":"Reunions","reunions-suivi":"Suivi absences","reunions-nouvelle":"Nouvelle reunion","votes-liste":"Votes","votes-nouvelle":"Nouveau vote","cotisations-liste":"Cotisations","cotisations-nouvelle":"Nouvelle cotisation","adhesion-fonds":"Fonds Adhesion","adhesion-paiements":"Paiements Adhesion","adhesion-nouveau":"Nouveau paiement","retards-liste":"Retards","retards-nouveau":"Nouveau retard","amendes-liste":"Amendes","amendes-nouvelle":"Nouvelle amende","dons-liste":"Dons","dons-remboursements":"Remboursements Dons","dons-nouveau":"Nouveau don","projets-liste":"Projets","projets-remboursements":"Remboursements Projets","projets-nouveau":"Nouveau Projet","fond-caisse-journal":"Fond Caisse","fond-caisse-sortie":"Sortie Caisse","fond-cotisation-journal":"Fond Cotisation","fond-cotisation-virement":"Virement Cotisation",comptabilite:"Comptabilite",alertes:"Alertes","mon-compte":"Mon Compte",documents:"Documents",configuration:"Configuration",superadmin:"Super Admin","sa-dashboard":"SA Dashboard","sa-associations":"SA Associations","sa-creer":"SA Creer","sa-modifier":"SA Modifier","sa-alertes":"SA Alertes","vente-fond":"Vente Argent","vente-depot":"Nouveau depot","vente-prets":"Vente Prets","vente-pret-new":"Nouveau pret VA","vente-bilan":"Bilan annuel","vente-retrait":"Retrait fond",tontine:"Tontine","tontine-calendrier":"Calendrier tontine","tontine-cotisations":"Cotisations tontine","caisses-liste":"Caisses perso.","caisses-nouvelle":"Nouvelle caisse","caisse-detail":"Caisse","caisse-entree":"Entrée caisse","caisse-sortie":"Sortie caisse","assistant-ia":"Assistant IA",guide:"Guide vidéo",messagerie:"Messagerie"};
   var te=E("page-title");if(te)te.textContent=TITLES[p]||p;
   document.querySelectorAll(".nav-item,.ni").forEach(function(n){var oc=n.getAttribute("onclick")||"";if(oc==="G('"+p+"')"||oc==='G("'+p+'")')n.classList.add("active");});
   closeSB();
@@ -1016,12 +1013,6 @@ function G(p){
   else if(p==="dons-liste"){pSels2();rDons();}
   else if(p==="dons-remboursements"){pSels2();rDons();}
   else if(p==="dons-nouveau"){pSels();pSels2();}
-  else if(p==="prets-nouveau"){pSels();pSels2();}
-  else if(p==="prets-liste"){pSels();rPrets();}
-  else if(p==="prets-remboursements"){pSels();rPrets();}
-  else if(p==="pret-interet-nouveau"){pSels();pSels2();}
-  else if(p==="pret-interet-liste"){pSels();rPI();}
-  else if(p==="pret-interet-remboursements"){pSels();rPI();}
   else if(p==="projets-liste"){pSels2();rProjets();}
   else if(p==="projets-remboursements"){pSels2();rProjRemb();}
   else if(p==="projets-nouveau"){pSels2();initNouveauProjet();}
@@ -2842,6 +2833,30 @@ function afficherDonRemb(dons, rembs, sym){
       "</tr>";
   }).join("");
 }
+// Règle (décision 09/12/2026) : un don ou un prêt est financé par le fonds d'adhésion de chaque membre.
+// Si un seul membre n'a pas assez pour sa part, on BLOQUE (« solde insuffisant ») — jamais de solde
+// négatif, et plus de plafonnement silencieux à 0 (qui faisait ensuite rembourser plus que retiré).
+// Les soldes sont relus en base (pas le cache FC, qui peut être périmé).
+function _soldesFondsAdhesion(){
+  return sb.from("fonds_adhesion").select("membre_id,solde").eq("association_id",CA.id).then(function(r){
+    if(r.error)throw r.error;
+    var s={};(r.data||[]).forEach(function(f){s[f.membre_id]=+f.solde||0;});
+    return s;
+  });
+}
+function _controleSoldes(membres,part,soldes,quoi){
+  var manque=membres.filter(function(m){return (soldes[m.id]||0)+0.004<part;});
+  if(!manque.length)return true;
+  var sym=getSym();
+  alert("Solde insuffisant — "+quoi+" impossible.\n\n"+
+    "Chaque membre doit avoir au moins "+fmt(part)+" "+sym+" sur son fonds d'adhésion.\n"+
+    manque.length+" membre(s) n'ont pas assez :\n\n"+
+    manque.slice(0,15).map(function(m){return "• "+m.prenom+" "+m.nom+" : "+fmt(soldes[m.id]||0)+" "+sym;}).join("\n")+
+    (manque.length>15?"\n… et "+(manque.length-15)+" autre(s)":"")+
+    "\n\nRien n'a été enregistré.");
+  return false;
+}
+var _addDonEnCours=false;
 function addDon(){
   var benefId=gV("don-benef"),montant=+E("don-mt").value,date=E("don-dt").value,motif=gV("don-mo");
   if(!benefId||!montant||!date){alert("Remplissez tous les champs.");return;}
@@ -2849,14 +2864,25 @@ function addDon(){
   var contrib=actifs.filter(function(m){return m.id!==benefId;});
   if(!contrib.length){alert("Pas assez de membres actifs.");return;}
   var part=+(montant/contrib.length).toFixed(2),echeance=addM(date,dRemb());
-  sb.from("dons").insert({association_id:CA.id,beneficiaire_id:benefId,montant:montant,date_don:date,motif:motif||null}).select().single().then(function(r){
-    if(r.error){toastErr("Erreur: "+r.error.message);return;}
-    var rembs=contrib.map(function(m){return{association_id:CA.id,membre_id:m.id,type:"don",reference_id:r.data.id,montant:part,echeance:echeance,statut:"en attente"};});
-    sb.from("remboursements").insert(rembs).then(function(){
-      var ps=contrib.map(function(m){var nv=Math.max(0,(FC[m.id]||0)-part);FC[m.id]=nv;return sb.from("fonds_adhesion").upsert({association_id:CA.id,membre_id:m.id,solde:nv},{onConflict:"association_id,membre_id"});});
-      Promise.all(ps).then(function(){E("don-mt").value="";sH("don-preview","");rDons();(function(){var _p=E("page-dons");if(_p){var _t=_p.querySelectorAll(".tab");if(_t.length)_t[0].click();}})();});
+  if(_addDonEnCours)return;
+  _addDonEnCours=true;
+  _soldesFondsAdhesion().then(function(soldes){
+    if(!_controleSoldes(contrib,part,soldes,"don")){_addDonEnCours=false;return;}
+    sb.from("dons").insert({association_id:CA.id,beneficiaire_id:benefId,montant:montant,date_don:date,motif:motif||null}).select().single().then(function(r){
+      if(r.error){_addDonEnCours=false;toastErr("Erreur: "+r.error.message);return;}
+      var rembs=contrib.map(function(m){return{association_id:CA.id,membre_id:m.id,type:"don",reference_id:r.data.id,montant:part,echeance:echeance,statut:"en attente"};});
+      sb.from("remboursements").insert(rembs).then(function(r2){
+        if(r2.error){_addDonEnCours=false;toastErr("Don créé mais erreur sur les remboursements : "+r2.error.message+". Supprimez ce don et recommencez.");rDons();return;}
+        var ps=contrib.map(function(m){var nv=+((soldes[m.id]||0)-part).toFixed(2);FC[m.id]=nv;return sb.from("fonds_adhesion").upsert({association_id:CA.id,membre_id:m.id,solde:nv},{onConflict:"association_id,membre_id"});});
+        Promise.all(ps).then(function(res){
+          _addDonEnCours=false;
+          var ko=res.filter(function(x){return x&&x.error;}).length;
+          if(ko){toastErr("Don créé, mais "+ko+" fonds d'adhésion n'ont pas pu être débités.");rDons();}
+          sH("don-preview","");if(!ko)apresSaisie(null,"dons-liste","✅ Don enregistré",["don-benef","don-mt","don-mo"]);
+        });
+      });
     });
-  });
+  }).catch(function(e){_addDonEnCours=false;toastErr("Impossible de lire les soldes : "+((e&&e.message)||e)+". Rien n'a été enregistré.");});
 }
 // Suppression d'un don. Ordre important (incident NGO NDE 09/12/2026) : on SUPPRIME d'abord, on vérifie
 // que la suppression a réussi, et seulement ensuite on recrédite les fonds d'adhésion (solde relu en base).
@@ -2916,202 +2942,12 @@ function payRemb(id){
     });
   });
 }
-function prvPret(){
-  var mt=+(E("pret-mt")||{}).value||0,actifs=MC.filter(function(m){return m.statut==="actif";});
-  if(!mt||!actifs.length){sH("pret-preview","");return;}
-  sH("pret-preview",'<div class="alert alert-info">'+actifs.length+" membres contribuent chacun <strong>"+fmt(+(mt/actifs.length).toFixed(2))+' '+getSym()+'</strong> -- delai: '+dRemb()+" mois.</div>");
-}
-function rPrets(){
-  if(!CA){sH("pret-tbody",'<tr><td colspan="6"><div class="empty">Association non chargee</div></td></tr>');return;}
-  sH("pret-tbody",'<tr><td colspan="6"><div class="empty">Chargement...</div></td></tr>');
-  var sym=(typeof getDevSymbol==="function")?getDevSymbol():"EUR";
-  Promise.all([
-    sb.from("prets").select("*").eq("association_id",CA.id).limit(500).order("date_pret",{ascending:false}).limit(200),
-    sb.from("remboursements").select("*").eq("association_id",CA.id).eq("type","pret")
-  ]).then(function(rs){
-    if(rs[0].error){
-      sH("pret-tbody",'<tr><td colspan="6"><div class="empty" style="color:var(--red)">Erreur: '+rs[0].error.message+'</div></td></tr>');
-      return;
-    }
-    var prets=rs[0].data||[],rembs=rs[1].data||[];
-    var rMap={};
-    rembs.forEach(function(r){if(!rMap[r.reference_id])rMap[r.reference_id]=[];rMap[r.reference_id].push(r);});
-    sH("pret-tbody",prets.length?prets.map(function(p){
-      var rs2=rMap[p.id]||[],payes=rs2.filter(function(r){return r.statut==="paye";}).length;
-      var pct=rs2.length?Math.round(payes/rs2.length*100):0;
-      var btn='<button class="btn btn-danger btn-sm" onclick="delPret(\''+p.id+'\')">Suppr.</button>';
-      return "<tr><td>"+mChip(p.beneficiaire_id)+"</td>"
-        +"<td>"+fmt(p.montant)+" "+sym+"</td>"
-        +"<td>"+fdD(p.date_pret)+"</td>"
-        +"<td>"+(p.motif||"--")+"</td>"
-        +'<td><div style="display:flex;align-items:center;gap:6px">'
-        +'<div class="progress-bar-container" style="width:60px">'
-        +'<div class="progress-bar" style="width:'+pct+'%;background:var(--blue)"></div></div>'
-        +'<span style="font-size:11px">'+payes+"/"+rs2.length+"</span></div></td>"
-        +"<td>"+btn+"</td></tr>";
-    }).join(''):'<tr><td colspan="6"><div class="empty">Aucun pret enregistre</div></td></tr>');
-    sH("pret-remb-tbody",rembs.length?rembs.map(function(r){
-      var pret=prets.find(function(p){return p.id===r.reference_id;});
-      var ov=r.statut==="en attente"&&r.echeance<td();
-      var payBtn='<button class="btn btn-secondary btn-sm" style="color:var(--green)" onclick="payRemb(\''+r.id+'\')">Paye</button>';
-      return "<tr>"
-        +"<td>"+(pret?mNm(pret.beneficiaire_id)+" ("+fmt(pret.montant)+" "+sym+")":"--")+"</td>"
-        +"<td>"+mChip(r.membre_id)+"</td>"
-        +"<td>"+fmt(r.montant)+" "+sym+"</td>"
-        +'<td style="color:'+(ov?"var(--red)":"var(--text)")+'">'+fdD(r.echeance)+"</td>"
-        +'<td><span class="badge '+(r.statut==="paye"?"badge-green":ov?"badge-red":"badge-yellow")+'">'
-        +(r.statut==="paye"?"Paye":ov?"En retard":"En attente")+"</span></td>"
-        +"<td>"+(r.statut==="en attente"?payBtn:"--")+"</td></tr>";
-    }).join(''):'<tr><td colspan="6"><div class="empty">Aucun remboursement</div></td></tr>');
-  }).catch(function(err){
-    sH("pret-tbody",'<tr><td colspan="6"><div class="empty" style="color:var(--red)">Erreur: '+(err&&err.message?err.message:"connexion")+'</div></td></tr>');
-  });
-}
-function addPret(){
-  if(!CA)return;
-  var benefId=gV("pret-benef"),montant=+E("pret-mt").value,date=E("pret-dt").value,motif=gV("pret-mo");
-  if(!benefId||!montant||!date){alert("Remplissez tous les champs.");return;}
-  var actifs=MC.filter(function(m){return m.statut==="actif";});
-  if(!actifs.length){alert("Pas de membres actifs.");return;}
-  var part=+(montant/actifs.length).toFixed(2);
-  var echeance=addM(date,dRemb());
-  sb.from("prets").insert({
-    association_id:CA.id,beneficiaire_id:benefId,
-    montant:montant,date_pret:date,motif:motif||null
-  }).select().single().then(function(r){
-    if(r.error){alert("Erreur pret: "+r.error.message);return;}
-    var pretId=r.data.id;
-    var rembs=actifs.map(function(m){
-      return{association_id:CA.id,membre_id:m.id,type:"pret",
-             reference_id:pretId,montant:part,echeance:echeance,statut:"en attente"};
-    });
-    sb.from("remboursements").insert(rembs).then(function(r2){
-      if(r2.error){alert("Erreur remboursements: "+r2.error.message);return;}
-      // Mettre a jour fond adhesion en memoire
-      actifs.forEach(function(m){FC[m.id]=Math.max(0,(FC[m.id]||0)-part);});
-      // Tenter de sauvegarder en base (non bloquant)
-      actifs.forEach(function(m){
-        sb.from("fonds_adhesion").upsert(
-          {association_id:CA.id,membre_id:m.id,solde:FC[m.id]},
-          {onConflict:"association_id,membre_id"}
-        ).then(function(){}).catch(function(){});
-      });
-      // Reinitialiser et naviguer
-      E("pret-mt").value="";
-      sH("pret-preview","");
-      G("prets-liste");
-    });
-  });
-}
-function delPret(id){if(!CA||!isAdmin()){toastErr("Permission refusée");return;}if(!confirm("Supprimer?"))return;sb.from("remboursements").delete().eq("reference_id",id).then(function(){sb.from("prets").delete().eq("id",id).then(rPrets);}).catch(sbErr("delete"));}
 function calcInt(cap,type,taux,dur){
   var c=+cap,t=+taux,d=+dur;
   if(type==="annuel")return +(c*(t/100)*(d/12)).toFixed(2);
   if(type==="mensuel")return +(c*(t/100)*d).toFixed(2);
   return +t.toFixed(2);
 }
-function prvPI(){
-  var cap=+(E("pi-capital")||{}).value||0,dur=+(E("pi-duree")||{}).value||1;
-  var type=(E("pi-type-taux")||{}).value||"annuel",taux=+(E("pi-taux")||{}).value||0;
-  var tl=E("pi-taux-label");if(tl)tl.textContent=type==="annuel"?"Taux annuel (%)":type==="mensuel"?"Taux mensuel (%)":"Montant interets (EUR)";
-  if(!cap){sH("pi-preview","");return;}
-  var int2=calcInt(cap,type,taux,dur),tot=+(cap+int2).toFixed(2),mens=+(tot/dur).toFixed(2);
-  sH("pi-preview",'<div class="alert alert-info"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:12px;margin-bottom:8px">'+
-    '<div><div style="font-size:11px;color:var(--text3)">Capital</div><div style="font-weight:600;font-size:16px">'+fmt(cap)+' '+getSym()+'</div></div>'+
-    '<div><div style="font-size:11px;color:var(--text3)">Interets</div><div style="font-weight:600;font-size:16px;color:var(--accent)">'+fmt(int2)+' '+getSym()+'</div></div>'+
-    '<div><div style="font-size:11px;color:var(--text3)">Total du</div><div style="font-weight:600;font-size:16px;color:var(--red)">'+fmt(tot)+' '+getSym()+'</div></div>'+
-    '<div><div style="font-size:11px;color:var(--text3)">Mensualite</div><div style="font-weight:600;font-size:16px">'+fmt(mens)+' '+getSym()+'</div></div>'+
-    '</div><div style="font-size:12px;color:var(--text2)">Duree: <strong>'+dur+' mois</strong></div></div>');
-}
-function rPI(){
-  if(!CA){sH("pi-tbody",'<tr><td colspan="8"><div class="empty">Association non chargee</div></td></tr>');return;}
-  sH("pi-tbody",'<tr><td colspan="8"><div class="empty">Chargement...</div></td></tr>');
-  var sym=(typeof getDevSymbol==="function")?getDevSymbol():"EUR";
-  sb.from("prets_interets").select("*").eq("association_id",CA.id).order("date_pret",{ascending:false}).limit(200).then(function(r){
-    if(r.error){
-      sH("pi-tbody",'<tr><td colspan="8"><div class="empty" style="color:var(--red)">Erreur: '+r.error.message+'</div></td></tr>');
-      return;
-    }
-    var prets=r.data||[];
-    sH("pi-tbody",prets.length?prets.map(function(p){
-      var sb2=p.statut==="rembourse"?"badge-green":p.statut==="en retard"?"badge-red":"badge-yellow";
-      var actBtn=p.statut==="en cours"?'<button class="btn btn-secondary btn-sm" style="color:var(--green)" onclick="mrkPI(\''+p.id+'\')">Rembourse</button>':"";
-      var delBtn='<button class="btn btn-danger btn-sm" onclick="delPI(\''+p.id+'\')">Suppr.</button>';
-      return "<tr>"
-        +"<td>"+mChip(p.beneficiaire_id)+"</td>"
-        +"<td>"+fmt(p.capital)+" "+sym+"</td>"
-        +'<td style="color:var(--accent)">'+fmt(p.interets)+" "+sym+"</td>"
-        +'<td style="font-weight:600;color:var(--red)">'+fmt(p.total_du)+" "+sym+"</td>"
-        +'<td><span class="badge '+(p.fond==="caisse"?"badge-gray":"badge-blue")+'">'+(p.fond==="caisse"?"Caisse":"Adhesion")+"</span></td>"
-        +"<td>"+p.duree_mois+" mois</td>"
-        +'<td><span class="badge '+sb2+'">'+(p.statut==="rembourse"?"Rembourse":p.statut==="en retard"?"En retard":"En cours")+"</span></td>"
-        +'<td style="display:flex;gap:4px">'+actBtn+delBtn+"</td>"
-        +"</tr>";
-    }).join(''):'<tr><td colspan="8"><div class="empty">Aucun pret avec interets</div></td></tr>');
-    // Echeancier remb
-    sH("pi-remb-tbody",prets.filter(function(p){return p.statut==="en cours";}).map(function(p){
-      var mens=+(p.total_du/p.duree_mois).toFixed(2);
-      var ov=new Date(p.date_echeance)<new Date();
-      var cloBtn='<button class="btn btn-secondary btn-sm" style="color:var(--green)" onclick="mrkPI(\''+p.id+'\')">Cloturer</button>';
-      return "<tr>"
-        +"<td>"+mNm(p.beneficiaire_id)+"</td>"
-        +"<td>"+fmt(mens)+" "+sym+"</td>"
-        +'<td style="color:'+(ov?"var(--red)":"var(--text)")+'">'+fdD(p.date_echeance)+"</td>"
-        +"<td>"+fmt(p.capital)+" "+sym+"</td>"
-        +'<td style="color:var(--accent)">'+fmt(p.interets)+" "+sym+"</td>"
-        +'<td style="color:'+(ov?"var(--red)":"var(--text3)")+'">'+( ov?"En retard":"--")+"</td>"
-        +"<td>"+fmt(p.total_du)+" "+sym+"</td>"
-        +"<td>"+(ov?cloBtn:"--")+"</td>"
-        +"</tr>";
-    }).join('')||'<tr><td colspan="8"><div class="empty">Aucun pret en cours</div></td></tr>');
-  }).catch(function(err){
-    sH("pi-tbody",'<tr><td colspan="8"><div class="empty" style="color:var(--red)">Erreur: '+(err&&err.message?err.message:"connexion")+'</div></td></tr>');
-  });
-}
-function addPI(){
-  if(!CA)return;
-  var benefId=gV("pi-benef"),cap=+E("pi-capital").value,date=E("pi-date").value,dur=+E("pi-duree").value;
-  var type=(E("pi-type-taux")||{}).value||"annuel",taux=+E("pi-taux").value;
-  var fond=(E("pi-fond")||{}).value||"adhesion",motif=gV("pi-motif");
-  if(!benefId||!cap||!date||!dur){alert("Remplissez tous les champs.");return;}
-  var isPrecompte=type==="precompte";
-  var int2=calcInt(cap,isPrecompte?"annuel":type,taux,dur);
-  var tot=isPrecompte?cap:+(cap+int2).toFixed(2);
-  var ech=addM(date,dur);
-  var actifs=MC.filter(function(m){return m.statut==="actif";});
-  if(!actifs.length){alert("Pas de membres actifs.");return;}
-  var part=+(cap/actifs.length).toFixed(2);
-  sb.from("prets_interets").insert({
-    association_id:CA.id,beneficiaire_id:benefId,
-    capital:cap,interets:int2,total_du:tot,
-    type_taux:type,taux:taux,duree_mois:dur,
-    date_octroi:date,date_echeance:ech,
-    fond:fond,motif:motif||null,statut:"en cours",
-    montant_recu:isPrecompte?+(cap-int2).toFixed(2):cap,
-    precompte:isPrecompte
-  }).then(function(r){
-    if(r.error){alert("Erreur PI: "+r.error.message);return;}
-    // Mettre a jour fond adhesion en memoire
-    actifs.forEach(function(m){FC[m.id]=Math.max(0,(FC[m.id]||0)-part);});
-    actifs.forEach(function(m){
-      sb.from("fonds_adhesion").upsert(
-        {association_id:CA.id,membre_id:m.id,solde:FC[m.id]},
-        {onConflict:"association_id,membre_id"}
-      ).then(function(){}).catch(function(){});
-    });
-    if(isPrecompte){
-      sb.from("sorties_caisse").insert({
-        association_id:CA.id,
-        description:"ENTREE interets precomptes — "+mNm(benefId)+" ("+fmt(cap)+")",
-        montant:-int2,date_sortie:date
-      }).then(function(){}).catch(function(){});
-    }
-    E("pi-capital").value="";E("pi-taux").value="";sH("pi-preview","");
-    G("pret-interet-liste");
-  });
-}
-function mrkPI(id){if(!confirm("Marquer comme rembourse?"))return;sb.from("prets_interets").update({statut:"rembourse"}).eq("id",id).then(rPI);}
-function delPI(id){if(!CA||!isAdmin()){toastErr("Permission refusée");return;}if(!confirm("Supprimer?"))return;sb.from("prets_interets").delete().eq("id",id).then(rPI);}
 // ================================================================
 // MODULE TONTINE
 // ================================================================
@@ -9065,7 +8901,6 @@ var PERMS_BUREAU = {
     'dashboard','membres','reunions-liste',
     'cotisations-liste','adhesion-fonds','adhesion-paiements',
     'retards-liste','amendes-liste','dons-liste','dons-remboursements',
-    'prets-liste','prets-remboursements','pret-interet-liste','pret-interet-remboursements',
     'projets-liste','projets-remboursements',
     'tontine','tontine-calendrier','tontine-cotisations',
     'fond-caisse-journal','fond-cotisation-journal','caisses-liste','caisse-detail',
@@ -13725,8 +13560,6 @@ var TITLES2 = {
   'retards-liste':'Retards','retards-nouveau':'Retards · Nouveau',
   'amendes-liste':'Amendes','amendes-nouvelle':'Amendes · Nouvelle',
   'dons-liste':'Dons','dons-remboursements':'Dons · Remboursements','dons-nouveau':'Dons · Nouveau',
-  'prets-liste':'Prêts','prets-remboursements':'Prêts · Remboursements','prets-nouveau':'Prêts · Nouveau',
-  'pret-interet-liste':'Prêts + Intérêts','pret-interet-remboursements':'Prêts + Intérêts · Remboursements','pret-interet-nouveau':'Prêts + Intérêts · Nouveau',
   'projets-liste':'Projets','projets-remboursements':'Projets · Versements','projets-nouveau':'Projets · Nouveau',
   'fond-caisse-journal':'Fond Caisse','fond-caisse-sortie':'Fond Caisse · Nouvelle sortie',
   'caisses-liste':'Mes Caisses','caisses-nouvelle':'Mes Caisses · Nouvelle caisse',
@@ -13791,8 +13624,6 @@ function addDonP() {
   if (!benefId || !montant || !date) { alert('Remplissez tous les champs.'); return; }
   addDon(); // reuse existing
 }
-function addPretP() { addPret(); } // reuse existing, redirects handled in addPret
-function addPIP() { addPI(); }
 function addFCP() {
   var d = {association_id:CA.id, description:gV('caisse-desc'), montant:+E('caisse-mt').value, date_sortie:E('caisse-dt').value||td()};
   if (!d.description || !d.montant) { alert('Description et montant requis.'); return; }
@@ -14024,60 +13855,6 @@ rDons = function() {
   });
 };
 
-// Override rPrets pour tables séparées
-var _origRPrets = rPrets;
-rPrets = function() {
-  if (!CA) return;
-  Promise.all([sb.from('prets').select('*').eq('association_id',CA.id).order('date_pret',{ascending:false}), sb.from('remboursements').select('*').eq('association_id',CA.id).eq('type','pret')]).then(function(rs) {
-    var prets = rs[0].data || [], rembs = rs[1].data || [];
-    var rMap = {}; rembs.forEach(function(r){if(!rMap[r.reference_id])rMap[r.reference_id]=[];rMap[r.reference_id].push(r);});
-    var pretHtml = prets.length ? prets.map(function(p) {
-      var rs2=rMap[p.id]||[], payes=rs2.filter(function(r){return r.statut==='paye';}).length;
-      var pct=rs2.length?Math.round(payes/rs2.length*100):0;
-      return '<tr><td>'+mChip(p.beneficiaire_id)+'</td><td>'+fmt(p.montant)+' '+getSym()+'</td><td>'+fdD(p.date_pret)+'</td><td>'+(p.motif||'--')+'</td>'+
-        '<td><div style="display:flex;align-items:center;gap:8px;min-width:100px"><div class="progress" style="flex:1"><div class="progress-bar" style="width:'+pct+'%"></div></div><span style="font-size:11px;color:var(--text3)">'+payes+'/'+rs2.length+'</span></div></td>'+
-        '<td><button class="btn btn-d btn-sm" onclick="delPret(\''+p.id+'\')">Suppr.</button></td></tr>';
-    }).join('') : '<tr><td colspan="6"><div class="empty">Aucun prêt</div></td></tr>';
-    sH('pret-tbody', pretHtml);
-
-    var rembHtml = rembs.length ? rembs.map(function(r) {
-      var pret = prets.find(function(p){return p.id===r.reference_id;});
-      var ov = r.statut==='en attente' && r.echeance<td();
-      return '<tr><td>'+(pret?mNm(pret.beneficiaire_id)+' ('+fmt(pret.montant)+'EUR)':'--')+'</td><td>'+mChip(r.membre_id)+'</td><td>'+fmt(r.montant)+' '+getSym()+'</td>'+
-        '<td style="color:'+(ov?'var(--red)':'var(--text)')+'">'+fdD(r.echeance)+'</td>'+
-        '<td><span class="badge '+(r.statut==='paye'?'badge-green':ov?'badge-red':'badge-yellow')+'">'+(r.statut==='paye'?'Payé':ov?'En retard':'En attente')+'</span></td>'+
-        '<td>'+(r.statut==='en attente'?'<button class="btn btn-s btn-sm" style="color:var(--green)" onclick="payRemb(\''+r.id+'\')">Payé</button>':'--')+'</td></tr>';
-    }).join('') : '<tr><td colspan="6"><div class="empty">Aucun remboursement</div></td></tr>';
-    sH('pret-remb-tbody', rembHtml);
-  });
-};
-
-// Override rPI pour tables séparées
-var _origRPI = rPI;
-rPI = function() {
-  if (!CA) return;
-  Promise.all([sb.from('prets_interets').select('*').eq('association_id',CA.id).order('date_pret',{ascending:false}), sb.from('remboursements').select('*').eq('association_id',CA.id).eq('type','pret_interet')]).then(function(rs){
-    var pis = rs[0].data||[], rembs=rs[1].data||[];
-    var rMap={}; rembs.forEach(function(r){if(!rMap[r.reference_id])rMap[r.reference_id]=[];rMap[r.reference_id].push(r);});
-    sH('pi-tbody', pis.length ? pis.map(function(p){
-      var rs2=rMap[p.id]||[]; var payes=rs2.filter(function(r){return r.statut==='paye';}).length;
-      var pct=rs2.length?Math.round(payes/rs2.length*100):0;
-      var total=(+p.capital)+(+p.interets||0);
-      return '<tr><td>'+mChip(p.beneficiaire_id)+'</td><td>'+fmt(p.capital)+' '+getSym()+'</td><td>'+fmt(p.interets||0)+' '+getSym()+'</td><td>'+fmt(total)+' '+getSym()+'</td>'+
-        '<td>'+(p.fond||'--')+'</td><td>'+(p.duree_mois||'--')+' mois</td>'+
-        '<td><span class="badge '+(payes>=rs2.length?'badge-green':'badge-yellow')+'">'+payes+'/'+rs2.length+'</span></td>'+
-        '<td><button class="btn btn-d btn-sm" onclick="delPI(\''+p.id+'\')">Suppr.</button></td></tr>';
-    }).join('') : '<tr><td colspan="8"><div class="empty">Aucun prêt avec intérêts</div></td></tr>');
-    sH('pi-remb-tbody', rembs.length ? rembs.map(function(r){
-      var pi=pis.find(function(p){return p.id===r.reference_id;}); var ov=r.statut==='en attente'&&r.echeance<td();
-      return '<tr><td>'+(pi?mNm(pi.beneficiaire_id):'--')+'</td><td>'+fmt(r.montant)+' '+getSym()+'</td>'+
-        '<td style="color:'+(ov?'var(--red)':'var(--text)')+'">'+fdD(r.echeance)+'</td>'+
-        '<td>'+fmt(r.capital||0)+' '+getSym()+'</td><td>'+fmt(r.interets||0)+' '+getSym()+'</td>'+
-        '<td><span class="badge '+(r.statut==='paye'?'badge-green':ov?'badge-red':'badge-yellow')+'">'+(r.statut==='paye'?'Payé':ov?'En retard':'En attente')+'</span></td>'+
-        '<td>'+(r.statut==='en attente'?'<button class="btn btn-s btn-sm" style="color:var(--green)" onclick="payRemb(\''+r.id+'\')">Payé</button>':'--')+'</td></tr>';
-    }).join('') : '<tr><td colspan="7"><div class="empty">Aucun remboursement</div></td></tr>');
-  }).catch(function(){ sH('pi-tbody','<tr><td colspan="8"><div class="empty">Table prets_interet non trouvée</div></td></tr>'); });
-};
 
 // ================================================================
 // SUPERADMIN PAGES SÉPARÉES
@@ -14251,42 +14028,7 @@ async function rSAAlertes() {
   }).join(''));
 }
 
-// Also fix addDon, addPret, addPI to redirect to correct pages
-var _origAddDon = addDon;
-addDon = function() {
-  var benefId=gV('don-benef'),montant=+E('don-mt').value,date=E('don-dt').value,motif=gV('don-mo');
-  if(!benefId||!montant||!date){alert('Remplissez tous les champs.');return;}
-  var actifs=MC.filter(function(m){return m.statut==='actif';});
-  var contrib=actifs.filter(function(m){return m.id!==benefId;});
-  if(!contrib.length){alert('Pas assez de membres actifs.');return;}
-  var part=+(montant/contrib.length).toFixed(2);
-  var deadline=addM(date,dRemb());
-  sb.from('dons').insert({association_id:CA.id,beneficiaire_id:benefId,montant:montant,date_don:date,motif:motif||null}).select().single().then(function(r){
-    if(r.error){toastErr('Erreur: '+r.error.message);return;}
-    var donId=r.data.id;
-    var rembs=contrib.map(function(m){return{association_id:CA.id,membre_id:m.id,reference_id:donId,type:'don',montant:part,echeance:deadline,statut:'en attente'};});
-    sb.from('remboursements').insert(rembs).then(function(){
-      var debits=contrib.map(function(m){var nv=Math.max(0,(FC[m.id]||0)-part);FC[m.id]=nv;return sb.from('fonds_adhesion').upsert({association_id:CA.id,membre_id:m.id,solde:nv},{onConflict:'association_id,membre_id'});});
-      Promise.all(debits).then(function(){ sH('don-preview',''); apresSaisie(null,'dons-liste','✅ Don enregistré',['don-benef','don-mt','don-mo']); });
-    });
-  });
-};
-
-var _origAddPret = addPret;
-addPret = function() {
-  var benefId=gV('pret-benef'),montant=+E('pret-mt').value,date=E('pret-dt').value,motif=gV('pret-mo');
-  if(!benefId||!montant||!date){alert('Remplissez tous les champs.');return;}
-  var actifs=MC.filter(function(m){return m.statut==='actif'&&m.id!==benefId;});
-  if(!actifs.length){alert('Pas assez de membres.');return;}
-  var part=+(montant/actifs.length).toFixed(2);
-  var deadline=addM(date,dRemb());
-  sb.from('prets').insert({association_id:CA.id,beneficiaire_id:benefId,montant:montant,date_pret:date,motif:motif||null}).select().single().then(function(r){
-    if(r.error){toastErr('Erreur: '+r.error.message);return;}
-    var pretId=r.data.id;
-    var rembs=actifs.map(function(m){return{association_id:CA.id,membre_id:m.id,reference_id:pretId,type:'pret',montant:part,echeance:deadline,statut:'en attente'};});
-    sb.from('remboursements').insert(rembs).then(function(){ G('prets-liste'); });
-  });
-};
+// addDon : la version unique est plus haut (règle « solde insuffisant », 09/12/2026).
 
 </script>
 <!-- MODAL MEMBRE -->
@@ -14447,7 +14189,7 @@ var ACTIONS_CATALOGUE = [
     svg:'<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>'},
   {id:'reunions-nouvelle', label:'Réunion', col:'dai-green', stroke:'var(--green)',
     svg:'<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>'},
-  {id:'prets-nouveau', label:'Prêt', col:'dai-blue', stroke:'var(--blue)',
+  {id:'vente-pret-new', label:'Prêt VA', col:'dai-blue', stroke:'var(--blue)',
     svg:'<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'},
   {id:'alertes', label:'Alertes', col:'dai-red', stroke:'var(--red)',
     svg:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>'},
@@ -14475,8 +14217,6 @@ var ACTIONS_CATALOGUE = [
     svg:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'},
   {id:'dons-remboursements', label:'Remb. Dons', col:'dai-purple', stroke:'#9b72e8',
     svg:'<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/>'},
-  {id:'pret-interet-nouveau', label:'Prêt+Int.', col:'dai-blue', stroke:'var(--blue)',
-    svg:'<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/><circle cx="19" cy="5" r="3" fill="var(--accent)" stroke="none"/>'},
   {id:'configuration', label:'Config', col:'dai-orange', stroke:'var(--accent2)',
     svg:'<circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>'},
   {id:'mon-compte', label:'Compte', col:'dai-yellow', stroke:'var(--accent)',
@@ -14485,7 +14225,7 @@ var ACTIONS_CATALOGUE = [
     svg:'<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'},
 ];
 
-var ACTIONS_DEFAUT = ['cotisations-nouvelle','reunions-nouvelle','prets-nouveau','alertes','dons-nouveau','fond-caisse-sortie','membres','comptabilite'];
+var ACTIONS_DEFAUT = ['cotisations-nouvelle','reunions-nouvelle','vente-pret-new','alertes','dons-nouveau','fond-caisse-sortie','membres','comptabilite'];
 
 function getStorageKey(){
   var uid=(typeof CU!=='undefined'&&CU&&CU.id)?CU.id:'guest';
