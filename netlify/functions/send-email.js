@@ -221,6 +221,30 @@ function contenuTemplate(template, data) {
         cloture: "Merci à tous les votants !",
       };
     }
+    case "election_candidatures":
+      return {
+        icone: "🗳️",
+        titre: "Élections : candidatures ouvertes",
+        souslitre: esc(data.titre),
+        lignes: ligneCard("Postes", data.postes) + ligneCard("Candidatures jusqu'au", data.date),
+        cloture: "Vous souhaitez vous présenter ? Déposez votre candidature depuis votre espace membre, onglet « Élections ».",
+      };
+    case "election_vote":
+      return {
+        icone: data.rappel ? "⏰" : "🗳️",
+        titre: data.rappel ? "N'oubliez pas de voter !" : "Le vote est ouvert",
+        souslitre: esc(data.titre),
+        lignes: ligneCard("Fin du vote", data.date),
+        cloture: "Votez depuis votre espace membre, onglet « Élections ». Le vote est secret.",
+      };
+    case "election_resultats":
+      return {
+        icone: "🎉",
+        titre: "Résultats des élections",
+        souslitre: esc(data.titre),
+        lignes: (Array.isArray(data.postes) ? data.postes : []).map((x) => ligneCard(x.poste, x.elu)).join(""),
+        cloture: "Félicitations aux élus et merci à tous les votants !",
+      };
     case "alerte_commissaire":
       return {
         icone: "🔍",
