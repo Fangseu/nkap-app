@@ -1238,6 +1238,15 @@ function chargeDeclarations(){
     h+='</div></div>';
     el.innerHTML=h;
 
+    // Valider / refuser = rôle du trésorier (et du président) : la base le refuse au secrétaire et au commissaire
+    var _rb=window._isSuperAdmin?null:window._roleInBureau;
+    if(_rb==="secretaire"||_rb==="commissaire"){
+      el.querySelectorAll(".btn-valider-decl,.btn-refuser-decl,.btn-valider-vadep,.btn-rejeter-vadep,.btn-valider-varet,.btn-rejeter-varet").forEach(function(b){
+        var box=b.parentNode;
+        if(box&&!box.dataset.remplace){box.dataset.remplace="1";box.innerHTML='<span style="font-size:12px;color:var(--text3);font-style:italic">⏳ À valider par le trésorier</span>';}
+      });
+    }
+
     el.querySelectorAll(".btn-valider-decl").forEach(function(btn){
       btn.addEventListener("click",function(){
         validerDeclaration(this.dataset.id,this.dataset.membre,this.dataset.type,parseMontant(this.dataset.montant),this.dataset.date,this.dataset.cotisation||null);
@@ -1265,97 +1274,37 @@ function chargeDeclarations(){
   });
 }
 
+// Validation d'une déclaration : tout se fait côté base en UNE transaction verrouillée
+// (fonction SQL valider_declaration) — plus de double crédit sur double clic / 2 onglets,
+// plus de caisse à moitié mise à jour si la connexion coupe, rôle vérifié par la base.
+var _declEnCours={};
 function validerDeclaration(declId,membreId,type,montant,datePaie,cotisationId){
   if(!CA||!isAdmin()){toastErr('Permission refusée');return;}
-  var _vd_btn=document.querySelector('[onclick*="validerDeclaration"]');
-  if(_vd_btn){if(_vd_btn.disabled)return;_vd_btn.disabled=true;}
-  var aid=CA.id;
-  sb.from("declarations_paiement").select("*").eq("id",declId).eq("association_id",CA.id).single().then(function(r){
-    var d=r.data||{};
-    var doUpdate;
-
-    if(type==="cotisation"&&(d.cotisation_id||cotisationId)){
-      doUpdate=sb.from("cotisations").update({statut:"paye",date_paiement:datePaie}).eq("id",d.cotisation_id||cotisationId);
-
-    } else if(type==="retard"&&d.retard_id){
-      doUpdate=sb.from("retards").update({statut:"paye",date_paiement:datePaie}).eq("id",d.retard_id);
-    } else if(type==="retard"){
-      doUpdate=sb.from("retards").select("id").eq("association_id",aid).eq("membre_id",membreId).eq("statut","impaye").order("date_infraction",{ascending:false}).limit(1).then(function(r2){
-        if(r2.data&&r2.data.length)return sb.from("retards").update({statut:"paye",date_paiement:datePaie}).eq("id",r2.data[0].id);
-        return {};
-      });
-
-    } else if(type==="amende"&&d.amende_id){
-      doUpdate=sb.from("amendes").update({statut:"paye",date_paiement:datePaie}).eq("id",d.amende_id);
-    } else if(type==="amende"){
-      doUpdate=sb.from("amendes").select("id").eq("association_id",aid).eq("membre_id",membreId).eq("statut","impaye").order("date_infraction",{ascending:false}).limit(1).then(function(r2){
-        if(r2.data&&r2.data.length)return sb.from("amendes").update({statut:"paye",date_paiement:datePaie}).eq("id",r2.data[0].id);
-        return {};
-      });
-
-    } else if(type==="remboursement"&&d.remboursement_id){
-      // Marquer le remboursement comme payé
-      doUpdate=sb.from("remboursements").update({statut:"paye",date_paiement:datePaie}).eq("id",d.remboursement_id);
-
-    } else if(type==="adhesion"){
-      // Ajouter au fond adhésion du membre
-      doUpdate=sb.from("fonds_adhesion").select("id,solde").eq("association_id",aid).eq("membre_id",membreId).maybeSingle().then(function(r2){
-        if(r2.data){
-          return sb.from("fonds_adhesion").update({solde:(+r2.data.solde)+(+d.montant||+montant)}).eq("id",r2.data.id);
-        } else {
-          return sb.from("fonds_adhesion").insert({association_id:aid,membre_id:membreId,solde:+d.montant||+montant});
-        }
-      });
-
-    } else if(type==="tontine_cotisation"&&d.tontine_cotisation_id){
-      // Valider la cotisation tontine exacte
-      doUpdate=sb.from("tontine_cotisations").update({
-        statut:"valide",
-        mode_paiement:"virement",
-        date_paiement:datePaie,
-        valide_par:CU.id,
-        date_validation:new Date().toISOString()
-      }).eq("id",d.tontine_cotisation_id);
-
-    } else if(type==="projet"&&d.projet_participant_id){
-      // Versement projet : même logique que _enregistrerVersementProjet (solde relu en base + entrée dans la caisse du projet)
-      doUpdate=sb.from("projets_participants").select("id,solde_restant,projet_id,projets(nom,caisse_id)").eq("id",d.projet_participant_id).single().then(function(r2){
-        var pp=r2.data;if(!pp)return {};
-        var mt=+d.montant||+montant;
-        var nvSolde=+(Math.max(0,(+pp.solde_restant)-mt)).toFixed(2);
-        var proj=pp.projets||{};
-        return sb.from("projets_participants").update({solde_restant:nvSolde}).eq("id",pp.id).then(function(){
-          if(!proj.caisse_id)return {};
-          return sb.from("caisse_operations").insert({
-            caisse_id:proj.caisse_id,association_id:aid,type:"entree",
-            source:"Contribution projet",membre_id:membreId,montant:mt,
-            description:"Versement projet « "+(proj.nom||"")+" » (déclaration membre)"+(nvSolde<=0?" (solde soldé)":""),
-            date_operation:datePaie||td()
-          });
-        });
-      });
-
-    } else {
-      doUpdate=Promise.resolve({});
-    }
-
-    Promise.resolve(doUpdate).then(function(){
-      return sb.from("declarations_paiement").update({statut:"validee",validated_at:new Date().toISOString()}).eq("id",declId);
-    }).then(function(){
-      chargeDeclarations();
-      rDash();
-      if(E("mc-select")&&E("mc-select").value===membreId)rMC();
-      // Notification WhatsApp au membre
-      var sym2=(CA&&CA.devise)?({EUR:"€",USD:"$",GBP:"£",XAF:"FCFA",XOF:"CFA"}[CA.devise]||CA.devise):"€";
-      notifierWAPaiement(membreId,type,montant,sym2);
-      notifierEmailPaiement(membreId,type,montant,sym2);
-    });
-  });
+  if(_declEnCours[declId])return;
+  _declEnCours[declId]=true;
+  document.querySelectorAll('.btn-valider-decl[data-id="'+declId+'"],.btn-refuser-decl[data-id="'+declId+'"]').forEach(function(b){b.disabled=true;b.style.opacity=".5";});
+  sb.rpc("valider_declaration",{p_decl_id:declId}).then(function(r){
+    delete _declEnCours[declId];
+    if(r.error){toastErr(r.error.message||"Validation impossible.");chargeDeclarations();return;}
+    var res=r.data||{};
+    toastOk("Paiement validé.");
+    chargeDeclarations();
+    rDash();
+    if(E("mc-select")&&E("mc-select").value===membreId)rMC();
+    var sym2=(CA&&CA.devise)?({EUR:"€",USD:"$",GBP:"£",XAF:"FCFA",XOF:"CFA"}[CA.devise]||CA.devise):"€";
+    var mt=res.montant!=null?+res.montant:montant;
+    notifierWAPaiement(membreId,res.type||type,mt,sym2);
+    notifierEmailPaiement(membreId,res.type||type,mt,sym2);
+  },function(e){delete _declEnCours[declId];toastErr("Erreur réseau : validation non effectuée.");chargeDeclarations();});
 }
-
 function refuserDeclaration(declId){
   if(!confirm("Refuser cette déclaration ?"))return;
-  sb.from("declarations_paiement").update({statut:"refusee"}).eq("id",declId).then(function(){chargeDeclarations();});
+  sb.from("declarations_paiement").update({statut:"refusee"}).eq("id",declId).eq("statut","en_attente").select("id").then(function(r){
+    if(r.error)toastErr("Erreur : "+r.error.message);
+    else if(!(r.data||[]).length)toastWarn("Cette déclaration a déjà été traitée, ou vous n'avez pas le droit de la refuser.");
+    else toastOk("Déclaration refusée.");
+    chargeDeclarations();
+  });
 }
 
 function validerVADepot(demandeId,membreId,montant,mois,dateTx){
@@ -1363,11 +1312,18 @@ function validerVADepot(demandeId,membreId,montant,mois,dateTx){
   var m=MC.find(function(x){return x.id===membreId;});
   var nom=m?m.prenom+" "+m.nom:"ce membre";
   if(!confirm("Confirmer le dépôt Vente Argent ?\n\nMembre : "+nom+"\nMontant : "+fmt(montant)+" "+sym+"\nMois : "+mois+"\nDate transaction : "+fdD(dateTx)+"\n\nLe dépôt sera enregistré avec la date de la transaction."))return;
-  sb.from("va_depots").insert({
-    association_id:CA.id,membre_id:membreId,montant:montant,mois:mois,date_depot:dateTx
-  }).then(function(r){
-    if(r.error){toastErr("Erreur enregistrement dépôt : "+r.error.message);return;}
-    sb.from("va_demandes_depot").update({statut:"confirme",date_confirmation:td()}).eq("id",demandeId).then(function(){
+  // 1) On « réserve » la demande (seulement si encore en attente) : un double clic ou un 2e onglet
+  //    ne peut plus enregistrer le dépôt deux fois. 2) On enregistre le dépôt. Si ça échoue, la demande revient en attente.
+  sb.from("va_demandes_depot").update({statut:"confirme",date_confirmation:td()}).eq("id",demandeId).eq("statut","en_attente").select("id").then(function(rc){
+    if(rc.error){toastErr("Erreur : "+rc.error.message);return;}
+    if(!(rc.data||[]).length){toastWarn("Cette demande a déjà été traitée.");chargeDeclarations();return;}
+    sb.from("va_depots").insert({
+      association_id:CA.id,membre_id:membreId,montant:montant,mois:mois,date_depot:dateTx
+    }).then(function(r){
+      if(r.error){
+        sb.from("va_demandes_depot").update({statut:"en_attente",date_confirmation:null}).eq("id",demandeId).then(function(){chargeDeclarations();});
+        toastErr("Erreur enregistrement dépôt : "+r.error.message);return;
+      }
       toastOk("Dépôt de "+nom+" confirmé et enregistré dans Vente Argent !");
       notifierEmailVADepotConfirme(membreId,montant,mois,sym);
       notifierWAVADepot(membreId,montant,mois,sym);
@@ -2902,11 +2858,41 @@ function addDon(){
     });
   });
 }
+// Suppression d'un don. Ordre important (incident NGO NDE 09/12/2026) : on SUPPRIME d'abord, on vérifie
+// que la suppression a réussi, et seulement ensuite on recrédite les fonds d'adhésion (solde relu en base).
+// Avant : recrédit d'abord → chaque tentative ratée recréditait les membres une fois de plus.
+var _delDonEnCours={};
 function delDon(id){
   if(!confirm("Supprimer ce don?"))return;
-  sb.from("remboursements").select("*").eq("reference_id",id).eq("statut","en attente").then(function(r){
-    var ps=(r.data||[]).map(function(rem){var nv=(FC[rem.membre_id]||0)+rem.montant;FC[rem.membre_id]=nv;return sb.from("fonds_adhesion").upsert({association_id:CA.id,membre_id:rem.membre_id,solde:nv},{onConflict:"association_id,membre_id"});});
-    Promise.all(ps).then(function(){sb.from("remboursements").delete().eq("reference_id",id).then(function(){sb.from("dons").delete().eq("id",id).then(rDons);}).catch(sbErr("delete"));});
+  if(_delDonEnCours[id])return;
+  _delDonEnCours[id]=true;
+  function fin(){delete _delDonEnCours[id];}
+  sb.from("remboursements").select("*").eq("reference_id",id).eq("association_id",CA.id).then(function(r){
+    if(r.error){fin();toastErr("Erreur : "+r.error.message);return;}
+    var aRecrediter=(r.data||[]).filter(function(rem){return rem.statut==="en attente";});
+    sb.from("remboursements").delete().eq("reference_id",id).eq("association_id",CA.id).select("id").then(function(rr){
+      if(rr.error||(rr.data||[]).length!==(r.data||[]).length){
+        fin();toastErr("Suppression refusée : rien n'a été modifié"+(rr.error?" ("+rr.error.message+")":" (droits insuffisants)")+".");rDons();return;
+      }
+      sb.from("dons").delete().eq("id",id).eq("association_id",CA.id).select("id").then(function(rd){
+        if(rd.error||!(rd.data||[]).length){
+          fin();toastErr("Les remboursements ont été supprimés mais pas le don"+(rd.error?" : "+rd.error.message:"")+". Contactez le support.");rDons();return;
+        }
+        // Don supprimé : on rend aux membres la part encore non remboursée, à partir du solde réel en base
+        Promise.all(aRecrediter.map(function(rem){
+          return sb.from("fonds_adhesion").select("solde").eq("association_id",CA.id).eq("membre_id",rem.membre_id).maybeSingle().then(function(rf){
+            var nv=+(((rf&&rf.data&&+rf.data.solde)||0)+(+rem.montant||0)).toFixed(2);
+            return sb.from("fonds_adhesion").upsert({association_id:CA.id,membre_id:rem.membre_id,solde:nv},{onConflict:"association_id,membre_id"}).then(function(ru){if(!ru.error)FC[rem.membre_id]=nv;return ru;});
+          });
+        })).then(function(res){
+          fin();
+          var ko=res.filter(function(x){return x&&x.error;}).length;
+          if(ko)toastErr("Don supprimé, mais "+ko+" fonds d'adhésion n'ont pas pu être recrédités.");
+          else toastOk("Don supprimé.");
+          rDons();
+        });
+      });
+    });
   });
 }
 function payRemb(id){
@@ -7964,9 +7950,15 @@ function validerVARetrait(demandeId,membreId,montant,dateRetrait){
   var m=MC.find(function(x){return x.id===membreId;});
   var nom=m?m.prenom+" "+m.nom:"ce membre";
   if(!confirm("Confirmer le retrait Vente Argent ?\n\nMembre : "+nom+"\nMontant : "+fmt(montant)+" "+sym+"\nDate : "+fdD(dateRetrait)+"\n\nLe retrait sera enregistré à la date de la demande."))return;
-  sb.from('va_retraits').insert({association_id:CA.id,membre_id:membreId,montant:montant,date_retrait:dateRetrait,motif:"Retrait demandé par le membre"}).then(function(r){
-    if(r.error){toastErr("Erreur retrait : "+r.error.message);return;}
-    sb.from('va_demandes_retrait').update({statut:"confirme",date_confirmation:td()}).eq("id",demandeId).then(function(){
+  // Même principe que le dépôt : réserver la demande d'abord, puis enregistrer le retrait (annulation si échec)
+  sb.from('va_demandes_retrait').update({statut:"confirme",date_confirmation:td()}).eq("id",demandeId).eq("statut","en_attente").select("id").then(function(rc){
+    if(rc.error){toastErr("Erreur : "+rc.error.message);return;}
+    if(!(rc.data||[]).length){toastWarn("Cette demande a déjà été traitée.");chargeDeclarations();return;}
+    sb.from('va_retraits').insert({association_id:CA.id,membre_id:membreId,montant:montant,date_retrait:dateRetrait,motif:"Retrait demandé par le membre"}).then(function(r){
+      if(r.error){
+        sb.from('va_demandes_retrait').update({statut:"en_attente",date_confirmation:null}).eq("id",demandeId).then(function(){chargeDeclarations();});
+        toastErr("Erreur retrait : "+r.error.message);return;
+      }
       toastOk("Retrait de "+nom+" confirmé et enregistré dans Vente Argent !");
       notifierEmailVARetraitConfirme(membreId,montant,sym);
       notifierWAVARetrait(membreId,montant,sym);
@@ -9343,8 +9335,10 @@ function chargerTaches(force){
     var L=[];
     function add(nb,ico,txt,page,niveau,avant){if(nb>0&&hasPerm(page))L.push({nb:nb,ico:ico,txt:txt,page:page,niveau:niveau||'normal',avant:avant||null});}
     // Trésorerie
-    add(v.decl,'💳','Paiement(s) déclaré(s) par des membres à valider','mon-compte','urgent');
-    add(v.vaDep+v.vaRet,'💰','Demande(s) Vente Argent (dépôt / retrait) à traiter','mon-compte','urgent');
+    if(role!=='secretaire'){ // la validation est réservée au trésorier/président (contrôlé aussi par la base)
+      add(v.decl,'💳','Paiement(s) déclaré(s) par des membres à valider','mon-compte','urgent');
+      add(v.vaDep+v.vaRet,'💰','Demande(s) Vente Argent (dépôt / retrait) à traiter','mon-compte','urgent');
+    }
     add(gains,'🎰','Gain(s) de tontine du mois à verser','tontine-cotisations','urgent',function(){window._tCotMois=curYM;});
     add(v.ret,'⏱️','Retard(s) impayé(s) à encaisser','retards-liste');
     add(v.am,'⚠️','Amende(s) impayée(s) à encaisser','amendes-liste');
