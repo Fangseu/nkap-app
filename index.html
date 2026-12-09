@@ -4320,7 +4320,20 @@ function validerCotTontine(cotId, tId){
     statut:"valide",
     date_paiement:td(),valide_par:CU.id,
     date_validation:new Date().toISOString()
-  }).eq("id",cotId).then(function(){rTontineCotisations();});
+  }).eq("id",cotId).eq("association_id",CA.id).neq("statut","valide").select("id").then(function(r){
+    if(r.error){toastErr("Validation impossible : "+r.error.message);rTontineCotisations();return;}
+    if(!(r.data||[]).length){toastWarn("Cette cotisation est déjà validée (ou vous n'avez pas le droit de la valider).");rTontineCotisations();return;}
+    // Si le membre avait déclaré ce paiement, sa déclaration est clôturée elle aussi
+    // (sinon elle restait « en attente » chez lui et dans les tâches du trésorier)
+    sb.from("declarations_paiement").update({statut:"validee",validated_at:new Date().toISOString()})
+      .eq("association_id",CA.id).eq("tontine_cotisation_id",cotId).eq("statut","en_attente")
+      .then(function(rd){
+        if(rd&&rd.error)console.warn("[tontine] déclaration liée non clôturée :",rd.error.message);
+        toastOk("Cotisation tontine validée.");
+        rTontineCotisations();
+        if(typeof majTaches==="function")majTaches(true);
+      });
+  },function(){toastErr("Erreur réseau : validation non effectuée.");});
 }
 
 var _versGainCtx={};
