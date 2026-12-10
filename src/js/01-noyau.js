@@ -721,9 +721,55 @@ function loadSBScript(cb){
   s.onload=cb;s.onerror=function(){showSS("setup");};
   document.head.appendChild(s);
 }
+// ── Limite des 1 000 lignes (10/12/2026) ─────────────────────────────────────
+// Supabase ne renvoie jamais plus de 1 000 lignes par lecture, SANS erreur : au-delà, les totaux
+// (caisse, compta, bilans) seraient faux en silence. On intercepte toutes les lectures (select) :
+// tant qu'une lecture renvoie moins de 1 000 lignes, rien ne change. Si elle revient pleine,
+// on la relit page par page (ordre stable : tri existant + id) et on renvoie toutes les lignes.
+// Non concernées : lectures avec .limit()/.range(), .single()/.maybeSingle(), comptages (head).
+var NK_PAGE=1000;
+function _installerLecturePaginee(){
+  if(!sb||sb._lecturePaginee)return;
+  var essai=sb.from("associations").select("id"),proto=essai;
+  while(proto&&!Object.prototype.hasOwnProperty.call(proto,"then"))proto=Object.getPrototypeOf(proto);
+  if(!proto||proto._nkPagine){sb._lecturePaginee=true;return;}
+  var thenOrig=proto.then;
+  function entete(h,k){if(!h)return "";if(typeof h.get==="function")return h.get(k)||"";return h[k]||h[k.toLowerCase()]||"";}
+  proto.then=function(ok,ko){
+    var q=this,u=q.url;
+    if(q._nkPage||q.method!=="GET"||!u||!u.searchParams||u.searchParams.has("limit")||u.searchParams.has("offset")||
+       /vnd\.pgrst\.object/.test(entete(q.headers,"Accept"))||q.isMaybeSingle)
+      return thenOrig.call(q,ok,ko);
+    q._nkPage=true;
+    var p=thenOrig.call(q,function(r){return r;}).then(function(r){
+      if(!r||r.error||!Array.isArray(r.data)||r.data.length<NK_PAGE)return r;
+      // Lecture pleine → relecture complète par pages, dans un ordre stable
+      var ordre=u.searchParams.get("order")||"";
+      if(!/(^|,)id\./.test(ordre))u.searchParams.set("order",ordre?ordre+",id.asc":"id.asc");
+      var tout=[];
+      function page(o){
+        u.searchParams.set("offset",String(o));u.searchParams.set("limit",String(NK_PAGE));
+        return thenOrig.call(q,function(x){return x;}).then(function(x){
+          if(x.error)throw x.error;
+          tout=tout.concat(x.data||[]);
+          return (x.data||[]).length<NK_PAGE?{data:tout,error:null,count:r.count,status:r.status,statusText:r.statusText}:page(o+NK_PAGE);
+        });
+      }
+      return page(0).catch(function(e){
+        console.warn("[lecture paginée] échec, résultat partiel conservé",e);
+        if(typeof toastErr==="function")toastErr("Lecture incomplète (plus de "+NK_PAGE+" lignes) — rechargez la page.");
+        return r;
+      });
+    });
+    return p.then(ok,ko);
+  };
+  proto._nkPagine=true;
+  sb._lecturePaginee=true;
+}
 function initSB(url,key){
   loadSBScript(function(){
     sb=window.supabase.createClient(url,key);
+    _installerLecturePaginee();
     _installerGardeLectureSeule();
     sb.auth.getSession().then(function(res){
       if(res.data&&res.data.session){CU=res.data.session.user;chargeD();}
