@@ -5,7 +5,7 @@ function lancerDemo(){
   window._DEMO_MODE=true;
   CA={
     id:"demo-asso-001",nom:"Diaspora Cameroun Paris",
-    devise:"EUR",plan:"pro",couleur_accent:"var(--accent)",
+    devise:"EUR",plan:"pro",couleur_accent:"#1a9e7a",
     heure_reunion:"17:30",tranche1_max:"18:00",tranche1_montant:2.5,
     tranche2_max:"19:00",tranche2_montant:5,
     montant_amende_absence:15,nb_absences_avant_amende:2,
@@ -47,9 +47,9 @@ function lancerDemo(){
     if(!E("demo-banner")){
       var banner=document.createElement("div");
       banner.id="demo-banner";
-      banner.style.cssText="background:var(--accent-light);border-bottom:1px solid rgba(26,158,122,.25);padding:8px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:var(--accent)";
+      banner.style.cssText="background:var(--accent-light);border-bottom:1px solid rgba(26,158,122,.25);padding:8px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:var(--accent-ink)";
       banner.innerHTML='<span>🎮 <strong>Mode Démo</strong> — Données fictives · Aucune modification enregistrée</span>'+
-        '<button onclick="quitterDemo()" style="background:var(--accent);color:#fff;border:none;border-radius:6px;padding:5px 14px;font-size:12px;font-weight:700;cursor:pointer">Créer mon compte →</button>';
+        '<button onclick="quitterDemo()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:6px;padding:5px 14px;font-size:12px;font-weight:700;cursor:pointer">Créer mon compte →</button>';
       var main=document.querySelector(".main-content")||document.querySelector("#main");
       if(main)main.insertBefore(banner,main.firstChild);
     }
@@ -127,7 +127,7 @@ function rDashDemo(){
   var cotsTotal=d.cotisations.length;
   var retImp=d.retards.filter(function(r){return r.statut==="impaye";}).reduce(function(s,r){return s+(+r.montant);},0);
   var stats=[
-    {label:"Caisse totale",val:"14 750 "+sym,sub:"↑ +250 ce mois",col:"var(--accent)"},
+    {label:"Caisse totale",val:"14 750 "+sym,sub:"↑ +250 ce mois",col:"var(--accent-ink)"},
     {label:"Cotisations payées",val:cotsPaids+" / "+cotsTotal,sub:Math.round(cotsPaids/cotsTotal*100)+"% de taux",col:"var(--green)"},
     {label:"Retards impayés",val:retImp.toFixed(2)+" "+sym,sub:d.retards.filter(function(r){return r.statut==="impaye";}).length+" membres",col:"var(--red)"},
     {label:"Membres actifs",val:""+MC.filter(function(m){return m.statut==="actif";}).length,sub:"1 inactif",col:"#63B3ED"},
@@ -156,15 +156,15 @@ function rDashDemo(){
         '<td><span class="badge '+(c.statut==="paye"?"badge-green":"badge-red")+'">'+(c.statut==="paye"?"Payé":"Impayé")+'</span></td></tr>';
     }).join("")+"</tbody></table></div></div>";
 
-  var donH='<div class="card"><div class="card-title">Dons &amp; Prêts accordés</div>'+
+  var donH='<div class="card"><div class="card-title">Enveloppes &amp; Prêts accordés</div>'+
     [].concat(
-      d.dons.map(function(x){var m=MC.find(function(z){return z.id===x.beneficiaire_id;});return {type:"Don",nom:m?m.prenom+" "+m.nom:"—",montant:x.montant,date:x.date_don,motif:x.motif,col:"badge-purple"};}),
+      d.dons.map(function(x){var m=MC.find(function(z){return z.id===x.beneficiaire_id;});return {type:"Enveloppe",nom:m?m.prenom+" "+m.nom:"—",montant:x.montant,date:x.date_don,motif:x.motif,col:"badge-purple"};}),
       d.prets.map(function(x){var m=MC.find(function(z){return z.id===x.beneficiaire_id;});return {type:"Prêt",nom:m?m.prenom+" "+m.nom:"—",montant:x.montant,date:x.date_pret,motif:x.motif,col:"badge-blue"};})
     ).map(function(x){
       return '<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px">'+
         '<div><span class="badge '+x.col+'" style="margin-right:8px">'+esc(x.type)+'</span><span style="font-weight:600">'+esc(x.nom)+'</span>'+
         '<div style="font-size:11px;color:var(--text3);margin-top:2px">'+esc(x.motif)+' · '+fdD(x.date)+'</div></div>'+
-        '<span style="font-weight:700;color:var(--accent)">'+x.montant+' '+sym+'</span></div>';
+        '<span style="font-weight:700;color:var(--accent-ink)">'+x.montant+' '+sym+'</span></div>';
     }).join("")+"</div>";
 
   sH("page-dashboard", statsH+reunH+cotH+donH);
@@ -237,10 +237,10 @@ function rDash(){
         warn+='<div class="alert" style="margin-bottom:16px;background:var(--accent-light);border:1px solid rgba(26,158,122,.3);border-radius:10px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px">'+
           '<div style="display:flex;align-items:center;gap:10px">'+
           '<span style="font-size:20px">💳</span>'+
-          '<div><div style="font-size:13px;font-weight:700;color:var(--accent)">'+declarations.length+' déclaration(s) de paiement en attente</div>'+
+          '<div><div style="font-size:13px;font-weight:700;color:var(--accent-ink)">'+declarations.length+' déclaration(s) de paiement en attente</div>'+
           '<div style="font-size:12px;color:var(--text2)">Des membres ont déclaré des paiements à valider</div></div>'+
           '</div>'+
-          '<button onclick="G(\'mon-compte\')" style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:7px 16px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">Voir →</button>'+
+          '<button onclick="G(\'mon-compte\')" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:7px 16px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">Voir →</button>'+
           '</div>';
       }
       // Bouton notifications si pas encore activé
@@ -261,7 +261,7 @@ function rDash(){
         '<div class="stat-card yellow"><div class="stat-label">Membres actifs</div><div class="stat-val">'+actifs+'</div><div class="stat-sub">'+MC.length+" au total</div></div>"+
         '<div class="stat-card '+(soldeFondCot>=0?"green":"red")+'"><div class="stat-label">Solde fond cotisation</div><div class="stat-val" style="color:'+(soldeFondCot>=0?"var(--green)":"var(--red)")+'">'+ fmt(soldeFondCot)+' '+sym+'</div><div class="stat-sub">Cotis. + Tontines - Virements</div></div>'+
         '<div class="stat-card blue"><div class="stat-label">Fond adhésion total</div><div class="stat-val">'+fmt(totalFonds)+' '+sym+'</div><div class="stat-sub">Brut</div></div>'+
-        '<div class="stat-card '+(soldeReel>=0?"green":"red")+'"><div class="stat-label">Fond adhésion disponible</div><div class="stat-val" style="color:'+(soldeReel>=0?"var(--green)":"var(--red)")+'">'+ fmt(soldeReel)+' '+sym+'</div><div class="stat-sub">Après dons en cours</div></div>'+
+        '<div class="stat-card '+(soldeReel>=0?"green":"red")+'"><div class="stat-label">Fond adhésion disponible</div><div class="stat-val" style="color:'+(soldeReel>=0?"var(--green)":"var(--red)")+'">'+ fmt(soldeReel)+' '+sym+'</div><div class="stat-sub">Après enveloppes en cours</div></div>'+
         '<div class="stat-card '+(projEC>0?"yellow":"green")+'"><div class="stat-label">Projets — restant dû</div><div class="stat-val">'+fmt(projEC)+' '+sym+'</div><div class="stat-sub">Versements en cours</div></div>'+
         '<div class="stat-card red"><div class="stat-label">Sanctions impayées</div><div class="stat-val">'+fmt(totR+totA)+' '+sym+'</div><div class="stat-sub">Retards + amendes</div></div>'+
         '<div class="stat-card '+(soldeCaisse>=0?"green":"red")+'"><div class="stat-label">Solde caisse</div><div class="stat-val" style="color:'+(soldeCaisse>=0?"var(--green)":"var(--red)")+'">'+ fmt(soldeCaisse)+' '+sym+'</div><div class="stat-sub">Retards+Amendes-Sorties</div></div>'
@@ -277,11 +277,11 @@ function rDash(){
         reunions5.forEach(function(r){
           var p=(r.presents||[]).length,a=(r.absents||[]).length,rt=(r.retards_list||[]).length;
           var tot=p+a,pct=tot>0?Math.round(p/tot*100):0;
-          var col=pct>=80?"var(--green)":pct>=60?"var(--accent)":"var(--red)";
+          var col=pct>=80?"var(--green)":pct>=60?"var(--orange)":"var(--red)";
           reunH+='<tr><td style="font-weight:600">'+esc(r.titre)+'</td><td>'+fdD(r.date_reunion)+'</td>'+
             '<td style="text-align:center;color:var(--green);font-weight:600">'+p+'</td>'+
             '<td style="text-align:center;color:var(--red);font-weight:600">'+a+'</td>'+
-            '<td style="text-align:center;color:var(--accent)">'+rt+'</td>'+
+            '<td style="text-align:center;color:var(--accent-ink)">'+rt+'</td>'+
             '<td style="text-align:center"><span style="font-weight:700;color:'+col+'">'+pct+'%</span></td></tr>';
         });
         reunH+='</tbody></table></div></div>';
@@ -394,7 +394,7 @@ function rDash(){
         return list.map(function(g){
           return '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">'+avEl(g.membre_id)+
             '<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(g.nom)+'</div></div>'+
-            '<span style="font-size:12px;font-weight:700;color:var(--accent);flex-shrink:0">'+fmt(g.montant)+' '+sym+'</span></div>';
+            '<span style="font-size:12px;font-weight:700;color:var(--accent-ink);flex-shrink:0">'+fmt(g.montant)+' '+sym+'</span></div>';
         }).join("");
       }
       var tb='<div style="margin-bottom:14px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);margin-bottom:8px">🎯 Ce mois-ci</div>'+tBenefListH(gagnantsCur)+'</div>'+

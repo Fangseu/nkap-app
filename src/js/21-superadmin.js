@@ -92,7 +92,7 @@ async function rSuperAdmin() {
     '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span>Plan Starter × '+starters+'</span><span style="color:var(--green)">'+fmt(starters*5)+' €/mois</span></div>'+
     '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span>Plan Pro × '+pros+'</span><span style="color:var(--green)">'+fmt(pros*15)+' €/mois</span></div>'+
     '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span>Lifetime × '+lifetimes+'</span><span style="color:var(--text3)">Ponctuel</span></div>'+
-    '<div style="display:flex;justify-content:space-between;padding:10px 0;font-weight:700"><span>Total mensuel</span><span style="color:var(--accent);font-size:18px">'+fmt(revMensuel)+' €</span></div>'+
+    '<div style="display:flex;justify-content:space-between;padding:10px 0;font-weight:700"><span>Total mensuel</span><span style="color:var(--accent-ink);font-size:18px">'+fmt(revMensuel)+' €</span></div>'+
     '</div>'
   );
 
@@ -139,7 +139,7 @@ async function rSuperAdmin() {
         '<div style="display:flex;justify-content:space-between;align-items:center">'+
         '<div><strong style="font-size:13px">'+esc(a.nom||'Association')+'</strong>'+
         '<div style="font-size:12px;color:var(--text3)">'+nb+'/'+limit+' membres — approche la limite</div></div>'+
-        '<button onclick="saOuvrirModifier(\''+a.id+'\')" style="background:var(--accent);color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:12px;cursor:pointer">Modifier</button>'+
+        '<button onclick="saOuvrirModifier(\''+a.id+'\')" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:6px;padding:5px 12px;font-size:12px;cursor:pointer">Modifier</button>'+
         '</div></div>'
       );
     }

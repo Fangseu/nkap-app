@@ -226,7 +226,7 @@ function renderMembrePortal(m,mid,aid){
   var rembTot=rembsEn.reduce(function(s,r){return s+(+r.montant);},0);
   var nbP=reuns.filter(function(r){return (r.presents||[]).indexOf(mid)>=0;}).length;
   var pct=reuns.length?Math.round(nbP/reuns.length*100):100;
-  var pctC=pct>=80?"var(--green)":pct>=50?"var(--accent)":"var(--red)";
+  var pctC=pct>=80?"var(--green)":pct>=50?"var(--orange)":"var(--red)";
   var t=td();
   // Projets en cours du membre (pas de filtre saison)
   var projetsM=d.projetsMembre||[];
@@ -253,13 +253,13 @@ function renderMembrePortal(m,mid,aid){
     saisonsDisp.map(function(s){
       var isActive=s===saisonSel;
       return '<button class="mb-saison-btn" data-saison="'+s+'" '+
-        'style="padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid '+(isActive?"var(--accent)":"var(--border)")+';background:'+(isActive?"rgba(26,158,122,.15)":"var(--bg3)")+';color:'+(isActive?"var(--accent)":"var(--text2)")+'">'+(s-1)+'-'+s+'</button>';
+        'style="padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid '+(isActive?"var(--accent)":"var(--border)")+';background:'+(isActive?"rgba(26,158,122,.15)":"var(--bg3)")+';color:'+(isActive?"var(--accent-ink)":"var(--text2)")+'">'+(s-1)+'-'+s+'</button>';
     }).join("")+'</div>';
 
   var h=
     // ── PROFIL (toujours visible) ────────────────────────────────
     '<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px;padding:14px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)">'+
-    '<div style="width:50px;height:50px;font-size:17px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;border-radius:50%;font-weight:700;flex-shrink:0">'+m.prenom.slice(0,1)+(m.nom||"").slice(0,1)+'</div>'+
+    '<div style="width:50px;height:50px;font-size:17px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;border-radius:50%;font-weight:700;flex-shrink:0">'+m.prenom.slice(0,1)+(m.nom||"").slice(0,1)+'</div>'+
     '<div style="flex:1;min-width:0">'+
     '<div style="font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(m.prenom)+" "+esc(m.nom)+'</div>'+
     '<div style="color:var(--text2);font-size:12px;margin-top:2px">'+(m.email||CU.email||"")+(m.tel?' · '+m.tel:"")+'</div>'+
@@ -267,7 +267,7 @@ function renderMembrePortal(m,mid,aid){
     '<span class="badge '+(m.statut==="actif"?"badge-green":"badge-gray")+'">'+(m.statut==="actif"?"Actif":"Inactif")+'</span>'+
     '<span style="font-size:11px;color:var(--text3)">depuis '+fdD(m.date_adhesion)+'</span>'+
     '</div></div>'+
-    '<button onclick="exportMembrePDF()" style="background:var(--accent-light);border:1px solid rgba(26,158,122,.3);color:var(--accent);border-radius:8px;padding:6px 10px;font-size:11px;font-weight:600;cursor:pointer;flex-shrink:0">📄 PDF</button>'+
+    '<button onclick="exportMembrePDF()" style="background:var(--accent-light);border:1px solid rgba(26,158,122,.3);color:var(--accent-ink);border-radius:8px;padding:6px 10px;font-size:11px;font-weight:600;cursor:pointer;flex-shrink:0">📄 PDF</button>'+
     '</div>'+
 
     // ── NAVIGATION ONGLETS ────────────────────────────────────────
@@ -361,7 +361,7 @@ function renderMembrePortal(m,mid,aid){
           '<div style="font-size:11px;color:var(--text3);margin-top:2px">'+fdD(x._date||"")+'</div></div>'+
           '<div style="display:flex;align-items:center;gap:6px"><span style="font-weight:500">'+fmtM(x.montant)+'</span>'+
           '<span class="badge '+(imp?"badge-red":"badge-green")+'">'+(imp?"Impayé":"Payé")+'</span>'+
-          (imp?'<button class="mb-decl-btn" data-id="'+x.id+'" data-table="'+x._table+'" data-montant="'+x.montant+'" data-type="'+x._t.toLowerCase()+'" data-motif="'+(x.motif||x._t)+'" style="background:rgba(245,200,66,.12);border:1px solid rgba(26,158,122,.3);color:var(--accent);border-radius:5px;padding:3px 8px;font-size:10px;font-weight:600;cursor:pointer">💳 Payer</button>':'')+
+          (imp?'<button class="mb-decl-btn" data-id="'+x.id+'" data-table="'+x._table+'" data-montant="'+x.montant+'" data-type="'+x._t.toLowerCase()+'" data-motif="'+(x.motif||x._t)+'" style="background:rgba(245,200,66,.12);border:1px solid rgba(26,158,122,.3);color:var(--accent-ink);border-radius:5px;padding:3px 8px;font-size:10px;font-weight:600;cursor:pointer">💳 Payer</button>':'')+
           '</div></div>';
       }).join('');
     })()+
@@ -376,8 +376,8 @@ function renderMembrePortal(m,mid,aid){
         '<span class="badge '+(ov?"badge-red":"badge-yellow")+'">'+(ov?"En retard":"En attente")+'</span></div></div>';
     }).join(''):'<p style="color:var(--text3);font-size:13px">Aucun remboursement en cours</p>')+
     '</div>'+
-    ((donsB.length||pretsB.length)?'<div class="card" style="margin-bottom:14px"><div class="card-title">🎁 Dons & Prêts reçus</div>'+
-    donsB.map(function(d2){return '<div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border)"><div><span class="badge bp" style="margin-right:6px">Don</span>'+fdD(d2.date_don)+' · '+(d2.motif||"")+'</div><span style="font-weight:600;color:var(--green)">+'+fmtM(d2.montant)+'</span></div>';}).join("")+
+    ((donsB.length||pretsB.length)?'<div class="card" style="margin-bottom:14px"><div class="card-title">✉️ Enveloppes & Prêts reçus</div>'+
+    donsB.map(function(d2){return '<div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border)"><div><span class="badge bp" style="margin-right:6px">Enveloppe</span>'+fdD(d2.date_don)+' · '+(d2.motif||"")+'</div><span style="font-weight:600;color:var(--green)">+'+fmtM(d2.montant)+'</span></div>';}).join("")+
     pretsB.map(function(p){return '<div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border)"><div><span class="badge bb" style="margin-right:6px">Prêt</span>'+fdD(p.date_pret)+' · '+(p.motif||"")+'</div><span style="font-weight:600;color:var(--blue,#63B3ED)">+'+fmtM(p.montant)+'</span></div>';}).join("")+
     '</div>':'')+
     '<div id="mb-decl-zone"></div>'+
@@ -423,7 +423,7 @@ function renderMembrePortal(m,mid,aid){
         '</div>'+
         '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;margin-left:8px">'+
         '<span class="badge '+(pr?"badge-green":"badge-red")+'">'+(pr?"✓ Présent":"✗ Absent")+'</span>'+
-        (r.pv_valide?'<button onclick="genererPVMembre(\''+r.id+'\')" style="background:rgba(26,158,122,.1);border:1px solid rgba(26,158,122,.3);color:var(--accent);border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">📄 PV</button>':'')+
+        (r.pv_valide?'<button onclick="genererPVMembre(\''+r.id+'\')" style="background:rgba(26,158,122,.1);border:1px solid rgba(26,158,122,.3);color:var(--accent-ink);border-radius:6px;padding:3px 8px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap">📄 PV</button>':'')+
         '</div></div>';
     }).join(''):'<p style="color:var(--text3);font-size:13px">Aucune réunion cette saison</p>')+
     '</div></div>'+
@@ -472,7 +472,7 @@ function renderMembrePortal(m,mid,aid){
         return list.map(function(g){
           return '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">'+avEl(g.membre_id)+
             '<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(g.nom)+'</div></div>'+
-            '<span style="font-size:12px;font-weight:700;color:var(--accent);flex-shrink:0">'+fmtM(g.montant)+'</span></div>';
+            '<span style="font-size:12px;font-weight:700;color:var(--accent-ink);flex-shrink:0">'+fmtM(g.montant)+'</span></div>';
         }).join("");
       }
       return '<div class="card" style="margin-bottom:14px"><div class="card-title">🎰 Tontine — bénéficiaires</div>'+
@@ -582,7 +582,7 @@ function renderMembrePortal(m,mid,aid){
           cy.gains.forEach(function(g){
             var distribue=tDistribs2.find(function(x){return x.tontine_id===tId&&x.mois_calendrier===g.mois_calendrier;});
             var echangeEnCours=(d.tEchanges||[]).find(function(e){return e.tirage_demandeur===g.id&&e.statut==='en_attente';});
-            var col=distribue?"var(--green)":"var(--accent)";
+            var col=distribue?"var(--green)":"var(--accent-ink)";
             html+='<div style="background:'+(distribue?"rgba(62,207,142,.1)":"rgba(245,200,66,.12)")+';border:1px solid '+col+';border-radius:8px;padding:8px 12px;text-align:center;min-width:110px">'+
               '<div style="font-size:13px;font-weight:700;color:'+col+'">'+tMoisStr(g.mois_calendrier)+'</div>'+
               '<div style="font-size:11px;color:var(--text3);margin-top:2px">'+txtParts(g.nb_parts_ce_mois)+' · '+g.montant_gain+' '+getSym()+'</div>'+
@@ -601,7 +601,7 @@ function renderMembrePortal(m,mid,aid){
             var imp=c.statut==="en_attente"||c.statut==="impaye";
             html+='<tr><td>'+tMoisStr(c.mois_calendrier)+'</td><td style="text-align:center">'+fmtParts(c.nb_parts)+'</td>'+
               '<td style="font-weight:600">'+c.montant_du+' '+getSym()+'</td>'+
-              '<td>'+tCotStatutBadge(c.statut)+(imp?'<button class="mb-tontine-pay-btn" data-cotid="'+c.id+'" data-tontid="'+tId+'" data-montant="'+c.montant_du+'" data-mois="'+c.mois_calendrier+'" style="margin-left:8px;background:rgba(245,200,66,.12);border:1px solid rgba(26,158,122,.3);color:var(--accent);border-radius:5px;padding:3px 8px;font-size:10px;font-weight:600;cursor:pointer">💳 Payer</button>':'')+
+              '<td>'+tCotStatutBadge(c.statut)+(imp?'<button class="mb-tontine-pay-btn" data-cotid="'+c.id+'" data-tontid="'+tId+'" data-montant="'+c.montant_du+'" data-mois="'+c.mois_calendrier+'" style="margin-left:8px;background:rgba(245,200,66,.12);border:1px solid rgba(26,158,122,.3);color:var(--accent-ink);border-radius:5px;padding:3px 8px;font-size:10px;font-weight:600;cursor:pointer">💳 Payer</button>':'')+
               '</td></tr>';
           });
           html+='</tbody></table></div>'+
@@ -698,7 +698,7 @@ function renderMembrePortal(m,mid,aid){
         var impaye=x.statut==="impaye";
         var declBtn=impaye?
           '<button class="mb-decl-btn" data-id="'+x.id+'" data-table="'+x._table+'" data-montant="'+x.montant+'" data-type="'+x._t.toLowerCase()+'" data-motif="'+(x.motif||x._t)+'"'+
-          ' style="background:rgba(245,200,66,.12);border:1px solid rgba(26,158,122,.3);color:var(--accent);border-radius:5px;padding:3px 8px;font-size:10px;font-weight:600;cursor:pointer">💳 Payer</button>':'';
+          ' style="background:rgba(245,200,66,.12);border:1px solid rgba(26,158,122,.3);color:var(--accent-ink);border-radius:5px;padding:3px 8px;font-size:10px;font-weight:600;cursor:pointer">💳 Payer</button>':'';
         return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">'+
           '<div style="flex:1"><span class="badge br" style="margin-right:6px">'+x._t+'</span><span>'+(x.motif||"--")+'</span>'+
           '<div style="font-size:11px;color:var(--text3);margin-top:2px">'+fdD(x._date||"")+'</div></div>'+
@@ -729,8 +729,8 @@ function renderMembrePortal(m,mid,aid){
 
     // Dons & Prêts reçus (saison)
     ((donsB.length||pretsB.length)?
-    '<div class="card" style="margin-top:18px"><div class="card-title">Dons & Prêts reçus cette saison</div>'+
-    donsB.map(function(d){return '<div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border)"><div><span class="badge bp" style="margin-right:6px">Don</span>'+fdD(d.date_don)+' · '+(d.motif||"")+'</div><span style="font-weight:600;color:var(--green)">+'+fmtM(d.montant)+'</span></div>';}).join("")+
+    '<div class="card" style="margin-top:18px"><div class="card-title">Enveloppes & Prêts reçus cette saison</div>'+
+    donsB.map(function(d){return '<div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border)"><div><span class="badge bp" style="margin-right:6px">Enveloppe</span>'+fdD(d.date_don)+' · '+(d.motif||"")+'</div><span style="font-weight:600;color:var(--green)">+'+fmtM(d.montant)+'</span></div>';}).join("")+
     pretsB.map(function(p){return '<div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid var(--border)"><div><span class="badge bb" style="margin-right:6px">Prêt</span>'+fdD(p.date_pret)+' · '+(p.motif||"")+'</div><span style="font-weight:600;color:var(--blue,#63B3ED)">+'+fmtM(p.montant)+'</span></div>';}).join("")+
     '</div>':'')+
 
@@ -769,12 +769,12 @@ function renderMembrePortal(m,mid,aid){
       });
 
       var html='<div class="card" style="margin-top:18px;border-color:rgba(26,158,122,.3)">';
-      html+='<div class="card-title" style="color:var(--accent)">🎰 Ma Tontine</div>';
+      html+='<div class="card-title" style="color:var(--accent-ink)">🎰 Ma Tontine</div>';
 
       // ── Échanges en attente (ce membre doit répondre) ──────────
       if(tEchanges.length){
         html+='<div style="background:rgba(245,200,66,.06);border:1px solid rgba(245,200,66,.25);border-radius:10px;padding:14px;margin-bottom:16px">';
-        html+='<div style="font-size:13px;font-weight:700;color:var(--accent);margin-bottom:10px">🔀 Demande(s) d\'échange en attente ('+tEchanges.length+')</div>';
+        html+='<div style="font-size:13px;font-weight:700;color:var(--accent-ink);margin-bottom:10px">🔀 Demande(s) d\'échange en attente ('+tEchanges.length+')</div>';
         tEchanges.forEach(function(e){
           // Chercher dans MC d'abord, sinon dans les membres chargés pour le portal
           var localMems=window._mbPortalMembres||MC||[];
@@ -834,7 +834,7 @@ function renderMembrePortal(m,mid,aid){
           cy.gains.forEach(function(g){
             var distribue=tDistribs.find(function(x){return x.tontine_id===tId&&x.mois_calendrier===g.mois_calendrier;});
             var echangeEnCours=(d.tEchanges||[]).find(function(e){return e.tirage_demandeur===g.id&&e.statut==='en_attente';});
-            var col=distribue?"var(--green)":"var(--accent)";
+            var col=distribue?"var(--green)":"var(--accent-ink)";
             var bg=distribue?"rgba(62,207,142,.1)":"rgba(245,200,66,.12)";
             html+='<div style="background:'+bg+';border:1px solid '+col+';border-radius:8px;padding:8px 12px;text-align:center;min-width:120px">'+
               '<div style="font-size:13px;font-weight:700;color:'+col+'">'+tMoisStr(g.mois_calendrier)+'</div>'+
@@ -881,7 +881,7 @@ function renderMembrePortal(m,mid,aid){
               '<td style="font-weight:600">'+c.montant_du+' '+getSym()+'</td>'+
               '<td>'+tCotStatutBadge(c.statut)+
               (imp?'<button class="mb-tontine-pay-btn" data-cotid="'+c.id+'" data-tontid="'+tId+'" data-montant="'+c.montant_du+'" data-mois="'+c.mois_calendrier+'" '+
-              'style="margin-left:8px;background:rgba(245,200,66,.12);border:1px solid rgba(26,158,122,.3);color:var(--accent);border-radius:5px;padding:3px 8px;font-size:10px;font-weight:600;cursor:pointer">💳 Payer</button>':'')+
+              'style="margin-left:8px;background:rgba(245,200,66,.12);border:1px solid rgba(26,158,122,.3);color:var(--accent-ink);border-radius:5px;padding:3px 8px;font-size:10px;font-weight:600;cursor:pointer">💳 Payer</button>':'')+
               '</td></tr>';
           });
           html+='</tbody></table></div>';

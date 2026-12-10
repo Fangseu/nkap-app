@@ -23,7 +23,7 @@ function afficherInvitePushMembre(){
       '<div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px">Restez informé en temps réel</div>'+
       '<div style="font-size:12px;color:var(--text2);margin-bottom:12px">Recevez une alerte dès qu\'une cotisation est enregistrée, un remboursement dû, ou une réunion prévue.</div>'+
       '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
-      '<button id="push-invite-yes" style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 20px;font-size:13px;font-weight:700;cursor:pointer">✓ Activer les notifications</button>'+
+      '<button id="push-invite-yes" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:8px 20px;font-size:13px;font-weight:700;cursor:pointer">✓ Activer les notifications</button>'+
       '<button id="push-invite-no" style="background:var(--bg3);border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:8px 14px;font-size:12px;cursor:pointer">Plus tard</button>'+
       '</div></div>'+
       '<button onclick="document.getElementById(\'push-invite-bar\').remove()" style="background:none;border:none;color:var(--text3);font-size:20px;cursor:pointer;padding:0;flex-shrink:0;line-height:1">×</button>'+
@@ -40,7 +40,7 @@ function afficherInvitePushMembre(){
           var btn=document.getElementById('push-toggle-btn');
           if(btn){btn.textContent='🔕 Désactiver';btn.style.background='rgba(244,100,95,.15)';btn.style.color='var(--red)';btn.style.border='1px solid rgba(244,100,95,.3)';}
           var statut=document.getElementById('push-statut');
-          if(statut)statut.innerHTML='<span style="color:var(--accent)">✓ Notifications activées</span>';
+          if(statut)statut.innerHTML='<span style="color:var(--accent-ink)">✓ Notifications activées</span>';
           // Enregistrer en base que ce membre a activé les notifs
           if(CA&&window._mbMid)sb.from('membres').update({push_enabled:true}).eq('id',window._mbMid).then(function(){});
         }
@@ -61,7 +61,7 @@ function chargerRappelPushAdmin(){
     var rappel=document.getElementById('push-rappel-admin');
     if(!rappel)return;
     if(sansNotif.length===0){
-      rappel.innerHTML='<div style="font-size:12px;color:var(--accent)">✅ Tous les membres actifs ont activé les notifications.</div>';
+      rappel.innerHTML='<div style="font-size:12px;color:var(--accent-ink)">✅ Tous les membres actifs ont activé les notifications.</div>';
     } else {
       rappel.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25);border-radius:8px;font-size:12px;color:var(--text2)">'+
         '<span style="font-size:16px">⚠️</span>'+
@@ -374,7 +374,7 @@ function chargerRappelPushAdmin(){
     }
     if(statut){
       statut.innerHTML=actif
-        ?'<span style="color:var(--accent)">✓ Notifications activées</span>'
+        ?'<span style="color:var(--accent-ink)">✓ Notifications activées</span>'
         :'<span style="color:var(--text3)">Notifications désactivées</span>';
     }
   }

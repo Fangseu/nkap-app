@@ -25,7 +25,7 @@ function rCompta(){
     push(rs[1].data,"Adhesion","date_paiement","membre_id",function(x){return "Adhesion "+(x.annee||"");},true);
     push(rs[2].data,"Retard","date_paiement","membre_id",function(x){return x.motif||"Retard";},true);
     push(rs[3].data,"Amende","date_paiement","membre_id",function(x){return x.motif||"Amende";},true);
-    push(rs[4].data,"Don","date_don","beneficiaire_id",function(x){return "Don -- "+(x.motif||"");},false);
+    push(rs[4].data,"Enveloppe","date_don","beneficiaire_id",function(x){return "Enveloppe -- "+(x.motif||"");},false);
     push(rs[5].data,"Pret","date_pret","beneficiaire_id",function(x){return "Pret -- "+(x.motif||"");},false);
     push(rs[6].data,"Remb.pret","date_paiement","membre_id",function(){return "Remboursement pret";},true);
     push(rs[7].data,"Sortie caisse","date_sortie",null,function(x){return x.description;},false);
@@ -33,7 +33,7 @@ function rCompta(){
     entries.sort(function(a,b){return (a.date||"").localeCompare(b.date||"");});
     var totC=entries.reduce(function(s,e){return s+e.cr;},0),totD=entries.reduce(function(s,e){return s+e.db;},0);
     sH("compta-stats",'<div class="stat-card green"><div class="stat-label">Entrees '+yr+'</div><div class="stat-val">'+fmt(totC)+' '+getSym()+'</div></div><div class="stat-card red"><div class="stat-label">Sorties '+yr+'</div><div class="stat-val">'+fmt(totD)+' '+getSym()+'</div></div><div class="sc '+(totC-totD>=0?"y":"r")+'"><div class="stat-label">Solde net '+yr+'</div><div class="stat-val">'+fmt(totC-totD)+' '+getSym()+'</div></div>');
-    var BADGE={Cotisation:"badge-yellow",Adhesion:"badge-blue",Retard:"badge-red",Amende:"badge-red",Don:"badge-purple",Pret:"badge-blue","Remb.pret":"badge-green","Sortie caisse":"badge-gray","Virement cot.":"badge-blue"};
+    var BADGE={Cotisation:"badge-yellow",Adhesion:"badge-blue",Retard:"badge-red",Amende:"badge-red",Enveloppe:"badge-purple",Pret:"badge-blue","Remb.pret":"badge-green","Sortie caisse":"badge-gray","Virement cot.":"badge-blue"};
     var run=0;
     sH("compta-tbody",entries.length?entries.map(function(en){run+=en.cr-en.db;
       return "<tr><td>"+fdD(en.date)+"</td><td><span class=\"badge "+(BADGE[en.type]||"badge-gray")+'">'+en.type+"</span></td><td>"+(en.mid?mChip(en.mid):"--")+"</td><td>"+en.desc+"</td>"+
@@ -54,7 +54,7 @@ function rAlertes(){
   if(!CA)return;
   var aid=CA.id,t=td(),alertes=[];
   Promise.all([sb.from("remboursements").select("*").eq("association_id",aid).eq("statut","en attente"),sb.from("cotisations").select("*").eq("association_id",aid).eq("statut","impaye"),sb.from("retards").select("*").eq("association_id",aid).eq("statut","impaye"),sb.from("amendes").select("*").eq("association_id",aid).eq("statut","impaye")]).then(function(rs){
-    (rs[0].data||[]).forEach(function(r){var j=Math.ceil((new Date(r.echeance)-new Date(t))/(1000*86400));if(j<=7)alertes.push({level:j<0?"danger":"warning",titre:"Remboursement "+r.type+(j<0?" EN RETARD":" bientot du"),texte:mNm(r.membre_id)+" -- "+fmt(r.montant)+' '+getSym(),date:r.echeance,jours:j,page:r.type==="don"?"dons":"prets"});});
+    (rs[0].data||[]).forEach(function(r){var j=Math.ceil((new Date(r.echeance)-new Date(t))/(1000*86400));if(j<=7)alertes.push({level:j<0?"danger":"warning",titre:"Remboursement "+(r.type==="don"?"enveloppe":r.type)+(j<0?" EN RETARD":" bientot du"),texte:mNm(r.membre_id)+" -- "+fmt(r.montant)+' '+getSym(),date:r.echeance,jours:j,page:r.type==="don"?"dons":"prets"});});
     (rs[1].data||[]).forEach(function(c){var j=Math.ceil((new Date(t)-new Date(c.created_at||t))/(1000*86400));if(j>=7)alertes.push({level:j>=30?"danger":"warning",titre:"Cotisation impayee",texte:mNm(c.membre_id)+" -- "+(c.mois||"")+" -- "+fmt(c.montant)+' '+getSym(),date:c.created_at,jours:-j,page:"cotisations"});});
     (rs[2].data||[]).forEach(function(r){var j=Math.ceil((new Date(t)-new Date(r.date_infraction||t))/(1000*86400));if(j>=3)alertes.push({level:j>=30?"danger":"warning",titre:"Retard impaye",texte:mNm(r.membre_id)+" -- "+(r.motif||"")+" -- "+fmt(r.montant)+' '+getSym(),date:r.date_infraction,jours:-j,page:"retards"});});
     (rs[3].data||[]).forEach(function(a){var j=Math.ceil((new Date(t)-new Date(a.date_infraction||t))/(1000*86400));if(j>=3)alertes.push({level:j>=30?"danger":"warning",titre:"Amende impayee",texte:mNm(a.membre_id)+" -- "+(a.motif||"")+" -- "+fmt(a.montant)+' '+getSym(),date:a.date_infraction,jours:-j,page:"amendes"});});
@@ -91,7 +91,7 @@ function rMC(){
     var deb=debut(),reunSai=reuns.filter(function(r){return r.date_reunion>=deb;});
     var nbP=reunSai.filter(function(r){return (r.presents||[]).indexOf(id)>=0;}).length;
     var pct=reunSai.length?Math.round(nbP/reunSai.length*100):100;
-    var pctC=pct>=80?"var(--green)":pct>=50?"var(--accent)":"var(--red)";
+    var pctC=pct>=80?"var(--green)":pct>=50?"var(--orange)":"var(--red)";
     var h='<div class="card" style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:0">'+
       '<div class="avatar '+mCol(id)+'" style="width:60px;height:60px;font-size:22px">'+mIn(id)+"</div>"+
       '<div style="flex:1"><div style="font-family:\'DM Serif Display\',serif;font-size:24px">'+esc(m.prenom)+" "+esc(m.nom)+"</div>"+
@@ -135,14 +135,14 @@ function rMC(){
       (rembs.length?rembs.map(function(r){
         var ov=r.echeance<t;
         return '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px">'+
-          '<div><span class="badge '+(r.type==="don"?"badge-purple":"badge-blue")+'" style="margin-right:6px">'+r.type+'</span>'+
+          '<div><span class="badge '+(r.type==="don"?"badge-purple":"badge-blue")+'" style="margin-right:6px">'+(r.type==="don"?"enveloppe":r.type)+'</span>'+
           '<span style="font-size:11px;color:var(--text3)">ech.'+fdD(r.echeance)+'</span></div>'+
           '<div style="display:flex;align-items:center;gap:8px">'+
           '<span style="font-weight:500">'+fmt(r.montant)+' '+getSym()+'</span>'+
           '<span class="badge '+(ov?"badge-red":"badge-yellow")+'">'+(ov?"En retard":"En attente")+'</span>'+
           '</div></div>';
       }).join(''):'<p style="color:var(--text3);font-size:13px">Aucun remboursement</p>')+
-      (donsB.length||pretsB.length?'<hr style="border:none;border-top:1px solid var(--border);margin:10px 0">'+donsB.map(function(d){return '<div style="font-size:13px;padding:4px 0"><span class="badge bp">Don recu</span> '+fmt(d.montant)+" EUR le "+fdD(d.date_don)+"</div>";}).join("")+pretsB.map(function(p){return '<div style="font-size:13px;padding:4px 0"><span class="badge bb">Pret recu</span> '+fmt(p.montant)+" EUR le "+fdD(p.date_pret)+"</div>";}).join(""):"")+"</div>"+
+      (donsB.length||pretsB.length?'<hr style="border:none;border-top:1px solid var(--border);margin:10px 0">'+donsB.map(function(d){return '<div style="font-size:13px;padding:4px 0"><span class="badge bp">Enveloppe reçue</span> '+fmt(d.montant)+" EUR le "+fdD(d.date_don)+"</div>";}).join("")+pretsB.map(function(p){return '<div style="font-size:13px;padding:4px 0"><span class="badge bb">Pret recu</span> '+fmt(p.montant)+" EUR le "+fdD(p.date_pret)+"</div>";}).join(""):"")+"</div>"+
       "</div>";
     sH("mc-content",h);
     // Charger les intérêts VA séparément et les afficher

@@ -5,7 +5,7 @@
 
 // Catalogue complet des actions disponibles
 var ACTIONS_CATALOGUE = [
-  {id:'cotisations-nouvelle', label:'Cotisation', col:'dai-yellow', stroke:'var(--accent)',
+  {id:'cotisations-nouvelle', label:'Cotisation', col:'dai-yellow', stroke:'var(--accent-ink)',
     svg:'<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>'},
   {id:'reunions-nouvelle', label:'Réunion', col:'dai-green', stroke:'var(--green)',
     svg:'<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>'},
@@ -13,7 +13,7 @@ var ACTIONS_CATALOGUE = [
     svg:'<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'},
   {id:'alertes', label:'Alertes', col:'dai-red', stroke:'var(--red)',
     svg:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>'},
-  {id:'dons-nouveau', label:'Don', col:'dai-purple', stroke:'#9b72e8',
+  {id:'dons-nouveau', label:'Enveloppe', col:'dai-purple', stroke:'#9b72e8',
     svg:'<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>'},
   {id:'fond-caisse-sortie', label:'Caisse', col:'dai-orange', stroke:'var(--accent2)',
     svg:'<path d="M2 9V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4"/><path d="M2 13v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6"/><circle cx="12" cy="10" r="2"/>'},
@@ -27,7 +27,7 @@ var ACTIONS_CATALOGUE = [
     svg:'<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/>'},
   {id:'projets-nouveau', label:'Projet', col:'dai-purple', stroke:'#9b72e8',
     svg:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/>'},
-  {id:'adhesion-nouveau', label:'Adhésion', col:'dai-yellow', stroke:'var(--accent)',
+  {id:'adhesion-nouveau', label:'Adhésion', col:'dai-yellow', stroke:'var(--accent-ink)',
     svg:'<path d="M20 12V22H4V12"/><path d="M22 7H2v5h20V7z"/><path d="M12 22V7"/>'},
   {id:'tontine', label:'Tontine', col:'dai-green', stroke:'var(--green)',
     svg:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/><path d="M8 2l4 4 4-4"/>'},
@@ -35,11 +35,11 @@ var ACTIONS_CATALOGUE = [
     svg:'<path d="M2 9V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4"/><path d="M2 13v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6"/>'},
   {id:'fond-cotisation-journal', label:'Fond Cot.', col:'dai-orange', stroke:'var(--accent2)',
     svg:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'},
-  {id:'dons-remboursements', label:'Remb. Dons', col:'dai-purple', stroke:'#9b72e8',
+  {id:'dons-remboursements', label:'Remb. Env.', col:'dai-purple', stroke:'#9b72e8',
     svg:'<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/>'},
   {id:'configuration', label:'Config', col:'dai-orange', stroke:'var(--accent2)',
     svg:'<circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>'},
-  {id:'mon-compte', label:'Compte', col:'dai-yellow', stroke:'var(--accent)',
+  {id:'mon-compte', label:'Compte', col:'dai-yellow', stroke:'var(--accent-ink)',
     svg:'<circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/>'},
   {id:'reunions-liste', label:'Présences', col:'dai-green', stroke:'var(--green)',
     svg:'<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'},
@@ -114,11 +114,11 @@ function renderPersoGrid(){
       +'border:1.5px solid '+(sel?'rgba(245,200,66,.5)':'var(--border)')+';'
       +'border-radius:11px;padding:10px 6px;cursor:pointer;position:relative;transition:all .15s;'
       +'" id="perso-item-'+a.id+'">'
-      +(sel?'<div style="position:absolute;top:5px;right:5px;width:16px;height:16px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff">'+( idx+1)+'</div>':'')
+      +(sel?'<div style="position:absolute;top:5px;right:5px;width:16px;height:16px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--on-accent)">'+( idx+1)+'</div>':'')
       +'<div style="width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;" class="'+a.col+'">'
       +'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="'+a.stroke+'" stroke-width="2">'+a.svg+'</svg>'
       +'</div>'
-      +'<div style="font-size:10px;color:'+(sel?'var(--accent)':'var(--text2)')+';text-align:center;line-height:1.2">'+a.label+'</div>'
+      +'<div style="font-size:10px;color:'+(sel?'var(--accent-ink)':'var(--text2)')+';text-align:center;line-height:1.2">'+a.label+'</div>'
       +'</div>';
   });
   grid.innerHTML=html;
@@ -132,7 +132,7 @@ function togglePersoAction(id){
     if(_persoSelection.length>=8){
       // Feedback visuel : flash rouge sur le compteur
       var lbl=document.getElementById('perso-count-label');
-      if(lbl){lbl.style.color='var(--red)';lbl.textContent='Maximum 8 atteint !';setTimeout(function(){lbl.style.color='var(--accent)';majCompteurPerso();},1500);}
+      if(lbl){lbl.style.color='var(--red)';lbl.textContent='Maximum 8 atteint !';setTimeout(function(){lbl.style.color='var(--accent-ink)';majCompteurPerso();},1500);}
       return;
     }
     _persoSelection.push(id);
@@ -142,7 +142,7 @@ function togglePersoAction(id){
 function majCompteurPerso(){
   var lbl=document.getElementById('perso-count-label');
   if(lbl)lbl.textContent=_persoSelection.length+' / 8 sélectionné'+(parseInt(_persoSelection.length)>1?'s':'');
-  lbl.style.color=_persoSelection.length>=8?'var(--green)':'var(--accent)';
+  lbl.style.color=_persoSelection.length>=8?'var(--green)':'var(--accent-ink)';
 }
 function sauvegarderPersonnalisation(){
   if(_persoSelection.length===0){alert('Sélectionnez au moins 1 action.');return;}
@@ -203,7 +203,7 @@ function confirmerResetData(){
     "• Toutes les cotisations & adhésions\n"+
     "• Toutes les réunions & présences\n"+
     "• Tous les retards & amendes\n"+
-    "• Tous les dons & prêts\n"+
+    "• Toutes les enveloppes & prêts\n"+
     "• Toute la tontine\n"+
     "• Tous les documents\n\n"+
     "L'association et sa configuration seront conservées.\n\n"+

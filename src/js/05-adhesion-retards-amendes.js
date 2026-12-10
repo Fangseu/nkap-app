@@ -23,7 +23,7 @@ function rAdh(){
       sH("adh-stats",
         '<div class="stat-card green"><div class="stat-label">Fond adhesion total</div><div class="stat-val">'+fmt(totFonds)+' '+sym+'</div></div>'+
         '<div class="stat-card yellow"><div class="stat-label">Prets en cours</div><div class="stat-val">'+fmt(totEngagePret)+' '+sym+'</div></div>'+
-        '<div class="stat-card yellow"><div class="stat-label">Dons en cours</div><div class="stat-val">'+fmt(totEngageDon)+' '+sym+'</div></div>'+
+        '<div class="stat-card yellow"><div class="stat-label">Enveloppes en cours</div><div class="stat-val">'+fmt(totEngageDon)+' '+sym+'</div></div>'+
         '<div class="stat-card '+(soldeReel>=0?"blue":"red")+'"><div class="stat-label">Solde disponible</div><div class="stat-val" style="color:'+(soldeReel>=0?"var(--blue)":"var(--red)")+'">'+fmt(soldeReel)+' '+sym+'</div></div>'
       );
       // Tableau par membre avec solde reel
@@ -110,7 +110,7 @@ function supprimerPaiementAdhesion(id){
     var msg="Supprimer ce paiement d'adhésion ?\n\n"+nom+" · année "+a.annee+" · "+fmt(a.montant)+" "+sym+(a.date_paiement?" · payé le "+fdD(a.date_paiement):"")+
       (paye?"\n\nLe fonds d'adhésion de "+nom+" passera de "+fmt(fondAvant)+" à "+fmt(Math.max(0,fondApres))+" "+sym+".":"")+"\n\nCette action est irréversible.";
     if(!confirm(msg))return;
-    if(paye&&fondApres<0&&!confirm("⚠️ Le fonds d'adhésion de "+nom+" ("+fmt(fondAvant)+" "+sym+") est inférieur au montant supprimé : il a peut-être déjà servi (prêt, don).\nIl sera ramené à 0. Continuer ?"))return;
+    if(paye&&fondApres<0&&!confirm("⚠️ Le fonds d'adhésion de "+nom+" ("+fmt(fondAvant)+" "+sym+") est inférieur au montant supprimé : il a peut-être déjà servi (prêt, enveloppe).\nIl sera ramené à 0. Continuer ?"))return;
     sb.from("adhesions").delete().eq("id",id).eq("association_id",CA.id).select("id").then(function(rd){
       if(rd.error||!(rd.data||[]).length){toastErr("Suppression refusée"+(rd.error?" : "+rd.error.message:" (droits insuffisants)")+".");return;}
       alerterCommissaire("Suppression d'un paiement d'adhésion",a.montant,a.membre_id,"Année "+a.annee+(paye?" — fonds d'adhésion diminué d'autant":""));

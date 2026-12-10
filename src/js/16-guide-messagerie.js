@@ -68,7 +68,7 @@ function switchMbTab(tabId,noSave){
   });
   var panel=E('mbt-'+tabId);if(panel)panel.style.display='block';
   var btn=E('mbtb-'+tabId);
-  if(btn){btn.style.color='var(--accent)';btn.style.borderBottomColor='var(--accent)';}
+  if(btn){btn.style.color='var(--accent-ink)';btn.style.borderBottomColor='var(--accent)';}
   // Charger Vente Argent à la première ouverture de l'onglet
   if(tabId==='va'){
     var vz=E('mb-va-zone');
@@ -92,14 +92,14 @@ function _chatCss(){
     '.chat-day{align-self:center;font-size:11px;color:var(--text3);background:var(--card);padding:2px 10px;border-radius:10px;margin:6px 0}'+
     '.chat-msg{max-width:80%;align-self:flex-start;background:var(--card);border:1px solid var(--border);border-radius:14px 14px 14px 4px;padding:8px 12px}'+
     '.chat-msg.moi{align-self:flex-end;background:var(--accent-light);border-color:rgba(26,158,122,.3);border-radius:14px 14px 4px 14px}'+
-    '.chat-aut{font-size:11px;font-weight:700;color:var(--accent);margin-bottom:2px}'+
+    '.chat-aut{font-size:11px;font-weight:700;color:var(--accent-ink);margin-bottom:2px}'+
     '.chat-role{font-weight:600;color:var(--text3);margin-left:4px}'+
     '.chat-txt{font-size:14px;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}'+
     '.chat-meta{font-size:10px;color:var(--text3);margin-top:3px;display:flex;gap:10px;justify-content:flex-end;align-items:center}'+
     '.chat-del{background:none;border:none;color:var(--red);cursor:pointer;font-size:11px;padding:0}'+
     '.chat-form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--border);background:var(--card)}'+
     '.chat-form textarea{flex:1;resize:none;height:46px;border:1px solid var(--border);border-radius:12px;padding:11px 12px;font:inherit;font-size:14px;background:var(--bg3);color:var(--text)}'+
-    '.chat-form button{background:var(--accent);color:#fff;border:none;border-radius:12px;padding:0 18px;font-weight:700;cursor:pointer}'+
+    '.chat-form button{background:var(--accent);color:var(--on-accent);border:none;border-radius:12px;padding:0 18px;font-weight:700;cursor:pointer}'+
     '.chat-badge{background:var(--red);color:#fff;border-radius:10px;font-size:9px;font-weight:700;padding:1px 5px;margin-left:4px}';
   document.head.appendChild(s);
 }

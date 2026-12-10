@@ -50,7 +50,7 @@ async function rSADashboard() {
   var pct = function(n){ return total?Math.round(n/total*100):0; };
   sH('sa-plans-chart',
     '<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="color:var(--text2)">Gratuit</span><span>'+gratuits+' ('+pct(gratuits)+'%)</span></div><div class="progress"><div class="progress-bar" style="width:'+pct(gratuits)+'%;background:var(--text3)"></div></div></div>'+
-    '<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="color:var(--accent)">Starter</span><span>'+starters+' ('+pct(starters)+'%)</span></div><div class="progress"><div class="progress-bar" style="width:'+pct(starters)+'%;background:var(--accent)"></div></div></div>'+
+    '<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="color:var(--accent-ink)">Starter</span><span>'+starters+' ('+pct(starters)+'%)</span></div><div class="progress"><div class="progress-bar" style="width:'+pct(starters)+'%;background:var(--accent)"></div></div></div>'+
     '<div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="color:var(--blue)">Pro</span><span>'+pros+' ('+pct(pros)+'%)</span></div><div class="progress"><div class="progress-bar" style="width:'+pct(pros)+'%;background:var(--blue)"></div></div></div>'+
     '<div style="margin-top:14px;font-size:12px;color:var(--text3)">'+totalMembres+' membres au total sur '+total+' associations</div>'
   );

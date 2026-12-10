@@ -231,6 +231,42 @@ function esc(s){
 function escJs(s){
   return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/\r?\n/g,"\\n"));
 }
+// ── Palette (10/12/2026) : la couleur choisie par l'association est toujours rendue lisible ──
+// Couleur foncée/moyenne → texte blanc dessus (fond assombri juste ce qu'il faut : contraste ≥ 4,5:1).
+// Couleur claire (jaune, or, orange clair…) → on GARDE la couleur et on écrit en foncé dessus
+// (classe html.accent-clair, voir app.css).
+// --accent : fond (menu, boutons)   --on-accent : texte posé dessus   --accent2 : survol/dégradé
+// --accent-ink : pour ÉCRIRE en couleur sur fond blanc (montants, liens, onglet actif)
+// --accent-light : fond très pâle. Les couleurs de sens (--green payé, --red impayé, --orange en
+// attente) ne dépendent jamais de la couleur de l'association.
+var NK_COULEUR_DEFAUT="#1a9e7a";
+function nkCouleurValide(hex){return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(hex||"").trim())?String(hex).trim():NK_COULEUR_DEFAUT;}
+function nkPalette(hex){
+  function rgb(h){h=h.replace("#","");if(h.length===3)h=h.split("").map(function(c){return c+c;}).join("");return [0,2,4].map(function(i){return parseInt(h.substr(i,2),16);});}
+  function hx(c){return "#"+c.map(function(v){return ("0"+Math.round(Math.max(0,Math.min(255,v))).toString(16)).slice(-2);}).join("");}
+  function lum(c){var a=c.map(function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);});return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2];}
+  function contraste(a,b){var x=lum(a),y=lum(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);}
+  function assombrir(c,f){return c.map(function(v){return v*(1-f);});}
+  function melanger(c,b,f){return c.map(function(v,i){return v+(b[i]-v)*f;});}
+  function jusqua(c,fond,cible){var f=0,x=c;while(contraste(x,fond)<cible&&f<0.95){f+=0.02;x=assombrir(c,f);}return x;}
+  var blanc=[255,255,255],c=rgb(nkCouleurValide(hex)),clair=contraste(c,blanc)<3;
+  var fond=clair?c:jusqua(c,blanc,4.5),r=document.documentElement;
+  r.classList.toggle("accent-clair",clair);
+  r.style.setProperty("--accent",hx(fond));
+  r.style.setProperty("--accent2",hx(assombrir(fond,clair?0.08:0.15)));
+  r.style.setProperty("--on-accent",clair?"#111827":"#ffffff");
+  r.style.setProperty("--accent-ink",hx(jusqua(c,blanc,4.5)));
+  r.style.setProperty("--accent-light",hx(melanger(fond,blanc,0.86)));
+  return hx(fond);
+}
+// Configuration : choix d'une couleur (nuancier, sélecteur ou saisie #rrggbb) → aperçu immédiat
+function choisirCouleurAsso(hex){
+  hex=String(hex||"").trim();if(hex&&hex.charAt(0)!=="#")hex="#"+hex;
+  if(!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)){toastErr("Couleur invalide — format #rrggbb");return;}
+  if(hex.length===4)hex="#"+hex.slice(1).split("").map(function(c){return c+c;}).join("");
+  var a=E("conf-couleur"),b=E("conf-couleur-hex");if(a)a.value=hex.toLowerCase();if(b)b.value=hex.toLowerCase();
+  nkPalette(hex);
+}
 var COLS=["c0","c1","c2","c3","c4","c5"];
 function td(){return new Date().toISOString().slice(0,10);}
 function fdD(d){return d?new Date(d).toLocaleDateString("fr-FR"):"--";}
@@ -269,7 +305,7 @@ function podiumH(classement,nomFn,fmtFn,saisonLbl,moiId){
       '<span style="font-size:22px;width:28px;text-align:center">'+medailles[i]+'</span>'+
       '<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(nomFn(p.membre_id))+(p.membre_id===moiId?' <span class="badge badge-yellow">vous</span>':'')+'</div>'+
       '<div style="font-size:11px;color:var(--text3)">⏰ '+fmtFn(p.ret)+' · ⚖️ '+fmtFn(p.am)+'</div></div>'+
-      '<span style="font-weight:700;color:var(--accent)">'+fmtFn(p.tot)+'</span></div>';
+      '<span style="font-weight:700;color:var(--accent-ink)">'+fmtFn(p.tot)+'</span></div>';
   }).join("");
   if(moiId){
     var rang=classement.findIndex(function(p){return p.membre_id===moiId;});
@@ -313,13 +349,13 @@ function swT(el,id){
 }
 function togSB(){var s=E("sidebar");s.classList.toggle("open");E("overlay").style.display=s.classList.contains("open")?"block":"none";}
 function closeSB(){E("sidebar").classList.remove("open");E("overlay").style.display="none";}
-var TITLES={dashboard:"Tableau de bord",membres:"Membres",cotisations:"Cotisations",adhesion:"Adhesion",retards:"Retards",amendes:"Amendes",dons:"Dons","fond-caisse":"Fond Caisse","fond-cotisation":"Fond Cotisation",reunions:"Reunions",comptabilite:"Comptabilite",alertes:"Alertes","mon-compte":"Mon Compte",documents:"Documents",configuration:"Configuration",superadmin:"Super Admin"};
+var TITLES={dashboard:"Tableau de bord",membres:"Membres",cotisations:"Cotisations",adhesion:"Adhesion",retards:"Retards",amendes:"Amendes",dons:"Enveloppes","fond-caisse":"Fond Caisse","fond-cotisation":"Fond Cotisation",reunions:"Reunions",comptabilite:"Comptabilite",alertes:"Alertes","mon-compte":"Mon Compte",documents:"Documents",configuration:"Configuration",superadmin:"Super Admin"};
 function G(p){
   if(!hasPerm(p)){toastWarn('Accès non autorisé pour votre rôle bureau');return;}
   document.querySelectorAll(".page").forEach(function(x){x.classList.remove("active");});
   document.querySelectorAll(".nav-item,.ni").forEach(function(x){x.classList.remove("active");});
   var pg=E("page-"+p);if(pg)pg.classList.add("active");
-  var TITLES={dashboard:"Tableau de bord",membres:"Membres","reunions-liste":"Reunions","reunions-suivi":"Suivi absences","reunions-nouvelle":"Nouvelle reunion","votes-liste":"Votes","votes-nouvelle":"Nouveau vote","cotisations-liste":"Cotisations","cotisations-nouvelle":"Nouvelle cotisation","adhesion-fonds":"Fonds Adhesion","adhesion-paiements":"Paiements Adhesion","adhesion-nouveau":"Nouveau paiement","retards-liste":"Retards","retards-nouveau":"Nouveau retard","amendes-liste":"Amendes","amendes-nouvelle":"Nouvelle amende","dons-liste":"Dons","dons-remboursements":"Remboursements Dons","dons-nouveau":"Nouveau don","projets-liste":"Projets","projets-remboursements":"Remboursements Projets","projets-nouveau":"Nouveau Projet","fond-caisse-journal":"Fond Caisse","fond-caisse-sortie":"Sortie Caisse","fond-cotisation-journal":"Fond Cotisation","fond-cotisation-virement":"Virement Cotisation",comptabilite:"Comptabilite",alertes:"Alertes","mon-compte":"Mon Compte",documents:"Documents",configuration:"Configuration",superadmin:"Super Admin","sa-dashboard":"SA Dashboard","sa-associations":"SA Associations","sa-creer":"SA Creer","sa-modifier":"SA Modifier","sa-alertes":"SA Alertes","vente-fond":"Vente Argent","vente-depot":"Nouveau depot","vente-prets":"Vente Prets","vente-pret-new":"Nouveau pret VA","vente-bilan":"Bilan annuel","vente-retrait":"Retrait fond",tontine:"Tontine","tontine-calendrier":"Calendrier tontine","tontine-cotisations":"Cotisations tontine","caisses-liste":"Caisses perso.","caisses-nouvelle":"Nouvelle caisse","caisse-detail":"Caisse","caisse-entree":"Entrée caisse","caisse-sortie":"Sortie caisse","assistant-ia":"Assistant IA",guide:"Guide vidéo",messagerie:"Messagerie"};
+  var TITLES={dashboard:"Tableau de bord",membres:"Membres","reunions-liste":"Reunions","reunions-suivi":"Suivi absences","reunions-nouvelle":"Nouvelle reunion","votes-liste":"Votes","votes-nouvelle":"Nouveau vote","cotisations-liste":"Cotisations","cotisations-nouvelle":"Nouvelle cotisation","adhesion-fonds":"Fonds Adhesion","adhesion-paiements":"Paiements Adhesion","adhesion-nouveau":"Nouveau paiement","retards-liste":"Retards","retards-nouveau":"Nouveau retard","amendes-liste":"Amendes","amendes-nouvelle":"Nouvelle amende","dons-liste":"Enveloppes","dons-remboursements":"Remboursements enveloppes","dons-nouveau":"Nouvelle enveloppe","projets-liste":"Projets","projets-remboursements":"Remboursements Projets","projets-nouveau":"Nouveau Projet","fond-caisse-journal":"Fond Caisse","fond-caisse-sortie":"Sortie Caisse","fond-cotisation-journal":"Fond Cotisation","fond-cotisation-virement":"Virement Cotisation",comptabilite:"Comptabilite",alertes:"Alertes","mon-compte":"Mon Compte",documents:"Documents",configuration:"Configuration",superadmin:"Super Admin","sa-dashboard":"SA Dashboard","sa-associations":"SA Associations","sa-creer":"SA Creer","sa-modifier":"SA Modifier","sa-alertes":"SA Alertes","vente-fond":"Vente Argent","vente-depot":"Nouveau depot","vente-prets":"Vente Prets","vente-pret-new":"Nouveau pret VA","vente-bilan":"Bilan annuel","vente-retrait":"Retrait fond",tontine:"Tontine","tontine-calendrier":"Calendrier tontine","tontine-cotisations":"Cotisations tontine","caisses-liste":"Caisses perso.","caisses-nouvelle":"Nouvelle caisse","caisse-detail":"Caisse","caisse-entree":"Entrée caisse","caisse-sortie":"Sortie caisse","assistant-ia":"Assistant IA",guide:"Guide vidéo",messagerie:"Messagerie"};
   var te=E("page-title");if(te)te.textContent=TITLES[p]||p;
   document.querySelectorAll(".nav-item,.ni").forEach(function(n){var oc=n.getAttribute("onclick")||"";if(oc==="G('"+p+"')"||oc==='G("'+p+'")')n.classList.add("active");});
   closeSB();
@@ -472,7 +508,7 @@ function chargeDeclarations(){
 
     var h='<div class="card" style="border-color:rgba(245,200,66,.35);margin-bottom:16px">'+
       '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">'+
-      '<div class="card-title" style="margin:0;color:var(--accent)">⏳ Demandes en attente ('+totalPending+')</div>'+
+      '<div class="card-title" style="margin:0;color:var(--accent-ink)">⏳ Demandes en attente ('+totalPending+')</div>'+
       '</div><div style="display:flex;flex-direction:column;gap:10px">';
 
     // ── Déclarations de paiement classiques ──
@@ -481,7 +517,7 @@ function chargeDeclarations(){
       var nom=m?m.prenom+" "+m.nom:"Membre inconnu";
       var ini=nom.slice(0,2).toUpperCase();
       h+='<div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">'+
-        '<div style="width:38px;height:38px;border-radius:50%;background:rgba(245,200,66,.12);border:1px solid rgba(26,158,122,.2);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--accent);flex-shrink:0">'+ini+'</div>'+
+        '<div style="width:38px;height:38px;border-radius:50%;background:rgba(245,200,66,.12);border:1px solid rgba(26,158,122,.2);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--accent-ink);flex-shrink:0">'+ini+'</div>'+
         '<div style="flex:1;min-width:160px">'+
         '<div style="font-size:14px;font-weight:600;color:var(--text)">'+nom+'</div>'+
         '<div style="font-size:12px;color:var(--text2);margin-top:2px">'+
@@ -671,7 +707,7 @@ window.addEventListener("DOMContentLoaded",function(){
   var ae=E("adh-an");if(ae)ae.value=new Date().getFullYear();
   var ce=E("cot-mo");if(ce)ce.value=td().slice(0,7);
   var col=E("cf-col");
-  if(col)col.addEventListener("input",function(ev){var h=E("cf-col-hex");if(h)h.value=ev.target.value;document.documentElement.style.setProperty("--accent",ev.target.value);});
+  if(col)col.addEventListener("input",function(ev){var h=E("cf-col-hex");if(h)h.value=ev.target.value;nkPalette(ev.target.value);});
   // Only auto-init if coming back from app (hash set) or no landing page
   var lp0=E("landing-page");
   if(!lp0 || window.location.hash==='#app' || window.location.hash==='#reset-password'){

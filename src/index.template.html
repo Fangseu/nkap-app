@@ -151,7 +151,7 @@
   <div class="lp-tog"><button id="tog-month" onclick="togglePricing('month')" style="background:var(--lp-green);color:#fff">Mensuel</button><button id="tog-year" onclick="togglePricing('year')" style="background:none;color:var(--lp-muted)">Annuel −17 %</button></div>
   <div class="lp-grid" style="text-align:left">
     <div class="lp-plan"><h3>Essai</h3><div class="lp-price">0 €</div><small>30 jours offerts, sans engagement</small>
-      <ul><li>Tous les modules</li><li>Membres illimités</li><li>Tontine, cotisations, dons</li><li>Guide vidéo</li></ul>
+      <ul><li>Tous les modules</li><li>Membres illimités</li><li>Tontine, cotisations, enveloppes</li><li>Guide vidéo</li></ul>
       <button onclick="lpVersApp(function(){aTab(1);})">Démarrer gratuitement</button></div>
     <div class="lp-plan lp-best"><h3>Abonnement <span style="font-size:12px;background:var(--lp-ochre-s);border-radius:20px;padding:2px 8px;margin-left:4px">⭐ le plus choisi</span></h3><div class="lp-price" id="price-display">5 <span style="font-size:14px">€ / mois</span></div><small id="price-sub">facturation mensuelle</small>
       <ul><li>Tous les modules inclus</li><li>Membres illimités</li><li>Tontine, prêts, Vente Argent</li><li>Rappels email automatiques</li><li>Mises à jour incluses</li></ul>
@@ -168,7 +168,7 @@
   <h2>Ce qu'on nous demande souvent.</h2>
   <details><summary>Mes données sont-elles sécurisées ?</summary><p>Oui. Elles sont hébergées sur des serveurs sécurisés, avec chiffrement en transit et au repos. Chaque association dispose d'un espace totalement isolé, et vous pouvez exporter vos données à tout moment.</p></details>
   <details><summary>Les membres doivent-ils installer quelque chose ?</summary><p>Non. Nkap s'ouvre dans le navigateur du téléphone ou de l'ordinateur. On peut aussi l'ajouter à l'écran d'accueil du téléphone, comme une application.</p></details>
-  <details><summary>Puis-je adapter les règles de mon association ?</summary><p>Oui : l'heure de réunion, les tranches de retard et leurs montants, l'amende d'absence, le nombre d'absences avant amende, la durée de remboursement des dons et prêts, le logo et les couleurs.</p></details>
+  <details><summary>Puis-je adapter les règles de mon association ?</summary><p>Oui : l'heure de réunion, les tranches de retard et leurs montants, l'amende d'absence, le nombre d'absences avant amende, la durée de remboursement des enveloppes, le logo et les couleurs.</p></details>
   <details><summary>Comment fonctionne la tontine dans Nkap ?</summary><p>Vous indiquez le montant d'une part et les parts de chaque membre ; Nkap fait le tirage, crée le calendrier et les cotisations de chacun. Deux méthodes de calcul sont proposées : gain fixe ou pot mensuel.</p></details>
   <details><summary>Comment se passe la facturation ?</summary><p>Paiement sécurisé par carte via Stripe, annulable à tout moment. En cas d'annulation, l'accès reste ouvert jusqu'à la fin de la période payée. Les plans annuels offrent 2 mois mais ne sont pas remboursables partiellement.</p></details>
   <details><summary>Besoin d'aide ?</summary><p>Écrivez-nous sur <a href="https://wa.me/32489979562?text=Bonjour%2C%20j%27ai%20besoin%20d%27aide%20avec%20Nkap." target="_blank" rel="noopener">WhatsApp</a> ou par <a href="mailto:fangseu@gmail.com">email</a>. Et le guide vidéo explique chaque tâche en une minute.</p></details>
@@ -239,7 +239,7 @@
       </div>
       <button class="btn btn-primary" id="btn-li" onclick="doLogin()">Se connecter</button>
       <div style="text-align:center;margin-top:12px"><a href="#" onclick="dofPwd()" style="font-size:13px;color:var(--text3)">Mot de passe oublié ?</a></div>
-      <button type="button" onclick="ouvrirGuideModal()" style="display:block;width:100%;margin-top:14px;background:none;border:1px solid var(--border);border-radius:10px;padding:10px;font-size:13px;font-weight:600;color:var(--accent);cursor:pointer">🎬 Comment ça marche ? <span style="font-weight:400;color:var(--text3)">— les vidéos</span></button>
+      <button type="button" onclick="ouvrirGuideModal()" style="display:block;width:100%;margin-top:14px;background:none;border:1px solid var(--border);border-radius:10px;padding:10px;font-size:13px;font-weight:600;color:var(--accent-ink);cursor:pointer">🎬 Comment ça marche ? <span style="font-weight:400;color:var(--text3)">— les vidéos</span></button>
     </div>
 
     <!-- CRÉATION DE COMPTE EMAIL -->
@@ -264,7 +264,7 @@
     <!-- BOUTON DÉMO -->
     <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);text-align:center">
       <div style="font-size:12px;color:var(--text3);margin-bottom:10px">Pas encore prêt à vous inscrire ?</div>
-      <button onclick="lancerDemo()" style="width:100%;background:none;border:2px solid var(--accent);color:var(--accent);border-radius:10px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px" onmouseover="this.style.background='var(--accent-light)'" onmouseout="this.style.background='none'">
+      <button onclick="lancerDemo()" style="width:100%;background:none;border:2px solid var(--accent);color:var(--accent-ink);border-radius:10px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px" onmouseover="this.style.background='var(--accent-light)'" onmouseout="this.style.background='none'">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
         Essayer sans inscription — Mode Démo
       </button>
@@ -319,7 +319,7 @@
 
       <div class="nav-item ni" style="padding-left:32px;font-size:12px" onclick="G('retards-nouveau')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Nouveau retard</div>
       <div class="nav-item ni" style="padding-left:32px;font-size:12px" onclick="G('amendes-nouvelle')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Nouvelle amende</div>
-      <div class="nav-item ni" style="padding-left:32px;font-size:12px" onclick="G('dons-nouveau')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Nouveau don</div>
+      <div class="nav-item ni" style="padding-left:32px;font-size:12px" onclick="G('dons-nouveau')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Nouvelle enveloppe</div>
 
       <div class="nav-item ni" style="padding-left:32px;font-size:12px" onclick="G('projets-nouveau')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Nouveau projet</div>
     </div>
@@ -343,7 +343,7 @@
       <div class="nav-item ni" onclick="G('retards-liste')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Retards</div>
       <div class="nav-item ni" onclick="G('amendes-liste')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg>Amendes</div>
 
-      <div class="nav-item ni" onclick="G('dons-liste')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Dons</div>
+      <div class="nav-item ni" onclick="G('dons-liste')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Enveloppes</div>
       <div class="nav-item ni" style="padding-left:32px;font-size:12px" onclick="G('dons-remboursements')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>Remboursements</div>
 
       <div class="nav-item ni" onclick="G('projets-liste')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>Projets</div>
@@ -377,7 +377,7 @@
 
     <!-- SUPERADMIN NAV -->
     <div class="nav-section" id="nav-sa-section" style="display:none">
-      <div class="nav-label" style="color:var(--accent)">⭐ Super Admin</div>
+      <div class="nav-label" style="color:var(--accent-ink)">⭐ Super Admin</div>
       <div class="nav-item ni" onclick="G('sa-dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Vue globale</div>
       <div class="nav-item ni" onclick="G('sa-associations')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Associations</div>
       <div class="nav-item ni" onclick="G('sa-creer')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Créer association</div>
@@ -392,8 +392,8 @@
       <!-- Contacter le superadmin -->
       <div style="display:flex;gap:5px;margin-bottom:8px">
         <a href="mailto:fangseu@gmail.com" title="Contacter par Email"
-           style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;background:var(--accent-light);border:1px solid rgba(26,158,122,.2);color:var(--accent);border-radius:6px;padding:6px 4px;font-size:11px;font-weight:600;text-decoration:none;transition:all .15s"
-           onmouseover="this.style.background='rgba(26,158,122,.15)'" onmouseout="this.style.background='var(--accent-light)'">
+           style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:6px 4px;font-size:11px;font-weight:600;text-decoration:none;transition:all .15s"
+           onmouseover="this.style.background='rgba(255,255,255,.22)'" onmouseout="this.style.background='rgba(255,255,255,.12)'">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
           Email
         </a>
@@ -405,8 +405,8 @@
         </a>
       </div>
       <!-- Changer d'association -->
-      <button id="btn-switch-asso" onclick="changerAssociation()" style="display:none;width:100%;background:none;border:1px solid rgba(26,158,122,.25);color:var(--accent);border-radius:6px;padding:7px;font-size:11px;font-weight:600;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;margin-bottom:6px" onmouseover="this.style.background='var(--accent-light)'" onmouseout="this.style.background='none'">⇄ Changer d'association</button>
-      <button onclick="ouvrirCreerAssociation()" style="width:100%;background:none;border:1px solid rgba(26,158,122,.25);color:var(--accent);border-radius:6px;padding:7px;font-size:11px;font-weight:600;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;margin-bottom:6px" onmouseover="this.style.background='var(--accent-light)'" onmouseout="this.style.background='none'">➕ Nouvelle association</button>
+      <button id="btn-switch-asso" onclick="changerAssociation()" style="display:none;width:100%;background:none;border:1px solid rgba(26,158,122,.25);color:var(--accent-ink);border-radius:6px;padding:7px;font-size:11px;font-weight:600;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;margin-bottom:6px" onmouseover="this.style.background='var(--accent-light)'" onmouseout="this.style.background='none'">⇄ Changer d'association</button>
+      <button onclick="ouvrirCreerAssociation()" style="width:100%;background:none;border:1px solid rgba(26,158,122,.25);color:var(--accent-ink);border-radius:6px;padding:7px;font-size:11px;font-weight:600;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;margin-bottom:6px" onmouseover="this.style.background='var(--accent-light)'" onmouseout="this.style.background='none'">➕ Nouvelle association</button>
       <button onclick="doLogout()" style="width:100%;background:none;border:1px solid var(--border);color:var(--text2);border-radius:6px;padding:7px;font-size:12px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif" onmouseover="this.style.color='var(--red)';this.style.borderColor='rgba(244,100,95,.4)'" onmouseout="this.style.color='var(--text2)';this.style.borderColor='var(--border)'">Déconnexion</button>
     </div>
   </nav>
@@ -447,7 +447,7 @@
         <!-- Actions rapides -->
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;margin-top:14px;">
           <div style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,.35);">Actions rapides</div>
-          <button onclick="ouvrirPersonnalisation()" title="Personnaliser" style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:3px 9px;font-size:10px;color:rgba(255,255,255,.5);cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;display:flex;align-items:center;gap:4px;transition:all .15s" onmouseover="this.style.background='rgba(245,200,66,.12)';this.style.color='var(--accent)';this.style.borderColor='rgba(26,158,122,.3)'" onmouseout="this.style.background='rgba(255,255,255,.07)';this.style.color='rgba(255,255,255,.5)';this.style.borderColor='rgba(255,255,255,.1)'">
+          <button onclick="ouvrirPersonnalisation()" title="Personnaliser" style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:3px 9px;font-size:10px;color:rgba(255,255,255,.5);cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;display:flex;align-items:center;gap:4px;transition:all .15s" onmouseover="this.style.background='rgba(245,200,66,.12)';this.style.color='var(--accent-ink)';this.style.borderColor='rgba(26,158,122,.3)'" onmouseout="this.style.background='rgba(255,255,255,.07)';this.style.color='rgba(255,255,255,.5)';this.style.borderColor='rgba(255,255,255,.1)'">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
             Modifier
           </button>
@@ -660,7 +660,7 @@
         <div id="reun-presences" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px"></div>
         <div class="form-group"><label>Notes / Compte-rendu</label><textarea id="reun-notes" placeholder="Optionnel"></textarea></div>
         <div id="reun-preview" style="margin-top:12px"></div>
-        <button onclick="saveReun()" style="margin-top:14px;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Enregistrer la réunion</button>
+        <button onclick="saveReun()" style="margin-top:14px;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Enregistrer la réunion</button>
       </div>
     </div>
 
@@ -699,7 +699,7 @@
           <strong>Majorité simple</strong> : le vote est adopté si le nombre de "Pour" dépasse le nombre de "Contre" (les abstentions ne comptent pas). En cas d'égalité, le vote est rejeté.<br>
           <strong>Majorité absolue (100%)</strong> : le vote n'est adopté que si 100% des voix exprimées sont "Pour" (aucun "Contre"). Les abstentions n'empêchent pas l'adoption.
         </div>
-        <button onclick="creerVote()" id="btn-creer-vote" style="margin-top:14px;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">🗳️ Lancer le vote</button>
+        <button onclick="creerVote()" id="btn-creer-vote" style="margin-top:14px;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">🗳️ Lancer le vote</button>
       </div>
     </div>
 
@@ -728,7 +728,7 @@
           <div class="form-group"><label>Statut</label><select id="cot-st"><option value="paye">Payé</option><option value="impaye">Impayé</option></select></div>
           <div class="form-group"><label>Note</label><input type="text" id="cot-no" placeholder="Optionnel"></div>
         </div>
-        <button onclick="addCotP()" style="margin-top:14px;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Enregistrer</button>
+        <button onclick="addCotP()" style="margin-top:14px;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Enregistrer</button>
       </div>
     </div>
 
@@ -742,7 +742,7 @@
             <th>Membre</th>
             <th>Fond adhesion</th>
             <th>Prets en cours</th>
-            <th>Dons en cours</th>
+            <th>Enveloppes en cours</th>
             <th>Solde reel</th>
           </tr></thead>
           <tbody id="adh-fonds-tb"></tbody>
@@ -769,7 +769,7 @@
           <div class="form-group"><label>Date</label><input type="date" id="adh-dt"></div>
           <div class="form-group"><label>Statut</label><select id="adh-st"><option value="paye">Payé</option><option value="impaye">Impayé</option></select></div>
         </div>
-        <button onclick="addAdhP()" style="margin-top:14px;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Enregistrer</button>
+        <button onclick="addAdhP()" style="margin-top:14px;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Enregistrer</button>
       </div>
     </div>
 
@@ -801,7 +801,7 @@
           <div class="form-group"><label>Date</label><input type="date" id="ret-dt"></div>
           <div class="form-group"><label>Réunion associée</label><select id="ret-reun"></select></div>
         </div>
-        <button onclick="addRetP()" style="margin-top:14px;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Enregistrer</button>
+        <button onclick="addRetP()" style="margin-top:14px;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Enregistrer</button>
       </div>
     </div>
 
@@ -833,13 +833,13 @@
           <div class="form-group"><label>Date</label><input type="date" id="am-dt"></div>
           <div class="form-group"><label>Réunion associée</label><select id="am-reun"></select></div>
         </div>
-        <button onclick="addAmP()" style="margin-top:14px;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Enregistrer</button>
+        <button onclick="addAmP()" style="margin-top:14px;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Enregistrer</button>
       </div>
     </div>
 
     <!-- DONS - LISTE -->
     <div class="page" id="page-dons-liste">
-      <div class="alert alert-info">❤ Un membre reçoit un don prélevé sur le fonds adhésion des autres membres. Délai remboursement : selon configuration.</div>
+      <div class="alert alert-info">✉️ Une enveloppe est une somme remise à un membre (accueil de la réunion, décès, naissance, mariage…), prélevée sur le fonds d'adhésion des autres membres. Délai de remboursement : selon configuration.</div>
       <div class="card" style="padding:0"><div class="table-wrap"><table>
         <thead><tr><th>Bénéficiaire</th><th>Montant</th><th>Date</th><th>Motif</th><th>Remboursements</th><th>Actions</th></tr></thead>
         <tbody id="don-tbody"></tbody>
@@ -857,7 +857,7 @@
           <option value="paye">Payés</option>
         </select>
         <select id="don-remb-f-don" onchange="filtrerDonRemb()" style="width:220px">
-          <option value="">Tous les dons</option>
+          <option value="">Toutes les enveloppes</option>
         </select>
         <select id="don-remb-f-membre" onchange="filtrerDonRemb()" style="width:200px">
           <option value="">Tous les membres</option>
@@ -868,7 +868,7 @@
       <div id="don-remb-stats" class="stat-grid" style="margin-bottom:14px"></div>
       <!-- Tableau -->
       <div class="card" style="padding:0"><div class="table-wrap"><table>
-        <thead><tr><th>Don (bénéficiaire)</th><th>Contributeur</th><th>Quote-part</th><th>Échéance</th><th>Statut</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Enveloppe (bénéficiaire)</th><th>Contributeur</th><th>Quote-part</th><th>Échéance</th><th>Statut</th><th>Actions</th></tr></thead>
         <tbody id="don-remb-tbody"></tbody>
       </table></div></div>
     </div>
@@ -876,15 +876,15 @@
     <!-- DONS - NOUVEAU -->
     <div class="page" id="page-dons-nouveau">
       <div class="card">
-        <div class="card-title">Nouveau don</div>
+        <div class="card-title">Nouvelle enveloppe</div>
         <div class="form-grid">
           <div class="form-group"><label>Bénéficiaire</label><select id="don-benef"></select></div>
           <div class="form-group"><label>Montant (€)</label><input type="number" id="don-mt" placeholder="200" min="0" oninput="previewDon()"></div>
           <div class="form-group"><label>Date</label><input type="date" id="don-dt"></div>
-          <div class="form-group" style="grid-column:1/-1"><label>Motif</label><input type="text" id="don-mo" placeholder="Ex: aide maladie, naissance..."></div>
+          <div class="form-group" style="grid-column:1/-1"><label>Motif</label><input type="text" id="don-mo" placeholder="Ex : accueil réunion, décès, naissance..."></div>
         </div>
         <div id="don-preview" style="margin-top:12px"></div>
-        <button onclick="addDonP()" style="margin-top:14px;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Créer le don</button>
+        <button onclick="addDonP()" style="margin-top:14px;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Remettre l'enveloppe</button>
       </div>
     </div>
 
@@ -936,7 +936,7 @@
         <div style="font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px">Membres participants (cocher les volontaires)</div>
         <div id="proj-membres" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-bottom:16px"></div>
         <div id="proj-preview" style="margin-top:12px"></div>
-        <button onclick="addProjetP()" style="margin-top:14px;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Créer le projet</button>
+        <button onclick="addProjetP()" style="margin-top:14px;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Créer le projet</button>
       </div>
     </div>
 
@@ -959,7 +959,7 @@
           <div class="form-group"><label>Montant (€)</label><input type="number" id="caisse-mt" placeholder="0" min="0"></div>
           <div class="form-group"><label>Date</label><input type="date" id="caisse-dt"></div>
         </div>
-        <button onclick="addFCP()" style="margin-top:14px;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Enregistrer la sortie</button>
+        <button onclick="addFCP()" style="margin-top:14px;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Enregistrer la sortie</button>
       </div>
     </div>
 
@@ -984,7 +984,7 @@
           <div class="form-group"><label>Motif</label><input type="text" id="vir-mo" placeholder="Ex: aide exceptionnelle..."></div>
         </div>
         <div id="vir-solde" style="margin-top:10px"></div>
-        <button onclick="addVirP()" style="margin-top:14px;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Effectuer le virement</button>
+        <button onclick="addVirP()" style="margin-top:14px;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Effectuer le virement</button>
       </div>
     </div>
 
@@ -1028,7 +1028,7 @@
             <input type="checkbox" id="nc-src-manuel" value="Entrées manuelles" checked style="accent-color:var(--accent)"> Entrées manuelles
           </label>
         </div>
-        <button onclick="addCaisseP()" style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Créer la caisse</button>
+        <button onclick="addCaisseP()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Créer la caisse</button>
       </div>
     </div>
 
@@ -1055,7 +1055,7 @@
     <!-- CAISSE PERSONNALISÉE - NOUVELLE ENTRÉE -->
     <div class="page" id="page-caisse-entree">
       <div class="card">
-        <div class="card-title">Nouvelle entrée — <span id="caisse-entree-nom" style="color:var(--accent)">—</span></div>
+        <div class="card-title">Nouvelle entrée — <span id="caisse-entree-nom" style="color:var(--accent-ink)">—</span></div>
         <div class="form-grid">
           <div class="form-group"><label>Source / Type d'entrée</label><select id="co-entree-source"></select></div>
           <div class="form-group"><label>Membre (optionnel)</label><select id="co-entree-membre"><option value="">-- Aucun --</option></select></div>
@@ -1126,8 +1126,21 @@
         <div style="margin-bottom:18px">
           <div style="font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)">🏢 Identité</div>
           <div class="form-grid">
-            <div class="form-group"><label>Nom de l'association</label><input type="text" id="conf-nom"></div><div class="form-group" style="grid-column:1/-1"><label>Photo / Logo de l'association</label><div style="display:flex;align-items:center;gap:16px;margin-top:6px"><div id="conf-logo-wrap" style="width:72px;height:72px;border-radius:50%;background:var(--accent-light);border:2px dashed var(--accent);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;cursor:pointer" onclick="document.getElementById('conf-logo-input').click()"><img id="conf-logo-img" src="" style="width:100%;height:100%;object-fit:cover;display:none"/><span id="conf-logo-noimg" style="font-size:24px">🏢</span></div><div style="flex:1"><button type="button" onclick="document.getElementById('conf-logo-input').click()" style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif">📷 Choisir une photo</button><div style="font-size:11px;color:var(--text3);margin-top:6px">JPG, PNG ou GIF · Max 2 Mo · Carré recommandé</div><button type="button" id="conf-logo-remove" onclick="supprimerLogoAsso()" style="display:none;background:none;border:none;color:var(--red);font-size:11px;cursor:pointer;margin-top:4px;font-family:'Plus Jakarta Sans',sans-serif">🗑 Supprimer la photo</button></div></div><input type="file" id="conf-logo-input" accept="image/*" style="display:none" onchange="chargerLogoAsso(this)"><input type="hidden" id="conf-logo-preview-data"></div>
-            <div class="form-group"><label>Couleur accent</label><div style="display:flex;gap:8px"><input type="color" id="conf-couleur" style="width:44px;height:38px;padding:2px;cursor:pointer"><input type="text" id="conf-couleur-hex" placeholder="var(--accent)" style="flex:1"></div></div>
+            <div class="form-group"><label>Nom de l'association</label><input type="text" id="conf-nom"></div><div class="form-group" style="grid-column:1/-1"><label>Photo / Logo de l'association</label><div style="display:flex;align-items:center;gap:16px;margin-top:6px"><div id="conf-logo-wrap" style="width:72px;height:72px;border-radius:50%;background:var(--accent-light);border:2px dashed var(--accent);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;cursor:pointer" onclick="document.getElementById('conf-logo-input').click()"><img id="conf-logo-img" src="" style="width:100%;height:100%;object-fit:cover;display:none"/><span id="conf-logo-noimg" style="font-size:24px">🏢</span></div><div style="flex:1"><button type="button" onclick="document.getElementById('conf-logo-input').click()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif">📷 Choisir une photo</button><div style="font-size:11px;color:var(--text3);margin-top:6px">JPG, PNG ou GIF · Max 2 Mo · Carré recommandé</div><button type="button" id="conf-logo-remove" onclick="supprimerLogoAsso()" style="display:none;background:none;border:none;color:var(--red);font-size:11px;cursor:pointer;margin-top:4px;font-family:'Plus Jakarta Sans',sans-serif">🗑 Supprimer la photo</button></div></div><input type="file" id="conf-logo-input" accept="image/*" style="display:none" onchange="chargerLogoAsso(this)"><input type="hidden" id="conf-logo-preview-data"></div>
+            <div class="form-group" style="grid-column:1/-1"><label>Couleur de l'association</label>
+              <div id="conf-nuancier" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
+                <button type="button" onclick="choisirCouleurAsso('#0f766e')" title="Émeraude" style="width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--border);background:#0f766e;cursor:pointer"></button>
+                <button type="button" onclick="choisirCouleurAsso('#15803d')" title="Vert forêt" style="width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--border);background:#15803d;cursor:pointer"></button>
+                <button type="button" onclick="choisirCouleurAsso('#1d4ed8')" title="Bleu roi" style="width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--border);background:#1d4ed8;cursor:pointer"></button>
+                <button type="button" onclick="choisirCouleurAsso('#4338ca')" title="Indigo" style="width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--border);background:#4338ca;cursor:pointer"></button>
+                <button type="button" onclick="choisirCouleurAsso('#9f1239')" title="Bordeaux" style="width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--border);background:#9f1239;cursor:pointer"></button>
+                <button type="button" onclick="choisirCouleurAsso('#c2410c')" title="Terre cuite" style="width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--border);background:#c2410c;cursor:pointer"></button>
+                <button type="button" onclick="choisirCouleurAsso('#7e22ce')" title="Prune" style="width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--border);background:#7e22ce;cursor:pointer"></button>
+                <button type="button" onclick="choisirCouleurAsso('#f5c842')" title="Or" style="width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--border);background:#f5c842;cursor:pointer"></button>
+              </div>
+              <div style="display:flex;gap:8px;max-width:260px"><input type="color" id="conf-couleur" oninput="choisirCouleurAsso(this.value)" style="width:44px;height:38px;padding:2px;cursor:pointer"><input type="text" id="conf-couleur-hex" placeholder="#1a9e7a" onchange="choisirCouleurAsso(this.value)" style="flex:1"></div>
+              <div style="font-size:12px;color:var(--text3);margin-top:6px">Aperçu immédiat. Toute couleur reste lisible : le texte passe automatiquement en blanc ou en foncé. Pensez à enregistrer.</div>
+            </div>
           </div>
         </div>
         <div style="margin-bottom:18px">
@@ -1226,7 +1239,7 @@
               </select>
             </div>
           </div>
-          <button onclick="sauverRecurrence();genererReunionsRecurrentes()" style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer;margin-top:8px">💾 Enregistrer &amp; Générer</button>
+          <button onclick="sauverRecurrence();genererReunionsRecurrentes()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer;margin-top:8px">💾 Enregistrer &amp; Générer</button>
           <div id="recur-result" style="margin-top:10px;font-size:13px;color:var(--green)"></div>
         </div>
         <div style="font-size:12px;color:var(--text2);text-transform:uppercase;margin:16px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)">Devise</div>
@@ -1267,7 +1280,7 @@
                   style="font-family:var(--font-mono,monospace);font-size:12px">
                 <div style="font-size:11px;color:var(--text3);margin-top:4px">
                   Obtenez votre clé sur 
-                  <a href="https://platform.openai.com/api-keys" target="_blank" style="color:var(--accent)">platform.openai.com/api-keys</a>
+                  <a href="https://platform.openai.com/api-keys" target="_blank" style="color:var(--accent-ink)">platform.openai.com/api-keys</a>
                   · Stockée localement uniquement
                 </div>
               </div>
@@ -1295,7 +1308,7 @@
           </div>
         </div>
         <div id="conf-msg" class="hidden" style="margin-bottom:14px"></div>
-        <button onclick="saveConf()" style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:11px 28px;font-size:14px;font-weight:600;cursor:pointer">💾 Sauvegarder</button>
+        <button onclick="saveConf()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:11px 28px;font-size:14px;font-weight:600;cursor:pointer">💾 Sauvegarder</button>
       </div>
       <div class="card">
         <div class="card-title">💳 Abonnement</div>
@@ -1321,7 +1334,7 @@
             <select id="acces-select-membre" style="flex:1;min-width:180px">
               <option value="">— Choisir un membre —</option>
             </select>
-            <button onclick="inviterMembre()" style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:9px 20px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">👤 Activer l'accès</button>
+            <button onclick="inviterMembre()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:9px 20px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">👤 Activer l'accès</button>
           </div>
           <div style="font-size:12px;color:var(--text3);margin-top:8px">L'email renseigné sur la fiche membre sera utilisé. Le membre devra s'inscrire avec cet email exact sur l'écran de connexion.</div>
         </div>
@@ -1367,7 +1380,7 @@
             <input type="text" id="admin-prenom" placeholder="Prénom" style="flex:1;min-width:120px">
             <input type="text" id="admin-nom" placeholder="Nom" style="flex:1;min-width:120px">
             <input type="email" id="admin-email" placeholder="Email" style="flex:2;min-width:180px">
-            <button onclick="ajouterAdmin()" style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">+ Ajouter</button>
+            <button onclick="ajouterAdmin()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">+ Ajouter</button>
           </div>
           <div style="font-size:12px;color:var(--text3);margin-top:8px">L'admin devra créer son compte avec cet email exact. Il aura accès complet à l'association.</div>
         </div>
@@ -1380,7 +1393,7 @@
           Recevez des alertes sur votre appareil même quand l'application est fermée : cotisations impayées, remboursements en retard, amendes, réunions à venir.
         </div>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
-          <button id="push-toggle-btn" onclick="demanderPermissionPush()" style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 22px;font-size:13px;font-weight:600;cursor:pointer">🔔 Activer les notifications</button>
+          <button id="push-toggle-btn" onclick="demanderPermissionPush()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:10px 22px;font-size:13px;font-weight:600;cursor:pointer">🔔 Activer les notifications</button>
           <div id="push-statut" style="font-size:13px"><span style="color:var(--text3)">Notifications désactivées</span></div>
         </div>
         <div style="background:var(--bg3);border-radius:10px;padding:12px;font-size:12px;color:var(--text3)">
@@ -1404,7 +1417,7 @@
           <div style="padding:16px;background:var(--bg3);border-radius:12px;border:1px solid var(--border)">
             <div style="font-size:13px;font-weight:700;margin-bottom:6px">📤 Exporter</div>
             <div style="font-size:12px;color:var(--text3);margin-bottom:12px">Télécharge un fichier JSON complet de toutes vos données (23 tables).</div>
-            <button id="backup-export-btn" onclick="exportData()" style="width:100%;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:9px;font-size:13px;font-weight:600;cursor:pointer">📤 Exporter la sauvegarde</button>
+            <button id="backup-export-btn" onclick="exportData()" style="width:100%;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:9px;font-size:13px;font-weight:600;cursor:pointer">📤 Exporter la sauvegarde</button>
           </div>
           <div style="padding:16px;background:var(--bg3);border-radius:12px;border:1px solid var(--border)">
             <div style="font-size:13px;font-weight:700;margin-bottom:6px">📥 Restaurer</div>
@@ -1648,7 +1661,7 @@
           <div id="sa-rev-detail"></div>
         </div>
         <div class="card">
-          <div class="card-title" style="color:var(--accent)">📊 Répartition des plans</div>
+          <div class="card-title" style="color:var(--accent-ink)">📊 Répartition des plans</div>
           <div id="sa-plans-chart"></div>
         </div>
         <div class="card">
@@ -1696,7 +1709,7 @@
           <div class="form-group" style="grid-column:1/-1"><label>Email admin *</label><input type="email" id="sa-new-email" placeholder="admin@email.com"></div>
         </div>
         <div id="sa-new-msg" class="hidden" style="margin-bottom:12px"></div>
-        <button onclick="createSAAssoc()" style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:11px 28px;font-size:14px;font-weight:600;cursor:pointer">✨ Créer l'association</button>
+        <button onclick="createSAAssoc()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:11px 28px;font-size:14px;font-weight:600;cursor:pointer">✨ Créer l'association</button>
       </div>
     </div>
 
@@ -1718,7 +1731,7 @@
         <div id="sa-assoc-info" style="margin-bottom:14px"></div>
         <div id="sa-msg" class="hidden" style="margin-bottom:12px"></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <button onclick="saveSAAssoc()" style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Appliquer les modifications</button>
+          <button onclick="saveSAAssoc()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Appliquer les modifications</button>
           <button onclick="deleteSAAssoc()" style="background:rgba(244,100,95,.15);color:var(--red);border:1px solid rgba(244,100,95,.3);border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">🗑 Supprimer l'association</button>
         </div>
       </div>
@@ -1820,18 +1833,18 @@
 <div id="screen-membre">
   <div class="mb-topbar">
     <div style="display:flex;align-items:center;gap:12px">
-      <div style="font-family:'Sora',sans-serif;font-size:20px;color:var(--accent)">Nkap.</div>
+      <div style="font-family:'Sora',sans-serif;font-size:20px;color:var(--accent-ink)">Nkap.</div>
       <div style="width:1px;height:20px;background:var(--border)"></div>
       <div style="font-size:13px;color:var(--text2)">Espace Membre</div>
     </div>
     <div style="display:flex;align-items:center;gap:10px">
-      <div id="mb-avatar" style="width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700"></div>
+      <div id="mb-avatar" style="width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700"></div>
       <div style="display:none" id="mb-nameblock">
         <div id="mb-name" style="font-size:13px;font-weight:600;color:var(--text)"></div>
         <div style="font-size:11px;color:var(--text3)">Membre</div>
       </div>
-      <button id="btn-retour-admin" onclick="retourAdmin()" style="display:none;background:var(--accent);border:none;color:#fff;border-radius:8px;padding:6px 14px;font-size:12px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600">← Espace admin</button>
-      <button onclick="ouvrirCreerAssociation()" style="background:none;border:1px solid rgba(26,158,122,.3);color:var(--accent);border-radius:8px;padding:6px 14px;font-size:12px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600">➕ Nouvelle association</button>
+      <button id="btn-retour-admin" onclick="retourAdmin()" style="display:none;background:var(--accent);border:none;color:var(--on-accent);border-radius:8px;padding:6px 14px;font-size:12px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600">← Espace admin</button>
+      <button onclick="ouvrirCreerAssociation()" style="background:none;border:1px solid rgba(26,158,122,.3);color:var(--accent-ink);border-radius:8px;padding:6px 14px;font-size:12px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600">➕ Nouvelle association</button>
       <button onclick="rafraichirEspaceMembre()" title="Actualiser mes données" style="background:none;border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif">🔄 Actualiser</button>
       <button onclick="doLogoutMembre()" style="background:none;border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:6px 14px;font-size:12px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif" onmouseover="this.style.color='var(--red)';this.style.borderColor='rgba(244,100,95,.4)'" onmouseout="this.style.color='var(--text2)';this.style.borderColor='var(--border)'">Déconnexion</button>
     </div>
@@ -1962,9 +1975,9 @@
       <button onclick="fermerPersonnalisation()" style="background:rgba(255,255,255,.07);border:1px solid var(--border);border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text2);font-size:18px;line-height:1;font-family:sans-serif">×</button>
     </div>
     <div style="padding:16px 20px;">
-      <div style="font-size:11px;color:var(--accent);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;font-weight:600" id="perso-count-label">0 / 8 sélectionnés</div>
+      <div style="font-size:11px;color:var(--accent-ink);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;font-weight:600" id="perso-count-label">0 / 8 sélectionnés</div>
       <div id="perso-actions-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;"></div>
-      <button onclick="sauvegarderPersonnalisation()" style="margin-top:16px;width:100%;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:13px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif">Enregistrer</button>
+      <button onclick="sauvegarderPersonnalisation()" style="margin-top:16px;width:100%;background:var(--accent);color:var(--on-accent);border:none;border-radius:10px;padding:13px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif">Enregistrer</button>
       <button onclick="resetPersonnalisation()" style="margin-top:8px;width:100%;background:none;border:1px solid var(--border);color:var(--text3);border-radius:10px;padding:10px;font-size:13px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif">Réinitialiser par défaut</button>
     </div>
   </div>
@@ -1991,7 +2004,7 @@
     </div>
     <div class="alert alert-info" style="font-size:12px;margin-bottom:16px">Le bénéficiaire devra confirmer réception depuis son espace membre. Sa signature apparaîtra dans le PV sélectionné.</div>
     <div style="display:flex;gap:10px">
-      <button onclick="_confirmerVersGain()" style="flex:1;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">✅ Verser</button>
+      <button onclick="_confirmerVersGain()" style="flex:1;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">✅ Verser</button>
       <button onclick="E('modal-verser-tontine').style.display='none'" style="background:var(--bg3);color:var(--text2);border:1px solid var(--border);border-radius:8px;padding:11px 20px;font-size:14px;cursor:pointer">Annuler</button>
     </div>
   </div>

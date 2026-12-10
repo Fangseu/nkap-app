@@ -19,14 +19,14 @@ function rDons(){
       return "<tr><td>"+mChip(d.beneficiaire_id)+"</td><td>"+fmt(d.montant)+" "+sym+"</td><td>"+fdD(d.date_don)+"</td><td>"+(d.motif||"--")+"</td>"+
         '<td><div style="display:flex;align-items:center;gap:8px;min-width:100px"><div class="progress" style="flex:1"><div class="progress-bar" style="width:'+pct+'%"></div></div><span style="font-size:11px;color:var(--text3)">'+payes+"/"+rs2.length+"</span></div></td>"+
         '<td><button class="btn btn-d btn-sm" onclick="delDon(\''+d.id+'\')">Suppr.</button></td></tr>';
-    }).join(''):'<tr><td colspan="6"><div class="empty">Aucun don</div></td></tr>');
+    }).join(''):'<tr><td colspan="6"><div class="empty">Aucune enveloppe</div></td></tr>');
 
     // Peupler les selects du filtre
     var selDon=document.getElementById("don-remb-f-don");
     var selMem=document.getElementById("don-remb-f-membre");
     if(selDon){
       var curDon=selDon.value;
-      selDon.innerHTML='<option value="">Tous les dons</option>'+dons.map(function(d){
+      selDon.innerHTML='<option value="">Toutes les enveloppes</option>'+dons.map(function(d){
         return '<option value="'+d.id+'"'+(curDon===d.id?' selected':'')+'>'+mNm(d.beneficiaire_id)+' — '+fmt(d.montant)+' '+sym+'</option>';
       }).join("");
     }
@@ -144,18 +144,18 @@ function addDon(){
   if(_addDonEnCours)return;
   _addDonEnCours=true;
   _soldesFondsAdhesion().then(function(soldes){
-    if(!_controleSoldes(contrib,part,soldes,"don")){_addDonEnCours=false;return;}
+    if(!_controleSoldes(contrib,part,soldes,"enveloppe")){_addDonEnCours=false;return;}
     sb.from("dons").insert({association_id:CA.id,beneficiaire_id:benefId,montant:montant,date_don:date,motif:motif||null}).select().single().then(function(r){
       if(r.error){_addDonEnCours=false;toastErr("Erreur: "+r.error.message);return;}
       var rembs=contrib.map(function(m){return{association_id:CA.id,membre_id:m.id,type:"don",reference_id:r.data.id,montant:part,echeance:echeance,statut:"en attente"};});
       sb.from("remboursements").insert(rembs).then(function(r2){
-        if(r2.error){_addDonEnCours=false;toastErr("Don créé mais erreur sur les remboursements : "+r2.error.message+". Supprimez ce don et recommencez.");rDons();return;}
+        if(r2.error){_addDonEnCours=false;toastErr("Enveloppe créée mais erreur sur les remboursements : "+r2.error.message+". Supprimez cette enveloppe et recommencez.");rDons();return;}
         var ps=contrib.map(function(m){var nv=+((soldes[m.id]||0)-part).toFixed(2);FC[m.id]=nv;return sb.from("fonds_adhesion").upsert({association_id:CA.id,membre_id:m.id,solde:nv},{onConflict:"association_id,membre_id"});});
         Promise.all(ps).then(function(res){
           _addDonEnCours=false;
           var ko=res.filter(function(x){return x&&x.error;}).length;
-          if(ko){toastErr("Don créé, mais "+ko+" fonds d'adhésion n'ont pas pu être débités.");rDons();}
-          sH("don-preview","");if(!ko)apresSaisie(null,"dons-liste","✅ Don enregistré",["don-benef","don-mt","don-mo"]);
+          if(ko){toastErr("Enveloppe créée, mais "+ko+" fonds d'adhésion n'ont pas pu être débités.");rDons();}
+          sH("don-preview","");if(!ko)apresSaisie(null,"dons-liste","✅ Enveloppe enregistrée",["don-benef","don-mt","don-mo"]);
         });
       });
     });
@@ -166,7 +166,7 @@ function addDon(){
 // Avant : recrédit d'abord → chaque tentative ratée recréditait les membres une fois de plus.
 var _delDonEnCours={};
 function delDon(id){
-  if(!confirm("Supprimer ce don?"))return;
+  if(!confirm("Supprimer cette enveloppe ?"))return;
   if(_delDonEnCours[id])return;
   _delDonEnCours[id]=true;
   function fin(){delete _delDonEnCours[id];}
@@ -179,7 +179,7 @@ function delDon(id){
       }
       sb.from("dons").delete().eq("id",id).eq("association_id",CA.id).select("id").then(function(rd){
         if(rd.error||!(rd.data||[]).length){
-          fin();toastErr("Les remboursements ont été supprimés mais pas le don"+(rd.error?" : "+rd.error.message:"")+". Contactez le support.");rDons();return;
+          fin();toastErr("Les remboursements ont été supprimés mais pas l'enveloppe"+(rd.error?" : "+rd.error.message:"")+". Contactez le support.");rDons();return;
         }
         // Don supprimé : on rend aux membres la part encore non remboursée, à partir du solde réel en base
         Promise.all(aRecrediter.map(function(rem){
@@ -190,8 +190,8 @@ function delDon(id){
         })).then(function(res){
           fin();
           var ko=res.filter(function(x){return x&&x.error;}).length;
-          if(ko)toastErr("Don supprimé, mais "+ko+" fonds d'adhésion n'ont pas pu être recrédités.");
-          else toastOk("Don supprimé.");
+          if(ko)toastErr("Enveloppe supprimée, mais "+ko+" fonds d'adhésion n'ont pas pu être recrédités.");
+          else toastOk("Enveloppe supprimée.");
           rDons();
         });
       });

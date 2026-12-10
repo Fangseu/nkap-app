@@ -277,7 +277,7 @@ async function genererResumeReunion(){
     res.innerHTML='<div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:18px">'
       +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">'
       +'<div style="font-weight:700;font-size:14px">📝 '+(reun.titre||'Réunion')+' — '+reun.date_reunion+'</div>'
-      +'<button onclick="copierResume()" style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer">📋 Copier</button>'
+      +'<button onclick="copierResume()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer">📋 Copier</button>'
       +'</div>'
       +'<div id="ia-resum-txt" style="font-size:13px;color:var(--text2);line-height:1.8;white-space:pre-wrap">'+txt+'</div></div>';
   }catch(e){

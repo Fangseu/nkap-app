@@ -244,7 +244,7 @@ function verifierPariteTontine(){
   if(N<2){el.style.background='rgba(244,100,95,.08)';el.style.borderLeft='3px solid var(--red)';
     el.innerHTML='<strong style="color:var(--red)">❌ Minimum 2 parts requises</strong>';return;}
   if(!Number.isInteger(N)){el.style.background='rgba(245,200,66,.08)';el.style.borderLeft='3px solid var(--accent)';
-    el.innerHTML='<strong style="color:var(--accent)">⚠️ '+fmtParts(N)+' parts : le total n\'est pas un nombre entier</strong><br><span style="font-size:12px">Au tirage automatique, les demi-parts gagnent deux par deux : une demi-part restera seule. Ajoutez ou retirez une demi-part, ou saisissez le tirage vous-même (« Saisir un tirage déjà fait »).</span>';return;}
+    el.innerHTML='<strong style="color:var(--accent-ink)">⚠️ '+fmtParts(N)+' parts : le total n\'est pas un nombre entier</strong><br><span style="font-size:12px">Au tirage automatique, les demi-parts gagnent deux par deux : une demi-part restera seule. Ajoutez ou retirez une demi-part, ou saisissez le tirage vous-même (« Saisir un tirage déjà fait »).</span>';return;}
   if(methode==='pot'){
     // Pot Mensuel (nouveau systeme) : gain fixe = part x 12, comme Gain Fixe,
     // mais l'excedent au-dela de 12 parts (multiple de 3 obligatoire) genere
@@ -267,7 +267,7 @@ function verifierPariteTontine(){
       var bonusTxt=moisFinTrimestrePreview.filter(function(mo){return bonusParMoisPreview[mo];}).map(function(mo){return 'mois '+mo+' (+'+bonusParMoisPreview[mo]+')';}).join(', ');
       el.style.background='rgba(62,207,142,.08)';el.style.borderLeft='3px solid var(--green)';
       el.innerHTML='<strong style="color:var(--green)">&#x2705; '+N+' parts · Pot Mensuel</strong><br>'
-        +'<span style="font-size:12px">Gain/gagnant : <strong style="color:var(--accent)">'+gainPot+' '+getSym()+'</strong>'
+        +'<span style="font-size:12px">Gain/gagnant : <strong style="color:var(--accent-ink)">'+gainPot+' '+getSym()+'</strong>'
         +' · 1 gagnant/mois'+(excedentPot>0?' + bonus trimestriel : '+bonusTxt:' (aucun bonus, '+N+' ≤ '+duree+' parts)')+'</span>';
     }
   } else {
@@ -285,7 +285,7 @@ function verifierPariteTontine(){
     if(sim.length>8)prev+=' · ...';
     el.style.background='rgba(62,207,142,.08)';el.style.borderLeft='3px solid var(--green)';
     el.innerHTML='<strong style="color:var(--green)">✅ '+N+' parts · Gain Fixe</strong><br>'
-      +'<span style="font-size:12px">Gain/gagnant : <strong style="color:var(--accent)">'+gainFixe+' '+getSym()+'</strong>'
+      +'<span style="font-size:12px">Gain/gagnant : <strong style="color:var(--accent-ink)">'+gainFixe+' '+getSym()+'</strong>'
       +' · Collecte/mois : <strong>'+col+' '+getSym()+'</strong> · '+duree+' mois<br>Simulation : '+prev+'</span>';
     var p1=document.getElementById('m1-preview');
     if(p1)p1.textContent=(gainFixe>=1000?(gainFixe/1000).toFixed(0)+'k':gainFixe)+' '+getSym();
@@ -512,7 +512,7 @@ function tmRendre(){
   var lignes="";
   for(var mo=1;mo<=_tm.D;mo++){
     var ym=tMoisLabel(mo,t.mois_debut,t.annee_debut),pl=_tm.place[mo],prev=tmArr(_tm.prevus[mo]||0),pm=tmPartsMois(mo);
-    var col=pm===prev?"var(--green)":(pm?"var(--accent)":"var(--text3)");
+    var col=pm===prev?"var(--green)":(pm?"var(--orange)":"var(--text3)");
     var dispo=_tm.membres.filter(function(m){return tmRestant(m.membre_id)>0&&!pl.some(function(it){return it.mid===m.membre_id;});});
     lignes+='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--border)">'+
       '<div style="width:118px;flex:none"><div style="font-weight:700;color:var(--text);font-size:13px">Mois '+mo+'</div>'+
@@ -540,7 +540,7 @@ function tmRendre(){
     '<div style="font-size:12.5px;color:var(--text2);margin:10px 0 14px;line-height:1.5">Placez chaque bénéficiaire au mois décidé par l\'association, avec la part qu\'il gagne ce mois-là (− / + par demi-part). '+
     'Chaque membre doit gagner, sur le cycle, exactement ses parts. Le nombre « prévu » par mois est celui de la méthode du cycle : un repère, vous pouvez vous en écarter. Si seule une partie de l\'ordre est décidée, « Compléter au hasard » place le reste.</div>'+
     '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">'+
-    (restants.length?restants.map(function(m){return '<span style="font-size:11px;padding:3px 9px;border-radius:20px;background:rgba(245,200,66,.12);color:var(--accent)">'+esc(m._nom)+' : '+txtParts(tmRestant(m.membre_id))+' à placer</span>';}).join("")
+    (restants.length?restants.map(function(m){return '<span style="font-size:11px;padding:3px 9px;border-radius:20px;background:rgba(245,200,66,.12);color:var(--accent-ink)">'+esc(m._nom)+' : '+txtParts(tmRestant(m.membre_id))+' à placer</span>';}).join("")
       :'<span style="font-size:12px;color:var(--green);font-weight:600">✅ Toutes les parts sont placées</span>')+'</div>'+
     '<div style="border-bottom:1px solid var(--border)">'+lignes+'</div>'+
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:16px">'+
@@ -799,7 +799,7 @@ function rTontineCalendrier(){
             avEl(mb.membre_id)+
             '<span style="font-size:13px;font-weight:500;flex:1">'+nom+'</span>'+
             '<span style="font-size:12px;color:var(--text3)">'+txtParts(mb.nb_parts)+' · '+
-            '<strong style="color:var(--accent)">'+(mb.nb_parts*t.montant_part)+' '+sym+'/mois</strong></span>'+
+            '<strong style="color:var(--accent-ink)">'+(mb.nb_parts*t.montant_part)+' '+sym+'/mois</strong></span>'+
             '</div>';
         });
         memH+='</div></div>';
@@ -841,14 +841,14 @@ function rTontineCalendrier(){
         (reun?'<div style="font-size:11px;color:var(--green);margin-top:2px">📅 Réunion le '+fdD(reun.date_reunion)+'</div>':'<div style="font-size:11px;color:var(--text3);margin-top:2px">📅 Pas de réunion planifiée</div>')+
         '</div>'+
         (isPast?'<span style="font-size:10px;color:var(--green)">✓</span>':'')+
-        (isCurrent?'<span style="font-size:10px;color:var(--accent);font-weight:600">En cours</span>':'')+
+        (isCurrent?'<span style="font-size:10px;color:var(--accent-ink);font-weight:600">En cours</span>':'')+
         '</div>'+
         m.gagnants.map(function(g){
           return '<div style="display:flex;align-items:center;gap:8px;padding:7px;background:var(--bg3);border-radius:8px;margin-bottom:6px">'+
             avEl(g.membre_id)+
             '<div style="flex:1;min-width:0">'+
             '<div style="font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(g.nom)+'</div>'+
-            '<div style="font-size:10px;color:var(--text3)">'+g.parts+' part(s) → <strong style="color:var(--accent)">'+g.gain+' '+sym+'</strong></div>'+
+            '<div style="font-size:10px;color:var(--text3)">'+g.parts+' part(s) → <strong style="color:var(--accent-ink)">'+g.gain+' '+sym+'</strong></div>'+
             '</div>'+
             (t.statut!=="brouillon"&&t.statut!=="termine"?
             '<button onclick="ouvrirEchange(\''+tId+'\',\''+g.slot_id+'\',\''+g.membre_id+'\',\''+escJs(g.nom)+'\',\''+t.statut+'\')" '+
@@ -940,7 +940,7 @@ function ouvrirEchange(tId, slotId, membreId, nomMembre, statut, fromMembre){
       slotsHtml+
       '</div></div>'+
       '<div style="display:flex;gap:10px">'+
-      '<button id="btn-confirm-echange" style="flex:1;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">'+
+      '<button id="btn-confirm-echange" style="flex:1;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">'+
       (fromMembre?"Envoyer la demande":"Confirmer l'échange")+'</button>'+
       '<button id="btn-cancel-echange" style="background:none;border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:11px 16px;font-size:13px;cursor:pointer">Annuler</button>'+
       '</div></div>';
@@ -1115,7 +1115,7 @@ function rTontineCotisations(){
       tousMois.map(function(m){
         var act=m===window._tCotMois;
         return '<button onclick="window._tCotMois=\''+m+'\';rTontineCotisations()" '+
-          'style="padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid '+(act?"var(--accent)":"var(--border)")+';background:'+(act?"rgba(26,158,122,.15)":"var(--bg3)")+';color:'+(act?"var(--accent)":"var(--text2)")+'">'+tMoisStr(m)+'</button>';
+          'style="padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid '+(act?"var(--accent)":"var(--border)")+';background:'+(act?"rgba(26,158,122,.15)":"var(--bg3)")+';color:'+(act?"var(--accent-ink)":"var(--text2)")+'">'+tMoisStr(m)+'</button>';
       }).join("")+
       '</div></div>'+
 
@@ -1171,12 +1171,12 @@ function rTontineCotisations(){
           '<div style="font-size:13px;color:var(--text2);margin-bottom:12px">Toutes les cotisations sont validées. Procédez au versement.</div>'+
           (isTrimMois?
             '<div class="alert alert-info" style="margin-bottom:14px">'+
-            '📌 <strong>Mois trimestriel</strong> · '+gagnants.length+' gagnant(s) reçoivent chacun <strong style="color:var(--accent)">'+fmt(gainFixeMois)+' '+sym+'</strong><br>'+
+            '📌 <strong>Mois trimestriel</strong> · '+gagnants.length+' gagnant(s) reçoivent chacun <strong style="color:var(--accent-ink)">'+fmt(gainFixeMois)+' '+sym+'</strong><br>'+
             'Collecte ce mois : <strong>'+fmt(totPaye)+' '+sym+'</strong> · '+
             'Prélevé sur fond cotisation : <strong style="color:var(--red)">'+fmt(prelevFond)+' '+sym+'</strong>'+
             '</div>':
             '<div class="alert alert-success" style="margin-bottom:14px">'+
-            '✅ <strong>Mois normal</strong> · 1 gagnant reçoit <strong style="color:var(--accent)">'+fmt(gainFixeMois)+' '+sym+'</strong><br>'+
+            '✅ <strong>Mois normal</strong> · 1 gagnant reçoit <strong style="color:var(--accent-ink)">'+fmt(gainFixeMois)+' '+sym+'</strong><br>'+
             'Collecte ce mois : <strong>'+fmt(totPaye)+' '+sym+'</strong> · '+
             'Surplus → fond cotisation : <strong style="color:var(--green)">+'+fmt(surplusFond)+' '+sym+'</strong>'+
             '</div>')+
@@ -1186,9 +1186,9 @@ function rTontineCotisations(){
               avEl(g.membre_id)+
               '<div style="flex:1"><div style="font-size:14px;font-weight:600;color:var(--text)">'+(mb?mb.prenom+" "+mb.nom:"?")+'</div>'+
               '<div style="font-size:12px;color:var(--text3)">'+txtParts(g.nb_parts_ce_mois)+' · '+(g.est_mois_trim?'Mois trimestriel':'Mois normal')+'</div></div>'+
-              '<div style="font-size:18px;font-weight:700;color:var(--accent)">'+g.montant_gain+' '+sym+'</div>'+
+              '<div style="font-size:18px;font-weight:700;color:var(--accent-ink)">'+g.montant_gain+' '+sym+'</div>'+
               '<button onclick="verserGain(\''+g.id+'\',\''+g.membre_id+'\','+g.montant_gain+',\''+tId+'\')" '+
-              'style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:12px;font-weight:700;cursor:pointer">💰 Verser</button>'+
+              'style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:8px 16px;font-size:12px;font-weight:700;cursor:pointer">💰 Verser</button>'+
               '</div>';
           }).join("")+
           '</div>';

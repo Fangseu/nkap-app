@@ -160,7 +160,7 @@ function contenuTemplate(template, data) {
         titre: "Le bureau fait son bilan",
         souslitre: "Saison " + esc(data.saison) + " — merci pour votre engagement",
         lignes: ligneCard("Réunions tenues", data.reunions) + ligneCard("Mouvement caisse principale", data.caisse),
-        cloture: "Le bureau vous présente le détail complet (projets, dons, caisses, Vente Argent) dans l'onglet « Bilans » de votre espace membre.",
+        cloture: "Le bureau vous présente le détail complet (projets, enveloppes, caisses, Vente Argent) dans l'onglet « Bilans » de votre espace membre.",
       };
     case "rappel_declarations":
       return {

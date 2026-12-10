@@ -25,7 +25,7 @@ function exportMembrePDF(){
     '.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}'+
     '.green{background:#d4f7e8;color:#1a7a4a}.red{background:#fde8e8;color:#c0392b}.yellow{background:#fef9e0;color:#7a5a00}'+
     'table{width:100%;border-collapse:collapse;margin-bottom:20px}'+
-    'th{background:#0F0D07;color:var(--accent);text-align:left;padding:8px 10px;font-size:12px}'+
+    'th{background:#0F0D07;color:var(--accent-ink);text-align:left;padding:8px 10px;font-size:12px}'+
     'td{padding:7px 10px;border-bottom:1px solid #eee;font-size:12px}'+
     'tr:nth-child(even) td{background:#fafafa}'+
     '.section{margin-bottom:24px}.section-title{font-size:15px;font-weight:bold;border-left:4px solid var(--accent);padding-left:10px;margin-bottom:12px}'+
@@ -104,7 +104,7 @@ function ouvrirMiniDecl(itemId, table, montant, type, motif, membreId, assocId){
     '<input type="text" id="mini-ref" placeholder="Ex: Virement BNP du 16/05" style="width:100%"></div>'+
     '</div>'+
     '<div style="display:flex;gap:10px;margin-top:18px">'+
-    '<button id="mini-submit" style="flex:1;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">✓ Envoyer à l\'admin</button>'+
+    '<button id="mini-submit" style="flex:1;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">✓ Envoyer à l\'admin</button>'+
     '<button onclick="document.getElementById(\'mini-decl-form\').remove()" style="background:none;border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:11px 16px;font-size:13px;cursor:pointer">Annuler</button>'+
     '</div></div>';
 
@@ -172,7 +172,7 @@ function ouvrirMiniDeclTontine(cotId, tontId, montant, mois, membreId, assocId){
     '<input type="text" id="mini-ref" placeholder="Ex: Virement du 16/05" style="width:100%"></div>'+
     '</div>'+
     '<div style="display:flex;gap:10px;margin-top:18px">'+
-    '<button id="mini-submit" style="flex:1;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">✓ Envoyer à l\'admin</button>'+
+    '<button id="mini-submit" style="flex:1;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">✓ Envoyer à l\'admin</button>'+
     '<button onclick="document.getElementById(\'mini-decl-form\').remove()" style="background:none;border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:11px 16px;font-size:13px;cursor:pointer">Annuler</button>'+
     '</div></div>';
   document.body.appendChild(form);
@@ -305,7 +305,7 @@ function buildDeclZone(mid, aid, sym, cots, tCots){
       '<input type="text" id="decl-ref" placeholder="Ex: Virement PayPal, Mobile Money…" style="width:100%"></div>'+
       '</div>'+
       '<button id="btn-submit-decl" '+
-      'style="width:100%;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+
+      'style="width:100%;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+
       '✓ Envoyer la déclaration à l\'admin</button>'+
       '</div>';
 

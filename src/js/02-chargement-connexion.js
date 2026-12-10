@@ -59,7 +59,7 @@ function choisirAssociation(rows){
     '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px">'+
     '<div style="background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:36px;max-width:440px;width:100%">'+
     '<div style="text-align:center;margin-bottom:28px">'+
-    '<div style="font-family:\'DM Serif Display\',serif;font-size:28px;color:var(--accent);margin-bottom:8px">Nkap.</div>'+
+    '<div style="font-family:\'DM Serif Display\',serif;font-size:28px;color:var(--accent-ink);margin-bottom:8px">Nkap.</div>'+
     '<div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px">Choisissez votre association</div>'+
     '<div style="font-size:13px;color:var(--text2)">Votre email est lié à '+rows.length+' associations. Laquelle souhaitez-vous rejoindre ?</div>'+
     '</div>'+
@@ -68,7 +68,7 @@ function choisirAssociation(rows){
   rows.forEach(function(ud){
     var role=(ud.role||"admin").toLowerCase();
     var roleBadge=role==="admin"
-      ? '<span style="font-size:10px;padding:2px 8px;border-radius:20px;background:rgba(26,158,122,.15);color:var(--accent)">Admin</span>'
+      ? '<span style="font-size:10px;padding:2px 8px;border-radius:20px;background:rgba(26,158,122,.15);color:var(--accent-ink)">Admin</span>'
       : '<span style="font-size:10px;padding:2px 8px;border-radius:20px;background:rgba(26,158,122,.1);color:var(--green)">Membre</span>';
     var ini=esc((ud.associations.nom||"?").slice(0,2).toUpperCase());
     html+=
@@ -76,7 +76,7 @@ function choisirAssociation(rows){
       'style="display:flex;align-items:center;gap:14px;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:16px;cursor:pointer;text-align:left;transition:all .2s;width:100%" '+
       'onmouseover="this.style.borderColor=\'var(--accent)\';this.style.background=\'rgba(245,200,66,.04)\'" '+
       'onmouseout="this.style.borderColor=\'var(--border)\';this.style.background=\'var(--bg3)\'">'+
-      '<div style="width:44px;height:44px;border-radius:50%;background:rgba(245,200,66,.12);border:1px solid rgba(26,158,122,.3);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:var(--accent);flex-shrink:0">'+ini+'</div>'+
+      '<div style="width:44px;height:44px;border-radius:50%;background:rgba(245,200,66,.12);border:1px solid rgba(26,158,122,.3);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:var(--accent-ink);flex-shrink:0">'+ini+'</div>'+
       '<div style="flex:1;min-width:0">'+
       '<div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:3px">'+esc(ud.associations.nom)+'</div>'+
       '<div style="font-size:12px;color:var(--text3)">'+roleBadge+'</div>'+
@@ -200,9 +200,9 @@ function afficherErreurCompte(){
     '<p style="font-size:13px;color:var(--text2);margin-bottom:12px">Si vous êtes un <strong>membre</strong>, votre administrateur doit d\'abord activer votre accès depuis <em>Configuration → Accès membres</em>, puis vous transmettre les instructions.</p>'+
     '<p style="font-size:13px;color:var(--text2);margin-bottom:12px">Si vous êtes <strong>admin</strong>, vérifiez la table <code>utilisateurs</code> dans Supabase.</p>'+
     '<div style="font-size:11px;color:var(--text3);margin-bottom:4px">Votre auth_user_id :</div>'+
-    '<div style="background:var(--bg3);border-radius:8px;padding:10px;font-size:12px;font-family:monospace;word-break:break-all;color:var(--accent)">'+(CU?CU.id:"inconnu")+'</div>'+
+    '<div style="background:var(--bg3);border-radius:8px;padding:10px;font-size:12px;font-family:monospace;word-break:break-all;color:var(--accent-ink)">'+(CU?CU.id:"inconnu")+'</div>'+
     '<div style="font-size:11px;color:var(--text3);margin:8px 0 4px">Votre email :</div>'+
-    '<div style="background:var(--bg3);border-radius:8px;padding:10px;font-size:12px;font-family:monospace;color:var(--accent)">'+(CU?CU.email:"inconnu")+'</div>'+
+    '<div style="background:var(--bg3);border-radius:8px;padding:10px;font-size:12px;font-family:monospace;color:var(--accent-ink)">'+(CU?CU.email:"inconnu")+'</div>'+
     '<button onclick="doLogout()" style="margin-top:16px;background:none;border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:8px 18px;font-size:13px;cursor:pointer;width:100%">Se déconnecter</button>'+
     '</div></div>'
   );
@@ -249,11 +249,11 @@ function updSB(ud){
 function applyConf(){
   if(!CA)return;
   if(CA.logo_url){var inp=E("conf-logo-preview-data");if(inp)inp.value=CA.logo_url;var prev=E("conf-logo-img");if(prev){prev.src=CA.logo_url;prev.style.display="block";}var noImg=E("conf-logo-noimg");if(noImg)noImg.style.display="none";}
-  if(CA.couleur_accent)document.documentElement.style.setProperty("--accent",CA.couleur_accent);
+  nkPalette(CA.couleur_accent);
   var m={"cf-nom":"nom","cf-heure":"heure_reunion","cf-t1":"tranche1_max","cf-t2":"tranche2_max"};
   Object.keys(m).forEach(function(k){var e=E(k);if(e&&CA[m[k]])e.value=CA[m[k]];});
   function sv(id,v){var e=E(id);if(e&&v!=null)e.value=v;}
-  sv("cf-col",CA.couleur_accent||"var(--accent)");sv("cf-col-hex",CA.couleur_accent||"var(--accent)");
+  sv("cf-col",CA.couleur_accent||"#1a9e7a");sv("cf-col-hex",CA.couleur_accent||"#1a9e7a");
   sv("cf-m1",CA.tranche1_montant||2.5);sv("cf-m2",CA.tranche2_montant||5);
   sv("cf-am",CA.montant_amende_absence||15);sv("cf-nba",CA.nb_absences_avant_amende||3);
   sv("cf-mr",CA.mois_reset||10);sv("cf-dr",CA.duree_remboursement||3);
@@ -398,7 +398,7 @@ function ouvrirFormulaireNouveauMdp(){
     '<input type="password" id="new-pwd-confirm" placeholder="••••••••" style="width:100%" minlength="6" onkeydown="if(event.key===\'Enter\')enregistrerNouveauMdp()">'+
     '</div>'+
     '<div id="new-pwd-msg" class="hidden" style="font-size:13px;margin-bottom:12px;padding:10px;border-radius:8px"></div>'+
-    '<button onclick="enregistrerNouveauMdp()" id="btn-new-pwd" style="width:100%;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">✅ Enregistrer le nouveau mot de passe</button>'+
+    '<button onclick="enregistrerNouveauMdp()" id="btn-new-pwd" style="width:100%;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:11px;font-size:14px;font-weight:700;cursor:pointer">✅ Enregistrer le nouveau mot de passe</button>'+
     '</div>';
   document.body.appendChild(modal);
   setTimeout(function(){var i=E('new-pwd-input');if(i)i.focus();},100);
@@ -455,7 +455,7 @@ function dofPwd(){
     '<div id="forgot-msg" class="hidden" style="font-size:13px;margin-bottom:12px;padding:10px;border-radius:8px"></div>'+
     '<div style="display:flex;gap:10px">'+
     '<button onclick="document.getElementById(\'forgot-pwd-modal\').remove()" style="flex:1;background:var(--bg3);border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:10px;font-size:13px;cursor:pointer">Annuler</button>'+
-    '<button onclick="envoyerLienReinit()" id="btn-forgot" style="flex:1;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px;font-size:13px;font-weight:600;cursor:pointer">Envoyer le lien</button>'+
+    '<button onclick="envoyerLienReinit()" id="btn-forgot" style="flex:1;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:10px;font-size:13px;font-weight:600;cursor:pointer">Envoyer le lien</button>'+
     '</div></div>';
   document.body.appendChild(modal);
   modal.addEventListener('click',function(e){if(e.target===modal)modal.remove();});

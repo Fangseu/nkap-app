@@ -30,7 +30,7 @@ function rProjets(){
           "<td><strong>"+escH(p.nom)+"</strong>"+(p.description?"<br><small style='color:var(--text3)'>"+escH(p.description.substring(0,40))+"...</small>":"")+"</td>"+
           "<td>"+fmt(p.montant_total)+" "+sym+"</td>"+
           "<td>"+nb+" membre(s)</td>"+
-          "<td style='color:var(--accent);font-weight:600'>"+fmt(qp)+" "+sym+"</td>"+
+          "<td style='color:var(--accent-ink);font-weight:600'>"+fmt(qp)+" "+sym+"</td>"+
           "<td>"+fdD(p.date)+"</td>"+
           "<td>"+(p.reunion_id?'<span class="badge badge-blue">Lié</span>':"--")+"</td>"+
           "<td>"+statut+"</td>"+
@@ -234,7 +234,7 @@ function rProjRemb(){
         "<td>"+mChip(pp.membre_id)+"</td>"+
         "<td>"+fmt(pp.quote_part)+" "+sym+"</td>"+
         "<td style='color:var(--green)'>"+fmt(+(pp.quote_part-pp.solde_restant).toFixed(2))+" "+sym+"</td>"+
-        "<td style='color:"+(pp.solde_restant>0?(enRetard?"var(--red)":"var(--accent)"):"var(--text3)")+"'>"+fmt(pp.solde_restant)+" "+sym+"</td>"+
+        "<td style='color:"+(pp.solde_restant>0?(enRetard?"var(--red)":"var(--accent-ink)"):"var(--text3)")+"'>"+fmt(pp.solde_restant)+" "+sym+"</td>"+
         "<td style='color:"+(enRetard?"var(--red)":"var(--text)")+";'>"+fdD(pp.date_echeance)+(enRetard?" <span style='font-size:10px;background:var(--red);color:#fff;padding:1px 5px;border-radius:4px'>retard</span>":"")+"</td>"+
         "<td>"+statut+"</td>"+
         "<td style='display:flex;gap:5px'>"+(pp.solde_restant>0?

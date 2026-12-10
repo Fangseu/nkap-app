@@ -47,7 +47,7 @@ function pReun() {
       '<div style="display:flex;gap:5px;flex-wrap:wrap">' +
       '<label style="display:flex;align-items:center;gap:3px;cursor:pointer;font-size:12px;padding:5px 10px;border-radius:6px;border:1px solid var(--green);background:rgba(26,158,122,.1);color:var(--green)">' +
       '<input type="radio" name="rp-' + m.id + '" value="heure" checked onchange="upRP(\'' + m.id + '\')" style="accent-color:var(--green)"> Heure</label>' +
-      '<label style="display:flex;align-items:center;gap:3px;cursor:pointer;font-size:12px;padding:5px 10px;border-radius:6px;border:1px solid var(--accent);background:var(--accent-light);color:var(--accent)">' +
+      '<label style="display:flex;align-items:center;gap:3px;cursor:pointer;font-size:12px;padding:5px 10px;border-radius:6px;border:1px solid var(--accent);background:var(--accent-light);color:var(--accent-ink)">' +
       '<input type="radio" name="rp-' + m.id + '" value="retard" onchange="upRP(\'' + m.id + '\')" style="accent-color:var(--accent)"> Retard</label>' +
       '<label style="display:flex;align-items:center;gap:3px;cursor:pointer;font-size:12px;padding:5px 10px;border-radius:6px;border:1px solid var(--red);background:rgba(244,100,95,.1);color:var(--red)">' +
       '<input type="radio" name="rp-' + m.id + '" value="absent" onchange="upRP(\'' + m.id + '\')" style="accent-color:var(--red)"> Absent</label>' +
@@ -392,13 +392,13 @@ function detReun(id) {
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px">' +
       '<div><div class="stat-label">Date</div>' + fdD(ru.date_reunion) + '</div>' +
       '<div><div class="stat-label">Lieu</div>' + (ru.lieu||'--') + '</div>' +
-      '<div><div class="stat-label">Total retards</div><span style="color:var(--accent);font-weight:600">' + fmt(totR) + ' '+getSym()+'</span></div></div>' +
+      '<div><div class="stat-label">Total retards</div><span style="color:var(--accent-ink);font-weight:600">' + fmt(totR) + ' '+getSym()+'</span></div></div>' +
       '<hr style="border:none;border-top:1px solid var(--border);margin:12px 0">' +
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px">' +
       '<div><div style="font-size:11px;color:var(--green);text-transform:uppercase;margin-bottom:8px">A l\'heure (' + aH.length + ')</div>' +
       aH.map(function(mid) { return '<div class="member-row" style="margin-bottom:6px">' + avEl(mid) + '<span>' + mNm(mid) + '</span></div>'; }).join('') +
       (aH.length===0?'<span style="color:var(--text3)">--</span>':'') + '</div>' +
-      '<div><div style="font-size:11px;color:var(--accent);text-transform:uppercase;margin-bottom:8px">Retards (' + enR.length + ')</div>' +
+      '<div><div style="font-size:11px;color:var(--accent-ink);text-transform:uppercase;margin-bottom:8px">Retards (' + enR.length + ')</div>' +
       enR.map(function(x) { return '<div style="margin-bottom:8px"><div class="member-row">' + avEl(x.membreId) + '<div><div style="font-size:13px">' + mNm(x.membreId) + '</div><div style="font-size:11px;color:var(--text3)">' + x.heure + ' → ' + fmt(x.montant) + ' '+getSym()+'</div></div></div></div>'; }).join('') +
       (enR.length===0?'<span style="color:var(--text3)">--</span>':'') + '</div>' +
       '<div><div style="font-size:11px;color:var(--red);text-transform:uppercase;margin-bottom:8px">Absents (' + (ru.absents||[]).length + ')</div>' +

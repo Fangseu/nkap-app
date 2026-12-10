@@ -36,7 +36,7 @@ function rDocuments(){
       cats.forEach(function(cat){
         var list=parCat[cat];if(!list.length)return;
         h+='<div style="margin-bottom:24px">'+
-          '<div style="font-size:13px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">'+catLabels[cat]+'</div>'+
+          '<div style="font-size:13px;font-weight:700;color:var(--accent-ink);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">'+catLabels[cat]+'</div>'+
           '<div style="display:flex;flex-direction:column;gap:8px">';
         list.forEach(function(d){
           var ext=(d.nom_fichier||"").split(".").pop().toUpperCase();
@@ -44,7 +44,7 @@ function rDocuments(){
           var bg=extColors[ext]||"rgba(245,200,66,.08)";
           var date=new Date(d.created_at).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
           h+='<div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">'+
-            '<div style="width:44px;height:44px;border-radius:10px;background:'+bg+';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--accent);flex-shrink:0">'+ext+'</div>'+
+            '<div style="width:44px;height:44px;border-radius:10px;background:'+bg+';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--accent-ink);flex-shrink:0">'+ext+'</div>'+
             '<div style="flex:1;min-width:0">'+
             '<div style="font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(d.titre)+'</div>'+
             '<div style="font-size:12px;color:var(--text3);margin-top:2px">'+(d.description||"")+(d.description?" · ":"")+date+(d.taille?" · "+Math.round(d.taille/1024)+" Ko":"")+'</div>'+

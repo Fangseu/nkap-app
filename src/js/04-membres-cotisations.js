@@ -14,7 +14,7 @@ function rMembres(){
     };
     var h=MC.length?MC.map(function(m){
       var _telHtml=m.tel?'<span style="cursor:pointer;font-family:monospace" title="Cliquer pour révéler" data-revealed="0" onclick="toggleTel(this,\''+escJs(m.tel)+'\')">'+maskTel(m.tel)+'</span>':"--";
-      var roleBadge=ROLE_BADGES[m.role_bureau]||(m.role_bureau_txt?'<span class="badge" style="background:rgba(26,158,122,.12);color:var(--accent);font-size:10px">📌 '+esc(m.role_bureau_txt)+'</span>':'<span style="font-size:11px;color:var(--text3)">—</span>');
+      var roleBadge=ROLE_BADGES[m.role_bureau]||(m.role_bureau_txt?'<span class="badge" style="background:rgba(26,158,122,.12);color:var(--accent-ink);font-size:10px">📌 '+esc(m.role_bureau_txt)+'</span>':'<span style="font-size:11px;color:var(--text3)">—</span>');
       return "<tr><td>"+mChip(m.id)+"</td><td>"+_telHtml+"</td><td>"+(m.email||"--")+"</td>"+
         '<td><span class="badge '+(m.statut==="actif"?"badge-green":"badge-gray")+'">'+(m.statut==="actif"?"Actif":"Inactif")+"</span></td>"+
         '<td>'+roleBadge+'</td>'+

@@ -161,7 +161,7 @@ function genererReunionsRecurrentes(){
 
     if(!nouvelles.length){
       var r=E('recur-result');
-      if(r)r.innerHTML='<span style="color:var(--accent)">✅ Toutes les réunions sont déjà planifiées.</span>';
+      if(r)r.innerHTML='<span style="color:var(--accent-ink)">✅ Toutes les réunions sont déjà planifiées.</span>';
       return;
     }
 
@@ -208,7 +208,7 @@ function lieuMapsUrl(lieu){
 }
 function lieuLienH(lieu){
   var u=lieuMapsUrl(lieu);
-  return u?'<a href="'+u+'" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:underline">'+esc(lieu)+'</a>':esc(lieu||"");
+  return u?'<a href="'+u+'" target="_blank" rel="noopener" style="color:var(--accent-ink);text-decoration:underline">'+esc(lieu)+'</a>':esc(lieu||"");
 }
 
 // Mode "tontine" : hôte = 1er bénéficiaire (cycle verrouillé/en cours) du mois de chaque
@@ -380,7 +380,7 @@ function rReuns(){
       var nbRet=reunSai.filter(function(r){return (r.retards_list||[]).some(function(x){return x.membreId===m.id&&x.montant>0;});}).length;
       var nbA=reunSai.filter(function(r){return (r.absents||[]).indexOf(m.id)>=0;}).length;
       var pct=tot?Math.round(nbP/tot*100):100;
-      var col=pct>=80?"var(--green)":pct>=50?"var(--accent)":"var(--red)";
+      var col=pct>=80?"var(--green)":pct>=50?"var(--orange)":"var(--red)";
       return "<tr><td>"+mChip(m.id)+"</td><td>"+tot+"</td>"+
         '<td><div style="display:flex;align-items:center;gap:6px"><div class="progress" style="width:60px"><div class="progress-bar" style="width:'+pct+"%;background:"+col+'"></div></div><span style="font-size:11px">'+nbP+" ("+pct+"%)</span></div></td>"+
         "<td>"+(nbRet?'<span class="badge by">'+nbRet+"</span>":"0")+"</td>"+
@@ -427,7 +427,7 @@ function rReunsTable(){
       "<td><div style=\"display:flex;flex-wrap:wrap;gap:3px\">"+(ru.absents||[]).map(function(id){return '<div style="opacity:.4">'+avEl(id)+"</div>";}).join("")+((ru.absents||[]).length===0?'<span class="badge bg">Tous</span>':"")+"</div></td>"+
       '<td style="display:flex;gap:4px;flex-wrap:wrap">'+
       '<button class="btn btn-s btn-sm" onclick="detReun(\''+ru.id+'\')">Détail</button>'+
-      '<button class="btn btn-s btn-sm" style="background:var(--accent-light);border-color:rgba(26,158,122,.3);color:var(--accent)" onclick="genererPV(\''+ru.id+'\')">📄 PV</button>'+
+      '<button class="btn btn-s btn-sm" style="background:var(--accent-light);border-color:rgba(26,158,122,.3);color:var(--accent-ink)" onclick="genererPV(\''+ru.id+'\')">📄 PV</button>'+
       (ru.pv_valide
         ? '<button class="btn btn-s btn-sm" style="background:rgba(26,158,122,.15);border:1px solid var(--green);color:var(--green)" onclick="devaliderPV(\''+ru.id+'\')" title="PV validé — cliquer pour retirer">✓ Validé</button>'
         : '<button class="btn btn-s btn-sm" style="background:rgba(245,200,66,.12);border:1px solid rgba(245,200,66,.4);color:#a07a00" onclick="validerPV(\''+ru.id+'\')" title="Valider ce PV pour les membres">Valider PV</button>'

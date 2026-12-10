@@ -28,7 +28,7 @@ function chargeAccesMembres(){
         var ini=nom.trim().slice(0,2).toUpperCase()||"??";
         var brd=i>0?"border-top:1px solid var(--border);":"";
         html+='<div style="display:flex;align-items:center;gap:12px;padding:12px 16px;'+brd+'background:var(--bg2)">'+
-          '<div style="width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0">'+ini+'</div>'+
+          '<div style="width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0">'+ini+'</div>'+
           '<div style="flex:1;min-width:0">'+
             '<div style="font-size:14px;font-weight:600;color:var(--text)">'+nom.trim()+'</div>'+
             '<div style="font-size:12px;color:var(--text3)">'+esc(u.email)+'</div>'+
@@ -124,7 +124,7 @@ function ouvrirModalInvitation(prenom,nom,email){
     '</div>'+
     '<p style="font-size:13px;color:var(--text2);margin:0 0 10px">Copiez ce message et transmettez-le au membre (WhatsApp, SMS, email…) :</p>'+
     '<textarea id="inv-msg-txt" readonly style="width:100%;height:200px;font-size:12px;font-family:monospace;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px;color:var(--text);resize:vertical;box-sizing:border-box;line-height:1.6">'+msg+'</textarea>'+
-    '<button onclick="copierInvitation()" style="margin-top:10px;width:100%;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:11px;font-size:13px;font-weight:700;cursor:pointer">📋 Copier le message</button>'+
+    '<button onclick="copierInvitation()" style="margin-top:10px;width:100%;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:11px;font-size:13px;font-weight:700;cursor:pointer">📋 Copier le message</button>'+
     '</div>';
   // Scroll jusqu'à la zone
   setTimeout(function(){zone.scrollIntoView({behavior:"smooth",block:"center"});},100);
@@ -181,7 +181,7 @@ function chargeAdmins(){
       var isMe=a.auth_user_id===CU.id;
       var brd=i>0?"border-top:1px solid var(--border);":"";
       h+='<div style="display:flex;align-items:center;gap:12px;padding:12px 16px;'+brd+'background:var(--bg2)">'+
-        '<div style="width:36px;height:36px;border-radius:50%;background:'+(isMe?"var(--accent)":"rgba(26,158,122,.15)")+';color:'+(isMe?"#1a1400":"var(--accent)")+';display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0">'+ini+'</div>'+
+        '<div style="width:36px;height:36px;border-radius:50%;background:'+(isMe?"var(--accent)":"rgba(26,158,122,.15)")+';color:'+(isMe?"var(--on-accent)":"var(--accent-ink)")+';display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0">'+ini+'</div>'+
         '<div style="flex:1;min-width:0">'+
         '<div style="font-size:14px;font-weight:600;color:var(--text)">'+nom+(isMe?' <span style="font-size:11px;color:var(--text3)">(vous)</span>':'')+'</div>'+
         '<div style="font-size:12px;color:var(--text3)">'+(a.email||"—")+'</div>'+
@@ -535,7 +535,7 @@ function _verifierAccesBureau(b){
           '<button onclick="activerAccesBureau(\''+m.id+'\')" style="margin-top:3px;font-size:10px;padding:2px 7px;border-radius:5px;background:var(--orange);color:#fff;border:none;cursor:pointer">Passer en admin</button>';
       }else{
         el.innerHTML='<div style="font-size:10px;color:var(--text3)">⚡ Pas encore de compte</div>'+
-          '<button onclick="activerAccesBureau(\''+m.id+'\')" style="margin-top:3px;font-size:10px;padding:2px 7px;border-radius:5px;background:var(--accent);color:#fff;border:none;cursor:pointer">Pré-enregistrer</button>';
+          '<button onclick="activerAccesBureau(\''+m.id+'\')" style="margin-top:3px;font-size:10px;padding:2px 7px;border-radius:5px;background:var(--accent);color:var(--on-accent);border:none;cursor:pointer">Pré-enregistrer</button>';
       }
     });
   });

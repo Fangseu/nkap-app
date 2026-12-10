@@ -653,7 +653,7 @@ function rPIRetards(){
 // ================================================================
 function resetAllData(){
   if(!CA)return;
-  var step1=confirm("⚠️ ATTENTION — Remettre à zéro TOUTES les données ?\n\nCela supprimera définitivement :\n• Tous les membres\n• Toutes les cotisations & adhésions\n• Toutes les réunions\n• Tous les retards & amendes\n• Tous les dons\n• Tous les projets\n• Tous les fonds\n• Toutes les sorties de caisse\n\nL'association elle-même et sa configuration seront conservées.\n\nCette action est IRRÉVERSIBLE.");
+  var step1=confirm("⚠️ ATTENTION — Remettre à zéro TOUTES les données ?\n\nCela supprimera définitivement :\n• Tous les membres\n• Toutes les cotisations & adhésions\n• Toutes les réunions\n• Tous les retards & amendes\n• Toutes les enveloppes\n• Tous les projets\n• Tous les fonds\n• Toutes les sorties de caisse\n\nL'association elle-même et sa configuration seront conservées.\n\nCette action est IRRÉVERSIBLE.");
   if(!step1)return;
   var step2=confirm("Dernière confirmation : supprimer toutes les données de \""+CA.nom+"\" ?");
   if(!step2)return;

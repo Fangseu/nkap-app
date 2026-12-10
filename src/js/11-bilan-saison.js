@@ -180,7 +180,7 @@ function _construireBilanSaisonHTML(sai,deb,fin,dateCloture,dd){
     '<div class="stat-box"><div class="stat-n">'+dd.reunions.nb+'</div><div class="stat-l">Réunions</div></div>'+
     '<div class="stat-box"><div class="stat-n">'+(dd.reunions.tauxPresence!==null?dd.reunions.tauxPresence+'%':'—')+'</div><div class="stat-l">Présence moyenne</div></div>'+
     '<div class="stat-box"><div class="stat-n">'+dd.projets.length+'</div><div class="stat-l">Projets initiés</div></div>'+
-    '<div class="stat-box"><div class="stat-n">'+dd.dons.length+'</div><div class="stat-l">Dons accordés</div></div>'+
+    '<div class="stat-box"><div class="stat-n">'+dd.dons.length+'</div><div class="stat-l">Enveloppes remises</div></div>'+
     '</div>'+
 
     (dd.reunions.topPresences&&dd.reunions.topPresences.length?
@@ -194,9 +194,9 @@ function _construireBilanSaisonHTML(sai,deb,fin,dateCloture,dd){
     '</tbody></table></section>':'<section><h3>Projets initiés</h3><p style="color:#888;font-size:12px">Aucun projet initié cette saison.</p></section>')+
 
     (dd.dons.length?
-    '<section><h3>Dons accordés ('+dd.dons.length+')</h3><table><thead><tr><th>Bénéficiaire</th><th>Motif</th><th>Montant</th><th>Date</th></tr></thead><tbody>'+
+    '<section><h3>Enveloppes remises ('+dd.dons.length+')</h3><table><thead><tr><th>Bénéficiaire</th><th>Motif</th><th>Montant</th><th>Date</th></tr></thead><tbody>'+
     dd.dons.map(function(d){return '<tr><td>'+esc(d.beneficiaire)+'</td><td>'+esc(d.motif||'—')+'</td><td>'+fmt(d.montant)+' '+sym+'</td><td>'+fdD(d.date)+'</td></tr>';}).join('')+
-    '</tbody></table></section>':'<section><h3>Dons accordés</h3><p style="color:#888;font-size:12px">Aucun don accordé cette saison.</p></section>')+
+    '</tbody></table></section>':'<section><h3>Enveloppes remises</h3><p style="color:#888;font-size:12px">Aucune enveloppe remise cette saison.</p></section>')+
 
     '<section><h3>Bilan des caisses (mouvements de la saison)</h3><table><tbody>'+
     ligne('💰 Caisse principale — entrées (retards + amendes payés)',fmt(dd.caissePrincipale.entrees)+' '+sym)+

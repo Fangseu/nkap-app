@@ -9,7 +9,7 @@ var TITLES2 = {
   'adhesion-fonds':'Adhésion · Fonds','adhesion-paiements':'Adhésion · Paiements','adhesion-nouveau':'Adhésion · Nouveau',
   'retards-liste':'Retards','retards-nouveau':'Retards · Nouveau',
   'amendes-liste':'Amendes','amendes-nouvelle':'Amendes · Nouvelle',
-  'dons-liste':'Dons','dons-remboursements':'Dons · Remboursements','dons-nouveau':'Dons · Nouveau',
+  'dons-liste':'Enveloppes','dons-remboursements':'Enveloppes · Remboursements','dons-nouveau':'Enveloppes · Nouvelle',
   'projets-liste':'Projets','projets-remboursements':'Projets · Versements','projets-nouveau':'Projets · Nouveau',
   'fond-caisse-journal':'Fond Caisse','fond-caisse-sortie':'Fond Caisse · Nouvelle sortie',
   'caisses-liste':'Mes Caisses','caisses-nouvelle':'Mes Caisses · Nouvelle caisse',

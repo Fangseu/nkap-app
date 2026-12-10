@@ -8,12 +8,12 @@ function rCaisses(){
   var sym=getSym();
   sb.from("caisses_perso").select("*").eq("association_id",CA.id).order("created_at").then(function(r){
     if(r.error){
-      sH("caisses-liste-body",'<div class="empty">Aucune caisse personnalisée. <a onclick="G(\'caisses-nouvelle\')" style="color:var(--accent);cursor:pointer">Créez-en une !</a></div>');
+      sH("caisses-liste-body",'<div class="empty">Aucune caisse personnalisée. <a onclick="G(\'caisses-nouvelle\')" style="color:var(--accent-ink);cursor:pointer">Créez-en une !</a></div>');
       return;
     }
     var caisses=r.data||[];
     window._CAISSES_CACHE=caisses;
-    if(!caisses.length){sH("caisses-liste-body",'<div class="empty">Aucune caisse personnalisée. <a onclick="G(\'caisses-nouvelle\')" style="color:var(--accent);cursor:pointer">Créez-en une !</a></div>');return;}
+    if(!caisses.length){sH("caisses-liste-body",'<div class="empty">Aucune caisse personnalisée. <a onclick="G(\'caisses-nouvelle\')" style="color:var(--accent-ink);cursor:pointer">Créez-en une !</a></div>');return;}
     sb.from("caisse_operations").select("caisse_id,type,montant").eq("association_id",CA.id).then(function(r2){
       var ops=r2.data||[];
       sH("caisses-liste-body",caisses.map(function(c){
@@ -207,7 +207,7 @@ rDons = function() {
       return '<tr><td>'+mChip(d.beneficiaire_id)+'</td><td>'+fmt(d.montant)+' '+getSym()+'</td><td>'+fdD(d.date_don)+'</td><td>'+(d.motif||'--')+'</td>'+
         '<td><div style="display:flex;align-items:center;gap:8px;min-width:100px"><div class="progress" style="flex:1"><div class="progress-bar" style="width:'+pct+'%"></div></div><span style="font-size:11px;color:var(--text3)">'+payes+'/'+rs2.length+'</span></div></td>'+
         '<td><button class="btn btn-d btn-sm" onclick="delDon(\''+d.id+'\')">Suppr.</button></td></tr>';
-    }).join('') : '<tr><td colspan="6"><div class="empty">Aucun don</div></td></tr>';
+    }).join('') : '<tr><td colspan="6"><div class="empty">Aucune enveloppe</div></td></tr>';
     sH('don-tbody', donHtml);
 
     var rembHtml = rembs.length ? rembs.map(function(r) {
