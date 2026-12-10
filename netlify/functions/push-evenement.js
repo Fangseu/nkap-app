@@ -76,12 +76,20 @@ async function traiter(ev) {
 
   if (t === "declarations_paiement" && ev.op === "INSERT") {
     if (r.statut && r.statut !== "en_attente") return { ignore: "statut " + r.statut };
-    const [b] = await sbGet("bureau?select=tresorier_id,president_id&association_id=eq." + enc(r.association_id));
+    const [b] = await sbGet("bureau?select=tresorier_id,president_id,secretaire_id,commissaire_id,censeur_id&association_id=eq." + enc(r.association_id));
     const auj = new Date().toISOString().slice(0, 10);
     const del = await sbGet("delegations_bureau?select=membre_id,role_delegue&association_id=eq." + enc(r.association_id) +
-      "&role_delegue=in.(tresorier,president)&date_debut=lte." + auj + "&or=(date_fin.gte." + auj + ",date_fin.is.null)");
-    const resp = [...new Set([b && b.tresorier_id, b && b.president_id].concat(del.map(d => d.membre_id)).filter(Boolean))];
-    const comptes = await comptesDeMembres(resp);
+      "&date_debut=lte." + auj + "&or=(date_fin.gte." + auj + ",date_fin.is.null)");
+    const valideurs = del.filter(d => d.role_delegue === "tresorier" || d.role_delegue === "president").map(d => d.membre_id);
+    const resp = [...new Set([b && b.tresorier_id, b && b.president_id].concat(valideurs).filter(Boolean))];
+    // Admins sans rôle au bureau = droits complets dans l'app (comme le président) → prévenus aussi.
+    // Secrétaire / commissaire / censeur (rôle direct ou délégué) ne valident pas les paiements → exclus.
+    const autresRoles = [b && b.secretaire_id, b && b.commissaire_id, b && b.censeur_id]
+      .concat(del.filter(d => !valideurs.includes(d.membre_id)).map(d => d.membre_id)).filter(Boolean);
+    const exclus = await comptesDeMembres(autresRoles);
+    const admins = (await sbGet("utilisateurs?select=auth_user_id&role=eq.admin&association_id=eq." + enc(r.association_id)))
+      .map(x => x.auth_user_id).filter(a => a && !exclus.includes(a));
+    const comptes = [...new Set((await comptesDeMembres(resp)).concat(admins))];
     const auteur = await comptesDeMembres(r.membre_id ? [r.membre_id] : []);
     const subs = (await abonnements({ comptes })).filter(s => !auteur.includes(s.auth_user_id));
     return envoyer(subs, { title: "💶 Paiement à valider — " + nomAsso,
