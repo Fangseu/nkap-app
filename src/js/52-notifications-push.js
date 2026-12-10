@@ -35,7 +35,8 @@ function afficherInvitePushMembre(){
       Notification.requestPermission().then(function(perm){
         if(perm==='granted'){
           lsSet('mboa-push-enabled', '1');
-          if(window._envoyerNotifLocale)window._envoyerNotifLocale('✅ Mboa activé','Vous recevrez les alertes importantes de votre association.','nkap-welcome');
+          if(window.nkSouscrirePush)window.nkSouscrirePush();
+          if(window._envoyerNotifLocale)window._envoyerNotifLocale('✅ Notifications activées','Vous recevrez les alertes importantes de votre association.','nkap-welcome');
           // Mettre à jour le bouton dans Configuration si visible
           var btn=document.getElementById('push-toggle-btn');
           if(btn){btn.textContent='🔕 Désactiver';btn.style.background='rgba(244,100,95,.15)';btn.style.color='var(--red)';btn.style.border='1px solid rgba(244,100,95,.3)';}
@@ -152,99 +153,27 @@ function chargerRappelPushAdmin(){
     });
   });
 
-  // Service Worker inline avec support Push + cache amélioré
-  var swCode=[
-    '"use strict";',
-    'var CACHE="nkap-v4";',
-    'var STATIC=[',
-    '  "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap",',
-    '  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"',
-    '];',
-    'self.addEventListener("install",function(e){',
-    '  e.waitUntil(',
-    '    caches.open(CACHE).then(function(c){',
-    '      return Promise.allSettled(STATIC.map(function(u){return c.add(u).catch(function(){});}));',
-    '    })',
-    '  );',
-    '  self.skipWaiting();',
-    '});',
-    'self.addEventListener("activate",function(e){',
-    '  e.waitUntil(caches.keys().then(function(keys){',
-    '    return Promise.all(keys.filter(function(k){return k!==CACHE;}).map(function(k){return caches.delete(k);}));',
-    '  }));',
-    '  self.clients.claim();',
-    '});',
-    'self.addEventListener("fetch",function(e){',
-    '  if(e.request.method!=="GET")return;',
-    '  var url=e.request.url;',
-    '  // Supabase API → réseau uniquement, jamais de cache',
-    '  if(url.indexOf(".supabase.co")>-1)return;',
-    '  e.respondWith(',
-    '    caches.match(e.request).then(function(cached){',
-    '      var fresh=fetch(e.request).then(function(r){',
-    '        if(r&&r.status===200&&r.type!=="opaque"){',
-    '          var c=r.clone();',
-    '          caches.open(CACHE).then(function(cache){cache.put(e.request,c);});',
-    '        }',
-    '        return r;',
-    '      }).catch(function(){return cached||Response.error();});',
-    '      return cached||fresh;',
-    '    })',
-    '  );',
-    '});',
-    '// Réception notification push',
-    'self.addEventListener("push",function(e){',
-    '  var data={title:"Nkap.",body:"Nouvelle notification",icon:"/favicon.ico",badge:"/favicon.ico",tag:"mboa-notif"};',
-    '  try{if(e.data)data=Object.assign(data,e.data.json());}catch(err){}',
-    '  e.waitUntil(',
-    '    self.registration.showNotification(data.title,{',
-    '      body:data.body,',
-    '      icon:data.icon||"/favicon.ico",',
-    '      badge:data.badge||"/favicon.ico",',
-    '      tag:data.tag||"mboa-notif",',
-    '      data:{url:data.url||"/"},',
-    '      requireInteraction:data.urgent||false',
-    '    })',
-    '  );',
-    '});',
-    '// Clic sur notification → ouvre l\'app',
-    'self.addEventListener("notificationclick",function(e){',
-    '  e.notification.close();',
-    '  var target=e.notification.data&&e.notification.data.url||"/";',
-    '  e.waitUntil(',
-    '    clients.matchAll({type:"window",includeUncontrolled:true}).then(function(cls){',
-    '      for(var i=0;i<cls.length;i++){if(cls[i].url&&cls[i].focus){cls[i].focus();return;}}',
-    '      if(clients.openWindow)return clients.openWindow(target);',
-    '    })',
-    '  );',
-    '});',
-    '// Notifications locales programmées (via postMessage)',
-    'self.addEventListener("message",function(e){',
-    '  if(e.data&&e.data.type==="SHOW_NOTIF"){',
-    '    self.registration.showNotification(e.data.title||"Nkap.",{',
-    '      body:e.data.body||"",',
-    '      icon:e.data.icon||"/favicon.ico",',
-    '      tag:e.data.tag||"mboa-local",',
-    '      data:{url:e.data.url||"/"}',
-    '    });',
-    '  }',
-    '});'
-  ].join('\n');
-
-  // Enregistrement SW + activation Push
+  // Service worker réel (/sw.js, copié par build.js) : reçoit les notifications push même app fermée.
+  // (L'ancienne version, créée depuis un « Blob », était refusée par les navigateurs.)
+  // Pas de cache des pages : sinon des membres resteraient sur une ancienne version après une mise en ligne.
   var _swReg=null;
   if('serviceWorker' in navigator){
-    var swBlob=new Blob([swCode],{type:'text/javascript'});
-    var swUrl=URL.createObjectURL(swBlob);
-    navigator.serviceWorker.register(swUrl,{scope:'/'}).then(function(reg){
+    navigator.serviceWorker.register('/sw.js',{scope:'/'}).then(function(reg){
       _swReg=reg;
       // Vérifier les alertes toutes les 30 min si l'app est ouverte
       startNotifInterval();
-    }).catch(function(){});
+      // Déjà autorisé sur cet appareil → (ré)enregistre l'abonnement (associé au compte connecté)
+      if('Notification' in window&&Notification.permission==='granted'&&lsGet('mboa-push-enabled',null)==='1')souscrirePush(reg);
+    }).catch(function(e){console.warn('[PUSH] service worker refusé',e);});
   }
+  // Appelé par le bandeau d'invitation et le bouton de Configuration
+  window.nkSouscrirePush=function(){
+    if(_swReg)souscrirePush(_swReg);
+    else if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(souscrirePush);
+  };
 
   // ── GESTION DES PERMISSIONS PUSH ──────────────────────────────
-  var VAPID_PUBLIC_KEY='BMJElPDKskEmIqWdeLOA8saOSDhQjKztqPv_jDZPbmtWEPyY8lDB84gf8qtz1wS69adSOuvP8Hicf-XNDLran80';
+  var VAPID_PUBLIC_KEY='BEo_8ixPWSpa7unNZsqLRftEtSXJQz3xSQ1QSpaXjJ23WJHfEcBIAghUCJEUjwNM_41RbDWtxcor-lEsRG134ow';
 
   function urlB64ToUint8(b64){
     var pad='='.repeat((4-b64.length%4)%4);
@@ -274,31 +203,13 @@ function chargerRappelPushAdmin(){
           sauvegarderSub(sub);
         }).catch(function(err){
           console.error('[PUSH] ❌ Erreur subscribe:', err.name, err.message);
-          // Blob SW ne supporte pas les push — sauvegarder quand même l'intent
-          console.log('[PUSH] Le SW Blob ne supporte pas pushManager — notifications locales seulement');
-          sauvegarderIntentPush();
+          if(typeof toastErr==='function')toastErr("Impossible d'activer les notifications sur cet appareil ("+(err&&err.name||"erreur")+").");
         });
       }).catch(function(err){
         console.error('[PUSH] getSubscription erreur:', err);
       });
     }).catch(function(err){
       console.error('[PUSH] SW not ready:', err);
-    });
-  }
-
-  function sauvegarderIntentPush(){
-    // Sauvegarder sans endpoint (pour notifications locales)
-    if(typeof sb==='undefined'||typeof CA==='undefined'||!CA||!CA.id)return;
-    sb.from('push_subscriptions').upsert({
-      association_id:CA.id,
-      membre_id:window._mbMid||null,
-      auth_user_id:(typeof CU!=='undefined'&&CU)?CU.id:null,
-      endpoint:'local-'+CU.id,
-      p256dh:null,
-      auth_key:null,
-      updated_at:new Date().toISOString()
-    },{onConflict:'endpoint'}).then(function(r){
-      if(!r.error)console.log('[PUSH] Intent local sauvegardé');
     });
   }
 
@@ -334,8 +245,11 @@ function chargerRappelPushAdmin(){
   }
 
   window.demanderPermissionPush=function(){
-    if(!('Notification' in window)){
-      alert("Votre navigateur ne supporte pas les notifications.");return;
+    if(!('Notification' in window)||!('serviceWorker' in navigator)){
+      var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+      alert(ios?"Sur iPhone, les notifications ne marchent que depuis l'application installée :\n\n1. Ouvrez Nkap dans Safari\n2. Touchez « Partager » puis « Sur l'écran d'accueil »\n3. Ouvrez Nkap depuis la nouvelle icône et activez les notifications."
+               :"Votre navigateur ne supporte pas les notifications.");
+      return;
     }
     if(Notification.permission==='granted'){
       afficherStatutPush(true);
@@ -359,6 +273,13 @@ function chargerRappelPushAdmin(){
 
   window.desactiverPush=function(){
     localStorage.removeItem('mboa-push-enabled');
+    if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(function(reg){
+      return reg.pushManager.getSubscription().then(function(sub){
+        if(!sub)return;
+        var ep=sub.endpoint;
+        return sub.unsubscribe().then(function(){if(typeof sb!=='undefined')return sb.from('push_subscriptions').delete().eq('endpoint',ep);});
+      });
+    }).catch(function(){});
     afficherStatutPush(false);
   };
 
