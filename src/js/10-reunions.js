@@ -261,12 +261,41 @@ function rPlanningAccueil(){
       '<option value="">— Personne —</option>'+
       actifs.map(function(m){return '<option value="'+m.id+'"'+(m.id===h?' selected':'')+'>'+esc(m.prenom+" "+m.nom)+'</option>';}).join("")+
       '</select></td>'+
-      '<td style="font-size:12px;color:var(--text2)">'+esc(ru.lieu||"--")+'</td></tr>';
+      '<td style="font-size:12px;color:var(--text2)">'+esc(ru.lieu||"--")+'</td>'+
+      '<td id="pl-rep-'+ru.id+'" style="white-space:nowrap;font-size:12px;color:var(--text3)">…</td></tr>';
   }).join("");
   el.innerHTML='<div class="card" style="margin-top:16px"><div class="card-title">🏠 Planning d\'accueil — réunions à venir</div>'+
     '<div style="font-size:12px;color:var(--text3);margin-bottom:10px">Choisissez le membre qui reçoit : le lieu devient « Chez … — adresse » et apparaît dans les rappels email et l\'espace membre.</div>'+
     (sansAdr?'<div class="alert alert-warning" style="margin-bottom:10px">⚠️ '+sansAdr+' hôte(s) sans adresse dans leur fiche membre — complétez-la pour qu\'elle s\'affiche.</div>':'')+
-    '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Reçu par</th><th>Lieu</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+    '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Reçu par</th><th>Lieu</th><th>Réponses</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+  _plChargerReponses(futures,actifs);
+}
+
+// Colonne « Réponses » : qui a dit « Je viens / Je ne viens pas » (table reunion_reponses)
+function _plChargerReponses(futures,actifs){
+  if(window._DEMO_MODE||!futures.length){futures.forEach(function(ru){var c=E("pl-rep-"+ru.id);if(c)c.textContent="--";});return;}
+  sb.from("reunion_reponses").select("reunion_id,membre_id,reponse").eq("association_id",CA.id)
+    .in("reunion_id",futures.map(function(ru){return ru.id;})).then(function(r){
+      var L=(r&&!r.error&&r.data)||[];
+      window._plRep={};
+      futures.forEach(function(ru){
+        var c=E("pl-rep-"+ru.id);if(!c)return;
+        var reps=L.filter(function(x){return x.reunion_id===ru.id;}),rep={};
+        reps.forEach(function(x){rep[x.membre_id]=x.reponse;});
+        var nm=function(m){return m.prenom+" "+m.nom;};
+        var oui=actifs.filter(function(m){return rep[m.id]==="oui";}).map(nm);
+        var non=actifs.filter(function(m){return rep[m.id]==="non";}).map(nm);
+        var sans=actifs.filter(function(m){return !rep[m.id]&&m.id!==ru.hote_membre_id;}).map(nm);
+        window._plRep[ru.id]={date:ru.date_reunion,oui:oui,non:non,sans:sans};
+        c.innerHTML='<button class="btn btn-s btn-sm" onclick="voirReponsesReunion(\''+ru.id+'\')" title="Voir le détail">'+
+          '<span style="color:var(--green);font-weight:700">✅ '+oui.length+'</span> · <span style="color:var(--red);font-weight:700">❌ '+non.length+'</span> · <span style="color:var(--text3)">? '+sans.length+'</span></button>';
+      });
+    },function(){});
+}
+function voirReponsesReunion(id){
+  var x=(window._plRep||{})[id];if(!x)return;
+  var bloc=function(t,l){return t+" ("+l.length+")\n"+(l.length?l.map(function(n){return "  • "+n;}).join("\n"):"  —");};
+  alert("Réunion du "+fdD(x.date)+"\n\n"+bloc("✅ Viennent",x.oui)+"\n\n"+bloc("❌ Excusés",x.non)+"\n\n"+bloc("❔ Sans réponse",x.sans));
 }
 
 function rFC(){

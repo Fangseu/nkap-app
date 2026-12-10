@@ -573,3 +573,29 @@ function chargerRappelPushAdmin(){
     },4000);
   }
 })();
+
+// ── Notification touchée : ouvrir le bon onglet de l'espace membre ──────────
+// L'adresse de la notification porte ?onglet=finances|reunions|votes|tontine|messages.
+// Application fermée : lu après le chargement du portail (nkOngletDemande).
+// Application déjà ouverte : le service worker envoie un message NK_OUVRIR.
+function _nkOuvrirOnglet(onglet){
+  if(!onglet||!/^[a-z]+$/.test(onglet))return false;
+  if(E('mbt-'+onglet)&&typeof switchMbTab==='function'){switchMbTab(onglet);return true;}
+  return false;
+}
+function nkOngletDemande(){
+  try{
+    var p=new URLSearchParams(location.search),o=p.get('onglet');
+    if(!o)return;
+    _nkOuvrirOnglet(o);
+    p.delete('onglet');var q=p.toString();
+    history.replaceState(null,'',location.pathname+(q?'?'+q:'')+location.hash);
+  }catch(e){}
+}
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.addEventListener('message',function(ev){
+    var d=ev.data||{};
+    if(d.type!=='NK_OUVRIR'||!d.url)return;
+    try{_nkOuvrirOnglet(new URL(d.url,location.href).searchParams.get('onglet'));}catch(e){}
+  });
+}

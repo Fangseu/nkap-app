@@ -14,6 +14,7 @@
 const SB_URL = process.env.SUPABASE_URL;
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const FUSEAU = "Europe/Brussels";
+const PUSH = require("../lib/push"); // notifications push (en plus des emails)
 
 // "YYYY-MM-DD HH:MM" à l'heure de Bruxelles
 function maintenantBxl() {
@@ -106,12 +107,21 @@ exports.handler = async function () {
         const h = await sbGet("membres", `id=eq.${r.hote_membre_id}&select=prenom,nom`);
         if (h[0]) hote = `${h[0].prenom} ${h[0].nom}`;
       }
-      const membres = await sbGet("membres", `association_id=eq.${r.association_id}&statut=eq.actif&select=email`);
+      const membres = await sbGet("membres", `association_id=eq.${r.association_id}&statut=eq.actif&select=id,email`);
       for (const m of membres) {
         await envoyerEmail(m.email, `🏠 Réunion à ${heure} — l'adresse — ${assoc.nom}`, "rappel_reunion_h2", {
           assoc: assoc.nom, heure, lieu: r.lieu, hote,
         });
       }
+      // Push : à ceux qui viennent ou n ont pas répondu (pas à ceux qui se sont excusés)
+      try {
+        const excuses = new Set((await sbGet("reunion_reponses", `reunion_id=eq.${r.id}&reponse=eq.non&select=membre_id`)).map((x) => x.membre_id));
+        await PUSH.envoyerAuxMembres(membres.map((m) => m.id).filter((id) => !excuses.has(id)), (mid) => ({
+          title: "🏠 Réunion à " + heure + " — " + assoc.nom,
+          body: mid === r.hote_membre_id ? "C'est chez vous aujourd'hui. Bonne réunion !" : (hote ? "Chez " + hote + " · " : "") + PUSH.court(r.lieu, 90),
+          url: PUSH.APP + "/?onglet=reunions#app", tag: "reu-" + r.id,
+        }));
+      } catch (e) { console.warn("[rappel-2h] push :", e.message); }
       console.log(`[rappel-2h] envoyé : réunion ${r.id} (${assoc.nom}) à ${membres.length} membre(s)`);
     } catch (e) {
       console.error("[rappel-2h] erreur réunion", r.id, e.message);

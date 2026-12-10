@@ -1,76 +1,30 @@
 // ================================================================
 // Nkap. — Notifications push immédiates (appelée par la base Supabase)
-// Déclencheurs SQL (sql/2026-12-10_notifications_push.sql) → POST ici avec l'en-tête
+// Déclencheurs SQL (sql/2026-12-10_notifications_push*.sql) → POST ici avec l'en-tête
 // x-nkap-secret (secret partagé, coffre Supabase ↔ variable Netlify PUSH_WEBHOOK_SECRET).
-//   declarations_paiement INSERT          → trésorier + président (+ délégués) : « à valider »
+//   declarations_paiement INSERT          → trésorier + président (+ délégués) + admins sans rôle
 //   declarations_paiement statut validee/refusee → le membre concerné
 //   retards / amendes INSERT              → le membre concerné
 //   messages INSERT                       → toute l'association sauf l'auteur
-// Envoi Web Push (clés VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY). Abonnements expirés (404/410) supprimés.
+//   votes INSERT / statut valide          → membres actifs (nouveau vote / résultat)
+//   reunions pv_valide                    → membres actifs (« le compte rendu est disponible »)
+//   tontines statut verrouille            → chaque bénéficiaire (son ou ses mois de gain)
+//   dons INSERT (« Enveloppes »)          → le bénéficiaire
+// Envoi : module commun netlify/lib/push.js.
 // ================================================================
-const webpush = require("web-push");
-
-const SB_URL = process.env.SUPABASE_URL;
-const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const APP = (process.env.APP_URL || "https://nkap-app.be").replace(/\/$/, "");
-
-function sbGet(chemin) {
-  return fetch(SB_URL + "/rest/v1/" + chemin, { headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY } })
-    .then(r => r.ok ? r.json() : r.text().then(t => { throw new Error("Supabase " + r.status + " " + t.slice(0, 200)); }));
-}
-function sbDelete(chemin) {
-  return fetch(SB_URL + "/rest/v1/" + chemin, { method: "DELETE", headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY } });
-}
-const enc = encodeURIComponent;
-const liste = ids => "(" + ids.map(x => '"' + String(x).replace(/"/g, "") + '"').join(",") + ")";
+const P = require("../lib/push");
+const { sbGet, enc, liste, montant, court, dateFr, moisFr, comptesDeMembres, abonnements, envoyer, envoyerAuxMembres, APP } = P;
 
 const LIBELLES = { cotisation: "cotisation", adhesion: "adhésion", retard: "retard", amende: "amende", tontine: "tontine", tontine_cotisation: "tontine",
   remboursement: "remboursement", don: "enveloppe", projet: "projet", va_depot: "dépôt Vente Argent" };
-function montant(v, devise) {
-  const sym = { EUR: "€", USD: "$", GBP: "£", XAF: "FCFA", XOF: "FCFA", CAD: "$", CHF: "CHF", MAD: "DH" }[devise] || devise || "€";
-  return Number(v || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + sym;
-}
-const court = (t, n) => { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
 
-// Comptes (auth_user_id) liés à des fiches membres : par l'email de la fiche
-async function comptesDeMembres(membreIds) {
-  if (!membreIds.length) return [];
-  const m = await sbGet("membres?select=email&id=in." + liste(membreIds));
-  const emails = [...new Set(m.map(x => (x.email || "").trim().toLowerCase()).filter(Boolean))];
-  if (!emails.length) return [];
-  const u = await sbGet("utilisateurs?select=auth_user_id,email&email=in." + liste(emails));
-  const u2 = await sbGet("utilisateurs?select=auth_user_id,email&or=(" + emails.map(e => "email.ilike." + enc(e)).join(",") + ")");
-  return [...new Set(u.concat(u2).map(x => x.auth_user_id).filter(Boolean))];
-}
-
-// Abonnements : ceux des comptes + ceux enregistrés directement avec la fiche membre
-async function abonnements({ comptes = [], membres = [], association = null, saufCompte = null }) {
-  const parts = [];
-  if (comptes.length) parts.push(sbGet("push_subscriptions?select=*&auth_user_id=in." + liste(comptes)));
-  if (membres.length) parts.push(sbGet("push_subscriptions?select=*&membre_id=in." + liste(membres)));
-  if (association) parts.push(sbGet("push_subscriptions?select=*&association_id=eq." + enc(association)));
-  const tous = (await Promise.all(parts)).flat();
-  const vus = new Set();
-  return tous.filter(s => s.endpoint && s.p256dh && s.auth_key && !s.endpoint.startsWith("local-") &&
-    (!saufCompte || s.auth_user_id !== saufCompte) && !vus.has(s.endpoint) && vus.add(s.endpoint));
-}
-
-async function envoyer(subs, msg) {
-  let ok = 0, supprimes = 0;
-  await Promise.all(subs.map(s => webpush.sendNotification(
-    { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth_key } },
-    JSON.stringify(msg), { TTL: 86400, urgency: "high" }
-  ).then(() => { ok++; }).catch(e => {
-    if (e.statusCode === 404 || e.statusCode === 410) { supprimes++; return sbDelete("push_subscriptions?endpoint=eq." + enc(s.endpoint)); }
-    console.error("[push] échec", e.statusCode, (e.body || e.message || "").toString().slice(0, 200));
-  })));
-  return { abonnes: subs.length, envoyes: ok, expires_supprimes: supprimes };
-}
+const membresActifs = aid => sbGet("membres?select=id&association_id=eq." + enc(aid) + "&statut=eq.actif").then(l => l.map(x => x.id));
 
 async function traiter(ev) {
   const t = ev.table, r = ev.record || {};
   if (!r.association_id) return { ignore: "pas d'association" };
-  const [asso] = await sbGet("associations?select=nom,devise&id=eq." + enc(r.association_id));
+  const [asso] = await sbGet("associations?select=nom,devise,slug&id=eq." + enc(r.association_id));
+  if (asso && String(asso.slug || "").startsWith("demo-nkap")) return { ignore: "démo" };
   const devise = asso && asso.devise, nomAsso = (asso && asso.nom) || "Nkap.";
   const nomMembre = async id => { if (!id) return ""; const [m] = await sbGet("membres?select=prenom,nom&id=eq." + enc(id)); return m ? ((m.prenom || "") + " " + (m.nom || "")).trim() : ""; };
 
@@ -103,7 +57,7 @@ async function traiter(ev) {
     const okv = r.statut === "validee";
     return envoyer(subs, { title: okv ? "✅ Paiement accepté" : "❌ Paiement refusé",
       body: "Votre paiement de " + montant(r.montant, devise) + " (" + (LIBELLES[r.type] || r.type || "paiement") + ") " + (okv ? "a été validé par le trésorier." : "n'a pas été accepté. Contactez le trésorier."),
-      url: APP + "/#app", tag: "decl-" + r.id });
+      url: APP + "/?onglet=finances#app", tag: "decl-" + r.id });
   }
   if (t === "retards" || t === "amendes") {
     if (!r.membre_id) return { ignore: "pas de membre" };
@@ -112,15 +66,59 @@ async function traiter(ev) {
     const quoi = t === "retards" ? "⏰ Retard enregistré" : "⚠️ Amende enregistrée";
     return envoyer(subs, { title: quoi + " — " + nomAsso,
       body: montant(r.montant, devise) + (r.motif ? " · " + court(r.motif, 80) : "") + ". Vous pouvez " + (t === "retards" ? "le" : "la") + " régler depuis votre espace.",
-      url: APP + "/#app", tag: t + "-" + r.id });
+      url: APP + "/?onglet=finances#app", tag: t + "-" + r.id });
   }
   if (t === "messages") {
     const comptesAsso = (await sbGet("utilisateurs?select=auth_user_id&association_id=eq." + enc(r.association_id))).map(x => x.auth_user_id).filter(Boolean);
-    const membresAsso = (await sbGet("membres?select=id&association_id=eq." + enc(r.association_id) + "&statut=eq.actif")).map(x => x.id);
-    const comptesMembres = await comptesDeMembres(membresAsso);
+    const comptesMembres = await comptesDeMembres(await membresActifs(r.association_id));
     const subs = await abonnements({ comptes: [...new Set(comptesAsso.concat(comptesMembres))], association: r.association_id, saufCompte: r.auth_user_id });
     return envoyer(subs, { title: "💬 " + (r.auteur_nom || "Nouveau message") + " — " + nomAsso,
-      body: court(r.contenu, 140), url: APP + "/#app", tag: "chat-" + r.association_id });
+      body: court(r.contenu, 140), url: APP + "/?onglet=messages#app", tag: "chat-" + r.association_id });
+  }
+  if (t === "votes") {
+    const ids = await membresActifs(r.association_id);
+    const comptes = await comptesDeMembres(ids);
+    const subs = await abonnements({ comptes, membres: ids });
+    if (ev.op === "INSERT") {
+      if (r.statut && r.statut !== "ouvert") return { ignore: "vote " + r.statut };
+      return envoyer(subs, { title: "🗳️ Nouveau vote — " + nomAsso,
+        body: court(r.titre, 90) + (r.date_limite ? " · Votez avant le " + dateFr(r.date_limite) : "") + ".",
+        url: APP + "/?onglet=votes#app", tag: "vote-" + r.id });
+    }
+    if (r.statut !== "valide") return { ignore: "vote " + r.statut };
+    const adopte = r.resultat === "adopte";
+    return envoyer(subs, { title: "📊 Résultat du vote — " + nomAsso,
+      body: court(r.titre, 90) + " : " + (adopte ? "✅ adopté" : "❌ rejeté") + ".",
+      url: APP + "/?onglet=votes#app", tag: "vote-" + r.id });
+  }
+  if (t === "reunions") {
+    if (!r.pv_valide) return { ignore: "PV non validé" };
+    const ids = await membresActifs(r.association_id);
+    const subs = await abonnements({ comptes: await comptesDeMembres(ids), membres: ids });
+    return envoyer(subs, { title: "📄 Compte rendu disponible — " + nomAsso,
+      body: "Le PV de la réunion du " + dateFr(r.date_reunion) + " est validé. Vous pouvez le consulter dans votre espace.",
+      url: APP + "/?onglet=reunions#app", tag: "pv-" + r.id });
+  }
+  if (t === "tontines") {
+    if (r.statut !== "verrouille") return { ignore: "tontine " + r.statut };
+    const tirage = await sbGet("tontine_tirage?select=membre_id,mois_calendrier,montant_gain&tontine_id=eq." + enc(r.id) + "&order=mois_calendrier.asc");
+    const parMembre = {};
+    tirage.forEach(x => { if (x.membre_id) (parMembre[x.membre_id] ||= []).push(x); });
+    const n = await envoyerAuxMembres(Object.keys(parMembre), mid => {
+      const g = parMembre[mid];
+      const quand = g.map(x => moisFr(x.mois_calendrier) + " (" + montant(x.montant_gain, devise) + ")").join(", ");
+      return { title: "🎰 Tirage de la tontine — " + nomAsso,
+        body: (r.nom ? "« " + court(r.nom, 40) + " » : " : "") + "vous bénéficiez en " + quand + ".",
+        url: APP + "/?onglet=tontine#app", tag: "tirage-" + r.id };
+    });
+    return { beneficiaires: Object.keys(parMembre).length, envoyes: n };
+  }
+  if (t === "dons") {
+    if (!r.beneficiaire_id) return { ignore: "pas de bénéficiaire" };
+    const subs = await abonnements({ comptes: await comptesDeMembres([r.beneficiaire_id]), membres: [r.beneficiaire_id] });
+    return envoyer(subs, { title: "✉️ Enveloppe — " + nomAsso,
+      body: "Une enveloppe de " + montant(r.montant, devise) + " vous est attribuée" + (r.motif ? " · " + court(r.motif, 80) : "") + ".",
+      url: APP + "/?onglet=finances#app", tag: "don-" + r.id });
   }
   return { ignore: "événement non géré " + t + " " + ev.op };
 }
@@ -130,8 +128,7 @@ exports.handler = async (event) => {
   const secret = process.env.PUSH_WEBHOOK_SECRET;
   const recu = event.headers["x-nkap-secret"] || event.headers["X-Nkap-Secret"];
   if (!secret || recu !== secret) return { statusCode: 401, body: "non autorisé" };
-  if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY || !SB_URL || !SB_KEY) return { statusCode: 500, body: "configuration incomplète" };
-  webpush.setVapidDetails("mailto:" + (process.env.PUSH_CONTACT || "contact@nkap-app.be"), process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+  if (!P.pushPret()) return { statusCode: 500, body: "configuration incomplète" };
   try {
     const ev = JSON.parse(event.body || "{}");
     const res = await traiter(ev);

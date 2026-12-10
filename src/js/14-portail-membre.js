@@ -23,7 +23,7 @@ function chargeMembrePortal(ud){
       sb.from("retards").select("*").eq("association_id",aid).eq("membre_id",mid).order("date_infraction",{ascending:false}),
       sb.from("amendes").select("*").eq("association_id",aid).eq("membre_id",mid).order("date_infraction",{ascending:false}),
       sb.from("remboursements").select("*").eq("association_id",aid).eq("membre_id",mid).order("echeance",{ascending:true}),
-      sb.from("reunions").select("id,titre,date_reunion,presents,absents,pv_valide,lieu,heure_debut,notes").eq("association_id",aid).order("date_reunion",{ascending:false}),
+      sb.from("reunions").select("id,titre,date_reunion,presents,absents,pv_valide,lieu,heure_debut,notes,hote_membre_id").eq("association_id",aid).order("date_reunion",{ascending:false}),
       sb.from("dons").select("*").eq("association_id",aid).eq("beneficiaire_id",mid).order("date_don",{ascending:false}),
       sb.from("prets").select("*").eq("association_id",aid).eq("beneficiaire_id",mid).order("date_pret",{ascending:false}),
       sb.from("fonds_adhesion").select("solde").eq("association_id",aid).eq("membre_id",mid).maybeSingle(),
@@ -116,6 +116,8 @@ function chargeMembrePortal(ud){
       window._mbSaisons=saisonsDisp;
       window._mbSaisonSel=saisonCourante;
       renderMembrePortal(m,mid,aid);
+      // Notification touchée : ouvrir l onglet demandé (?onglet=…)
+      if(typeof nkOngletDemande==="function")nkOngletDemande();
       // Invite push automatique si pas encore demandée
       afficherInvitePushMembre();
     });
@@ -200,6 +202,46 @@ function _mbChargerMesDeclarations(aid,mid){
             '<span class="badge '+s[1]+'">'+s[0]+'</span></div>';
         }).join('')+'</div>';
     },function(){});
+}
+// Carte « Serez-vous à la prochaine réunion ? » (Je viens / Je ne viens pas)
+// Table reunion_reponses : chaque membre fixe sa propre réponse (RLS), tous voient les totaux.
+function _mbChargerPresence(aid,mid){
+  if(!aid||!mid||window._DEMO_MODE)return;
+  var t=td();
+  var proch=((window._mbData&&window._mbData.reuns)||[]).filter(function(r){return r.date_reunion>=t;})
+    .sort(function(a,b){return a.date_reunion<b.date_reunion?-1:1;})[0];
+  var elA=E("mb-presence-acc"),elR=E("mb-presence-reu");
+  if(!proch){if(elA)elA.innerHTML="";if(elR)elR.innerHTML="";return;}
+  sb.from("reunion_reponses").select("membre_id,reponse").eq("association_id",aid).eq("reunion_id",proch.id).then(function(r){
+    if(r&&r.error){return;}
+    var L=(r&&r.data)||[];
+    var mien=(L.find(function(x){return x.membre_id===mid;})||{}).reponse||"";
+    var nOui=L.filter(function(x){return x.reponse==="oui";}).length,nNon=L.filter(function(x){return x.reponse==="non";}).length;
+    var hote=proch.hote_membre_id===mid;
+    var joursAvant=Math.round((new Date(proch.date_reunion)-new Date(t))/86400000);
+    var btn=function(rep,lbl,on){
+      var col=rep==="oui"?"var(--green)":"var(--red)";
+      return '<button onclick="repondrePresence(\''+proch.id+'\',\''+rep+'\')" style="flex:1;min-width:130px;padding:10px 12px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:1.5px solid '+col+';background:'+(on?col:"transparent")+';color:'+(on?"#fff":col)+'">'+lbl+'</button>';
+    };
+    var h='<div class="card" style="margin-bottom:14px;border:1.5px solid rgba(37,99,235,.3)">'+
+      '<div class="card-title">🙋 '+(hote?"Vous recevez la prochaine réunion":"Serez-vous à la prochaine réunion ?")+'</div>'+
+      '<div style="font-size:13px;color:var(--text2);margin-bottom:10px">🗓 '+fdD(proch.date_reunion)+(proch.lieu?" · 📍 "+esc(proch.lieu):"")+'</div>'+
+      (hote?"":'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">'+btn("oui","✅ Je viens",mien==="oui")+btn("non","❌ Je ne viens pas",mien==="non")+'</div>')+
+      '<div style="font-size:12px;color:var(--text3)">'+nOui+' personne(s) viennent'+(nNon?" · "+nNon+" excusée(s)":"")+
+      (!hote&&!mien?" · Répondez pour aider l\'hôte à s\'organiser":"")+'</div></div>';
+    if(elR)elR.innerHTML=h;
+    // Accueil : seulement si la réunion approche (2 semaines) ou si on n'a pas encore répondu
+    if(elA)elA.innerHTML=(joursAvant<=14&&(!mien||hote||joursAvant<=2))?h:"";
+  },function(){});
+}
+function repondrePresence(reunId,rep){
+  var aid=window._mbAid,mid=window._mbMid;
+  if(!aid||!mid||window._DEMO_MODE){toast("Mode démo : réponse non enregistrée");return;}
+  sb.from("reunion_reponses").upsert({association_id:aid,reunion_id:reunId,membre_id:mid,reponse:rep},{onConflict:"reunion_id,membre_id"}).then(function(r){
+    if(r&&r.error){toastErr("Réponse non enregistrée : "+r.error.message);return;}
+    toast(rep==="oui"?"✅ Présence confirmée, merci !":"👍 Absence notée, merci d'avoir prévenu");
+    _mbChargerPresence(aid,mid);
+  });
 }
 function renderMembrePortal(m,mid,aid){
   var d=window._mbData;
@@ -286,6 +328,7 @@ function renderMembrePortal(m,mid,aid){
     // ── ONGLET : ACCUEIL ─────────────────────────────────────────
     '<div id="mbt-accueil" class="mb-tab-panel">'+
     _mbBandeauDu(d,projReste,rembsEn)+
+    '<div id="mb-presence-acc"></div>'+
     '<div id="mb-mes-decl"></div>'+
     saisonSel_str+
     '<div class="sg" style="margin-bottom:16px">'+
@@ -403,6 +446,7 @@ function renderMembrePortal(m,mid,aid){
         (mapsU?'<a href="'+mapsU+'" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" style="margin-top:10px;display:inline-flex;text-decoration:none">🧭 Itinéraire</a>':'')+
         '</div>';
     })()+
+    '<div id="mb-presence-reu"></div>'+
     // Mon adresse (utilisée quand je reçois une réunion)
     '<div class="card" style="margin-bottom:14px"><div class="card-title">🏠 Mon adresse</div>'+
     '<div style="font-size:12px;color:var(--text3);margin-bottom:8px">Affichée aux membres comme lieu de réunion quand c\'est vous qui recevez.</div>'+
@@ -906,6 +950,7 @@ function renderMembrePortal(m,mid,aid){
   E("mb-content").style.display="block";
   E("mb-content").innerHTML=h;
   _mbChargerMesDeclarations(aid,mid);
+  _mbChargerPresence(aid,mid);
 
   // ── Activer l'onglet par défaut ──────────────────────────────
   switchMbTab(window._mbActiveTab||'accueil',true);

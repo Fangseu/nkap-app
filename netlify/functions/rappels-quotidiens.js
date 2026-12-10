@@ -28,6 +28,114 @@
 
 const SB_URL = process.env.SUPABASE_URL;
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+// Notifications push (en plus des emails) — module commun, voir netlify/lib/push.js
+const PUSH = require("../lib/push");
+
+// Un échec du push ne doit jamais empêcher les emails ni les autres associations
+async function sansRisque(nom, f) {
+  try { return await f(); } catch (e) { console.warn("[rappels] push " + nom + " :", e.message); }
+}
+
+// Heure de la réunion : colonne heure_debut, sinon "Heure : HH:MM" des notes, sinon la configuration
+function heureDe(r, conf) {
+  if (r.heure_debut) return String(r.heure_debut).slice(0, 5);
+  const m = (r.notes || "").match(/Heure : (\d{1,2}:\d{2})/);
+  return m ? m[1].padStart(5, "0") : (conf.heure || "17:00");
+}
+
+// Réunion : annonce avec « Je viens / Je ne viens pas » (mode "annonce"), ou veille (mode "veille") :
+// relance seulement ceux qui n'ont pas répondu + récapitulatif à l'hôte.
+async function pushReunion(assoc, r, mode) {
+  const conf = assoc.config_recurrence || {};
+  const heure = heureDe(r, conf);
+  const membres = await sbGet("membres", `association_id=eq.${assoc.id}&statut=eq.actif&select=id`);
+  const ids = membres.map((m) => m.id);
+  const reps = await sbGet("reunion_reponses", `reunion_id=eq.${r.id}&select=membre_id,reponse`);
+  const rep = {};
+  reps.forEach((x) => { rep[x.membre_id] = x.reponse; });
+  const quand = (mode === "veille" ? "demain, " : "") + PUSH.dateFr(r.date_reunion) + " à " + heure;
+  const lieu = r.lieu ? "📍 " + PUSH.court(r.lieu, 70) + ". " : "";
+  const cibles = mode === "veille" ? ids.filter((id) => !rep[id] && id !== r.hote_membre_id) : ids;
+  await PUSH.envoyerAuxMembres(cibles, (mid) => {
+    const dejaRepondu = rep[mid];
+    const msg = {
+      title: "📅 Réunion " + quand + " — " + assoc.nom,
+      body: lieu + (dejaRepondu ? (dejaRepondu === "oui" ? "Vous avez dit que vous venez." : "Vous avez dit que vous ne venez pas.")
+        : mid === r.hote_membre_id ? "C'est vous qui recevez !" : "Serez-vous présent(e) ?"),
+      url: PUSH.APP + "/?onglet=reunions#app", tag: "reu-" + r.id,
+    };
+    if (!dejaRepondu && mid !== r.hote_membre_id) {
+      const l = PUSH.liensPresence(r.id, mid);
+      msg.actions = [{ action: "oui", title: "✅ Je viens" }, { action: "non", title: "❌ Je ne viens pas" }];
+      msg.presence = { oui: l.oui, non: l.non };
+    }
+    return msg;
+  });
+  // Veille : récapitulatif pour l'hôte (combien de personnes recevoir)
+  if (mode === "veille" && r.hote_membre_id) {
+    const oui = ids.filter((id) => rep[id] === "oui" && id !== r.hote_membre_id).length;
+    const non = ids.filter((id) => rep[id] === "non").length;
+    const sans = ids.filter((id) => !rep[id] && id !== r.hote_membre_id).length;
+    await PUSH.envoyerAuxMembres([r.hote_membre_id], () => ({
+      title: "🏠 Demain chez vous — " + assoc.nom,
+      body: oui + " personne(s) ont confirmé leur venue" + (non ? ", " + non + " excusée(s)" : "") + (sans ? ", " + sans + " sans réponse" : "") + ".",
+      url: PUSH.APP + "/?onglet=reunions#app", tag: "hote-" + r.id,
+    }));
+  }
+}
+
+// Une fois par semaine : « Vous devez actuellement … » (même calcul que l'accueil membre)
+async function traiterDettesPush(assoc) {
+  const etat = await sbGet("notif_daily_state", `association_id=eq.${assoc.id}&type=eq.push_dettes&select=last_date`);
+  if (etat.length && Math.floor((new Date(td()) - new Date(etat[0].last_date)) / 86400000) < 7) return;
+  const now = new Date(), curYM = now.toISOString().slice(0, 7);
+  const [cots, rets, ams, tonts, tcots, projs] = await Promise.all([
+    sbGet("cotisations", `association_id=eq.${assoc.id}&statut=eq.impaye&select=membre_id,montant`),
+    sbGet("retards", `association_id=eq.${assoc.id}&statut=eq.impaye&select=membre_id,montant`),
+    sbGet("amendes", `association_id=eq.${assoc.id}&statut=eq.impaye&select=membre_id,montant`),
+    sbGet("tontines", `association_id=eq.${assoc.id}&statut=in.(en_negociation,verrouille,en_cours)&select=id`),
+    sbGet("tontine_cotisations", `association_id=eq.${assoc.id}&statut=neq.valide&mois_calendrier=lte.${curYM}&select=membre_id,tontine_id,montant_du,montant_paye`),
+    sbGet("projets_participants", `association_id=eq.${assoc.id}&solde_restant=gt.0&select=membre_id,solde_restant,projets(statut)`),
+  ]);
+  const actives = new Set(tonts.map((t) => t.id));
+  const du = {};
+  const ajoute = (mid, cle, v) => { if (!mid || !(v > 0)) return; (du[mid] ||= {})[cle] = ((du[mid] || {})[cle] || 0) + v; };
+  cots.forEach((c) => ajoute(c.membre_id, "cotisations", +c.montant || 0));
+  rets.forEach((c) => ajoute(c.membre_id, "retards", +c.montant || 0));
+  ams.forEach((c) => ajoute(c.membre_id, "amendes", +c.montant || 0));
+  tcots.filter((c) => actives.has(c.tontine_id)).forEach((c) => ajoute(c.membre_id, "tontine", Math.max(0, (+c.montant_du || 0) - (+c.montant_paye || 0))));
+  projs.filter((p) => !p.projets || p.projets.statut !== "cloture").forEach((p) => ajoute(p.membre_id, "projets", +p.solde_restant || 0));
+  const actifs = new Set((await sbGet("membres", `association_id=eq.${assoc.id}&statut=eq.actif&select=id`)).map((m) => m.id));
+  const ids = Object.keys(du).filter((id) => actifs.has(id));
+  if (ids.length) {
+    await PUSH.envoyerAuxMembres(ids, (mid) => {
+      const d = du[mid], total = Object.values(d).reduce((s, v) => s + v, 0);
+      const detail = Object.keys(d).map((k) => k + " " + PUSH.montant(d[k], assoc.devise)).join(", ");
+      return { title: "💳 Rappel — " + assoc.nom, body: "Vous devez actuellement " + PUSH.montant(total, assoc.devise) + " (" + detail + "). Réglez ou déclarez votre paiement dans l'application.",
+        url: PUSH.APP + "/?onglet=finances#app", tag: "dettes-" + assoc.id };
+    });
+  }
+  await sbUpsert("notif_daily_state", { association_id: assoc.id, type: "push_dettes", last_date: td() });
+}
+
+// Veille de la date limite d'un vote : relance ceux qui n'ont pas encore voté
+async function traiterVotesRelance(assoc) {
+  const demain = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const votes = await sbGet("votes", `association_id=eq.${assoc.id}&statut=eq.ouvert&date_limite=eq.${demain}&select=id,titre`);
+  if (!votes.length) return;
+  const etat = await sbGet("notif_daily_state", `association_id=eq.${assoc.id}&type=eq.push_votes&select=last_date`);
+  if (etat.length && etat[0].last_date === td()) return; // déjà relancé aujourd'hui
+  await sbUpsert("notif_daily_state", { association_id: assoc.id, type: "push_votes", last_date: td() });
+  const actifs = (await sbGet("membres", `association_id=eq.${assoc.id}&statut=eq.actif&select=id`)).map((m) => m.id);
+  for (const v of votes) {
+    const deja = new Set((await sbGet("votes_reponses", `vote_id=eq.${v.id}&select=membre_id`)).map((x) => x.membre_id));
+    await PUSH.envoyerAuxMembres(actifs.filter((id) => !deja.has(id)), () => ({
+      title: "🗳️ Dernier jour demain — " + assoc.nom,
+      body: "Vous n'avez pas encore voté : « " + PUSH.court(v.titre, 80) + " ».",
+      url: PUSH.APP + "/?onglet=votes#app", tag: "vote-" + v.id,
+    }));
+  }
+}
 
 function td() {
   return new Date().toISOString().slice(0, 10);
@@ -104,7 +212,7 @@ async function traiterReunions(assoc) {
   const dans3j = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
   const reunions = await sbGet(
     "reunions",
-    `association_id=eq.${assoc.id}&date_reunion=gte.${td()}&date_reunion=lte.${dans3j}&or=(rappel_envoye.eq.false,rappel_j1_envoye.eq.false)&select=id,titre,date_reunion,lieu,rappel_envoye,rappel_j1_envoye`
+    `association_id=eq.${assoc.id}&date_reunion=gte.${td()}&date_reunion=lte.${dans3j}&or=(rappel_envoye.eq.false,rappel_j1_envoye.eq.false)&select=id,titre,date_reunion,lieu,heure_debut,notes,hote_membre_id,rappel_envoye,rappel_j1_envoye`
   );
   if (!reunions.length) return;
 
@@ -124,6 +232,8 @@ async function traiterReunions(assoc) {
         await envoyerWhatsApp(m.tel, "rappel_reunion", [dateStr, lieu], assoc.nom);
       }
       await sbPatch("reunions", `id=eq.${r.id}`, { rappel_envoye: true });
+      await sansRisque("réunion", () => pushReunion(assoc, r, "annonce"));
+      r._annonceAujourdhui = true;
     }
 
     if (diffJours === 1 && !r.rappel_j1_envoye) {
@@ -131,6 +241,8 @@ async function traiterReunions(assoc) {
         await envoyerEmail(m.email, `⏰ Rappel — Réunion DEMAIN — ${assoc.nom}`, "rappel_reunion_j1", { assoc: assoc.nom, date: dateStr, heure, lieu });
       }
       await sbPatch("reunions", `id=eq.${r.id}`, { rappel_j1_envoye: true });
+      // Le jour même de l annonce (rappel = 1 jour), pas de deuxième notification
+      if (!r._annonceAujourdhui) await sansRisque("réunion veille", () => pushReunion(assoc, r, "veille"));
     }
   }
 }
@@ -179,6 +291,11 @@ async function traiterTontine(assoc) {
         lieu,
       });
       await envoyerWhatsApp(mb.tel, "rappel_tontine", [`${t.montant_gain} ${sym}`, dateStr], assoc.nom);
+      await sansRisque("tontine", () => PUSH.envoyerAuxMembres([mb.id], () => ({
+        title: "🎰 Votre tour de tontine — " + assoc.nom,
+        body: "Vous recevez " + PUSH.montant(t.montant_gain, assoc.devise) + " à la réunion du " + PUSH.dateFr(r.date_reunion) + ".",
+        url: PUSH.APP + "/?onglet=tontine#app", tag: "tontine-" + t.id,
+      })));
       await sbPatch("tontine_tirage", `id=eq.${t.id}`, { rappel_envoye: true });
     }
   }
@@ -249,6 +366,11 @@ async function traiterProjets(assoc) {
         date_limite: dateLimiteStr,
       });
       await envoyerWhatsApp(mb.tel, "rappel_projet", [p.nom, `${pp.solde_restant} ${sym}`, String(diffJours)], assoc.nom);
+      await sansRisque("projet", () => PUSH.envoyerAuxMembres([mb.id], () => ({
+        title: "⏳ Projet « " + PUSH.court(p.nom, 40) + " » — " + assoc.nom,
+        body: "Il vous reste " + PUSH.montant(pp.solde_restant, assoc.devise) + " à payer, avant le " + dateLimiteStr + " (" + diffJours + " jour(s)).",
+        url: PUSH.APP + "/?onglet=finances#app", tag: "projet-" + pp.id,
+      })));
       await sbPatch("projets_participants", `id=eq.${pp.id}`, { rappel_delai_envoye: true });
     }
   }
@@ -304,6 +426,8 @@ exports.handler = async function () {
       await traiterCotisations(assoc);
       await traiterProjets(assoc);
       await traiterDeclarationsEnAttente(assoc);
+      await sansRisque("dettes", () => traiterDettesPush(assoc));
+      await sansRisque("votes", () => traiterVotesRelance(assoc));
     } catch (e) {
       console.error("[rappels] erreur association", assoc.id, e.message);
     }
