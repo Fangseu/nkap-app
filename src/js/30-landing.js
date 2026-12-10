@@ -37,6 +37,9 @@ document.addEventListener('DOMContentLoaded',function(){
   if(window.location.hash==='#app'){
     if(lp)lp.style.display='none';
     initSB(SB_URL,SB_KEY);
+  }else if(typeof _nkRetourAuth==='function'&&_nkRetourAuth()){
+    // Retour d'un lien email (mot de passe oublié) : la connexion est lancée par 01-noyau
+    if(lp)lp.style.display='none';
   }
 });
 // showSS override removed - landing handled in showSS directly

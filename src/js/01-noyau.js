@@ -710,7 +710,7 @@ window.addEventListener("DOMContentLoaded",function(){
   if(col)col.addEventListener("input",function(ev){var h=E("cf-col-hex");if(h)h.value=ev.target.value;nkPalette(ev.target.value);});
   // Only auto-init if coming back from app (hash set) or no landing page
   var lp0=E("landing-page");
-  if(!lp0 || window.location.hash==='#app' || window.location.hash==='#reset-password'){
+  if(!lp0 || window.location.hash==='#app' || window.location.hash==='#reset-password' || _nkRetourAuth()){
     initSB(SB_URL,SB_KEY);
   }
 });
@@ -766,13 +766,41 @@ function _installerLecturePaginee(){
   proto._nkPagine=true;
   sb._lecturePaginee=true;
 }
+// ── Retour d'un lien email Supabase (mot de passe oublié…) ─────────────────
+// Le lien ramène sur l'app avec les jetons dans l'adresse (#access_token=…&type=recovery,
+// ou ?code=…, ou #error_code=… si le lien a expiré). Sans ce test, l'app restait sur la
+// page d'accueil sans se connecter : « je clique le lien, rien ne se passe » (10/12/2026).
+function _nkRetourAuth(){
+  var h=window.location.hash||"",s=window.location.search||"";
+  return /access_token=|type=recovery|error_code=|error_description=/.test(h)||/[?&](code|error_description)=/.test(s);
+}
+function _nkPreparerRetourAuth(){
+  var h=window.location.hash||"";
+  // Anciens liens « …#reset-password#access_token=… » : supabase-js ne lit pas un double #
+  if(h.indexOf("#reset-password#")===0){h="#"+h.slice("#reset-password#".length);history.replaceState(null,"",window.location.pathname+window.location.search+h);}
+  if(/type=recovery/.test(h))window._nkRecovery=true;
+  var m=h.match(/error_description=([^&]*)/)||(window.location.search||"").match(/error_description=([^&]*)/);
+  if(m){
+    window._nkAuthErreur=/expired|invalid/i.test(decodeURIComponent(m[1].replace(/\+/g," ")))
+      ?"Ce lien a expiré ou a déjà été utilisé. Cliquez sur « Mot de passe oublié » pour en recevoir un nouveau."
+      :"Le lien n'a pas pu être utilisé ("+decodeURIComponent(m[1].replace(/\+/g," "))+"). Redemandez-en un nouveau.";
+    history.replaceState(null,"",window.location.pathname+"#app");
+  }
+}
+function _nkOuvrirNouveauMdp(){
+  if(window._nkMdpOuvert)return;
+  window._nkMdpOuvert=true;
+  ouvrirFormulaireNouveauMdp();
+}
 function initSB(url,key){
   loadSBScript(function(){
+    _nkPreparerRetourAuth();
     sb=window.supabase.createClient(url,key);
     _installerLecturePaginee();
     _installerGardeLectureSeule();
     sb.auth.getSession().then(function(res){
-      if(res.data&&res.data.session){CU=res.data.session.user;chargeD();}
+      if(window._nkAuthErreur){var msgErr=window._nkAuthErreur;window._nkAuthErreur=null;setTimeout(function(){alert(msgErr);},300);}
+      if(res.data&&res.data.session){CU=res.data.session.user;chargeD();if(window._nkRecovery)_nkOuvrirNouveauMdp();}
       else if(window._lpLogin){
         // Connexion lancée depuis la page d'accueil : on reste sur l'accueil (pas d'ancien écran de connexion)
         var c=window._lpLogin;window._lpLogin=null;lpSignIn(c);
@@ -782,7 +810,7 @@ function initSB(url,key){
     sb.auth.onAuthStateChange(function(event,session){
       if(event==="PASSWORD_RECOVERY"){
         // L'utilisateur a cliqué le lien de reset — afficher le formulaire de nouveau mdp
-        ouvrirFormulaireNouveauMdp();
+        _nkOuvrirNouveauMdp();
         return;
       }
       if(event==="SIGNED_IN"&&session&&!CU){CU=session.user;chargeD();}

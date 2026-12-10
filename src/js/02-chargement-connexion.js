@@ -473,7 +473,8 @@ function envoyerLienReinit(){
   }
   if(btn){btn.disabled=true;btn.textContent='Envoi…';}
   // URL de redirection après reset — l'app elle-même
-  var redirectUrl=window.location.origin+window.location.pathname+'#reset-password';
+  // Sans « #… » : Supabase ajoute lui-même #access_token=…&type=recovery (un double # cassait le lien)
+  var redirectUrl=window.location.origin+window.location.pathname;
   sb.auth.resetPasswordForEmail(email,{redirectTo:redirectUrl}).then(function(r){
     if(btn){btn.disabled=false;btn.textContent='Envoyer le lien';}
     if(r.error){
