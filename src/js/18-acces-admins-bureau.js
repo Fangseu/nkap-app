@@ -68,7 +68,7 @@ function inviterMembre(){
 
     // Déjà pré-enregistré mais pas encore connecté → juste ré-afficher le message
     if(existant&&!existant.auth_user_id){
-      ouvrirModalInvitation(prenom,nom,emailN);
+      envoyerBienvenue(prenom,emailN);ouvrirModalInvitation(prenom,nom,emailN,true);
       return;
     }
 
@@ -90,13 +90,19 @@ function inviterMembre(){
         }
         return;
       }
-      ouvrirModalInvitation(prenom,nom,emailN);
+      envoyerBienvenue(prenom,emailN);ouvrirModalInvitation(prenom,nom,emailN,true);
       chargeAccesMembres();
     });
   });
 }
 
-function ouvrirModalInvitation(prenom,nom,email){
+// E-mail de bienvenue = invitation à créer son compte (renvoyé si l'admin réactive un accès en attente)
+function envoyerBienvenue(prenom,email){
+  if(!CA||!email)return;
+  envoyerEmail(email,'👋 Bienvenue dans '+CA.nom+' — créez votre compte Nkap.','bienvenue',{assoc:CA.nom,prenom:prenom||'',email:email});
+}
+
+function ouvrirModalInvitation(prenom,nom,email,mailEnvoye){
   var lien=window.location.origin+window.location.pathname;
   var msg=
     "Bonjour "+prenom+",\n\n"+
@@ -122,7 +128,8 @@ function ouvrirModalInvitation(prenom,nom,email){
     '<div style="font-size:14px;font-weight:700;color:var(--text)">✅ Accès activé — '+prenom+' '+nom+'</div>'+
     '<button onclick="E(\'acces-msg-invitation\').innerHTML=\'\'" style="background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;line-height:1">×</button>'+
     '</div>'+
-    '<p style="font-size:13px;color:var(--text2);margin:0 0 10px">Copiez ce message et transmettez-le au membre (WhatsApp, SMS, email…) :</p>'+
+    (mailEnvoye?'<p style="font-size:13px;color:var(--green);margin:0 0 8px">📧 E-mail d\'invitation envoyé à <strong>'+esc(email)+'</strong>.</p>':'')+
+    '<p style="font-size:13px;color:var(--text2);margin:0 0 10px">'+(mailEnvoye?'Vous pouvez aussi lui transmettre ce message (WhatsApp, SMS…) :':'Copiez ce message et transmettez-le au membre (WhatsApp, SMS, email…) :')+'</p>'+
     '<textarea id="inv-msg-txt" readonly style="width:100%;height:200px;font-size:12px;font-family:monospace;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px;color:var(--text);resize:vertical;box-sizing:border-box;line-height:1.6">'+msg+'</textarea>'+
     '<button onclick="copierInvitation()" style="margin-top:10px;width:100%;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:11px;font-size:13px;font-weight:700;cursor:pointer">📋 Copier le message</button>'+
     '</div>';

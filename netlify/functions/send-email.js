@@ -43,6 +43,14 @@ function esc(s) {
   return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+// Étape numérotée (e-mail de bienvenue) ; html déjà échappé par l'appelant
+function etape(n, html) {
+  return `<tr>
+    <td style="padding:10px 10px 10px 0;vertical-align:top;width:28px"><span style="display:inline-block;width:24px;height:24px;line-height:24px;border-radius:12px;background:${INDIGO};color:#ffffff;font-size:13px;font-weight:800;text-align:center">${n}</span></td>
+    <td style="padding:10px 0;color:${TEXT};font-size:14px;line-height:1.45;text-align:left">${html}</td>
+  </tr>`;
+}
+
 function ligneCard(label, valeur) {
   if (valeur === undefined || valeur === null || valeur === "") return "";
   return `<tr>
@@ -81,13 +89,19 @@ function badge(texte, couleur) {
 function contenuTemplate(template, data) {
   data = data || {};
   switch (template) {
+    // Envoyé quand l'admin crée la fiche : le membre n'a PAS encore de compte → lui dire comment le créer
     case "bienvenue":
       return {
         icone: "👋",
-        titre: "Bienvenue !",
-        souslitre: `Votre compte ${esc(data.assoc)} est prêt`,
-        lignes: "",
-        cloture: "Connectez-vous dès maintenant à votre espace membre.",
+        titre: "Bienvenue" + (data.prenom ? ", " + esc(data.prenom) : "") + " !",
+        souslitre: "Tu es membre de l'association <strong>" + esc(data.assoc || "") + "</strong> sur Nkap. Voici comment nous rejoindre :",
+        lignes:
+          etape(1, "Ouvre l'application avec le bouton ci-dessous.") +
+          etape(2, "Clique sur <strong>«&nbsp;Créer un compte&nbsp;»</strong> et laisse le champ «&nbsp;Nom de l'association&nbsp;» vide.") +
+          etape(3, "Utilise exactement cette adresse e-mail : <strong>" + esc(data.email || "celle qui a reçu ce message") + "</strong>, puis choisis un mot de passe (8 caractères minimum).") +
+          etape(4, "Accepte les <strong>notifications</strong> quand l'application te les propose. Sur iPhone, ajoute d'abord Nkap. à l'écran d'accueil (bouton Partager → «&nbsp;Sur l'écran d'accueil&nbsp;»)."),
+        cloture: "Dans ton espace : ce que tu dois, les prochaines réunions, ton tour de tontine, et la déclaration de tes paiements. Une question ? Adresse-toi au bureau de " + esc(data.assoc || "l'association") + ".",
+        bouton: "Créer mon compte →",
       };
     case "paiement_valide":
       return {
@@ -280,7 +294,7 @@ function buildHtml(template, data) {
   const appUrl = process.env.APP_URL;
   const bouton = appUrl
     ? `<table cellpadding="0" cellspacing="0" style="margin:24px auto 0"><tr><td style="border-radius:10px;background:${VERT_H1}">
-         <a href="${esc(appUrl)}" style="display:inline-block;padding:12px 26px;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;font-family:Arial,sans-serif">Ouvrir mon espace →</a>
+         <a href="${esc(appUrl)}" style="display:inline-block;padding:12px 26px;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;font-family:Arial,sans-serif">${esc(c.bouton || "Ouvrir mon espace →")}</a>
        </td></tr></table>`
     : "";
 
@@ -359,6 +373,53 @@ function isInternalCall(event) {
   return !!key && !!expected && key === expected;
 }
 
+// ── Notification d'abord, e-mail ensuite ─────────────────────────────────────
+// Pour ne pas doubler les messages : quand le destinataire a activé les notifications
+// (push_subscriptions), les e-mails qui ont une notification équivalente ne partent pas.
+// Toujours envoyés par e-mail : tour de tontine (tour_tontine, rappel_tontine), bilan de
+// fin d'année (bilan_saison), et tout ce qui n'a pas de notification (échanges de tour,
+// Vente Argent, élections, bienvenue, contrôle des comptes…).
+const DOUBLE_PAR_PUSH = new Set([
+  "rappel_reunion", "rappel_reunion_j1", "rappel_reunion_h2", "rappel_cotisation", "rappel_projet",
+  "rappel_declarations", "rappel_adhesion", "sanction", "nouveau_vote", "resultat_vote",
+]);
+// Modèles partagés avec la Vente Argent (sans notification) : seulement si l'appelant le précise
+const DOUBLE_SI_PRECISE = new Set(["paiement_valide", "gain_verse"]);
+
+function emailRemplaceParPush(template, data) {
+  if (DOUBLE_PAR_PUSH.has(template)) return true;
+  return DOUBLE_SI_PRECISE.has(template) && !!(data && data.push_couvert);
+}
+
+// Le destinataire (fiche membre ou compte, par e-mail) a-t-il au moins un appareil abonné ?
+// En cas de doute ou d'erreur : false → l'e-mail part (on ne perd jamais un message).
+async function aDesNotifications(email) {
+  const url = process.env.SUPABASE_URL, cle = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const em = String(email || "").trim().toLowerCase();
+  if (!url || !cle || !em || /[,()*]/.test(em)) return false;
+  const h = { apikey: cle, Authorization: "Bearer " + cle };
+  const lire = async (chemin) => { const r = await fetch(url + "/rest/v1/" + chemin, { headers: h }); if (!r.ok) throw new Error(r.status); return r.json(); };
+  try {
+    const q = encodeURIComponent(em);
+    const [mbs, us] = await Promise.all([
+      lire("membres?email=ilike." + q + "&select=id,email"),
+      lire("utilisateurs?email=ilike." + q + "&select=auth_user_id,email"),
+    ]);
+    // ilike : « _ » est un joker → re-vérification exacte
+    const mIds = mbs.filter((x) => String(x.email || "").trim().toLowerCase() === em).map((x) => x.id);
+    const uIds = us.filter((x) => String(x.email || "").trim().toLowerCase() === em && x.auth_user_id).map((x) => x.auth_user_id);
+    const ou = [];
+    if (mIds.length) ou.push("membre_id.in.(" + mIds.join(",") + ")");
+    if (uIds.length) ou.push("auth_user_id.in.(" + uIds.join(",") + ")");
+    if (!ou.length) return false;
+    const subs = await lire("push_subscriptions?or=(" + ou.join(",") + ")&select=id&limit=1");
+    return subs.length > 0;
+  } catch (e) {
+    console.warn("[send-email] vérification notifications impossible :", e.message);
+    return false;
+  }
+}
+
 exports.handler = async function (event) {
   const headers = {
     "Content-Type": "application/json",
@@ -399,6 +460,11 @@ exports.handler = async function (event) {
     return { statusCode: 400, headers, body: JSON.stringify({ success: false, error: "Champs 'to' et 'subject' requis" }) };
   }
 
+  if (typeof to === "string" && emailRemplaceParPush(template, data) && (await aDesNotifications(to))) {
+    console.log("[send-email] remplacé par la notification :", template);
+    return { statusCode: 200, headers, body: JSON.stringify({ success: true, skipped: "notification" }) };
+  }
+
   // EMAIL_FROM au format "Nom <email>" ou juste "email" — Brevo veut les 2 champs séparés,
   // et l'adresse doit correspondre à un expéditeur validé dans Brevo (Paramètres → Expéditeurs).
   const fromRaw = process.env.EMAIL_FROM || "Nkap. <fangseu@gmail.com>";
@@ -406,7 +472,8 @@ exports.handler = async function (event) {
   const senderName = fromMatch ? fromMatch[1].trim() || "Nkap." : "Nkap.";
   const senderEmail = fromMatch ? fromMatch[2].trim() : fromRaw.trim();
 
-  const html = buildHtml(template, data);
+  // Bienvenue : l'adresse à utiliser pour créer le compte = celle qui reçoit l'e-mail
+  const html = buildHtml(template, template === "bienvenue" && typeof to === "string" ? Object.assign({ email: to }, data) : data);
 
   try {
     const r = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -432,3 +499,5 @@ exports.handler = async function (event) {
     return { statusCode: 500, headers, body: JSON.stringify({ success: false, error: String(e.message || e) }) };
   }
 };
+
+exports._test = { emailRemplaceParPush, aDesNotifications };

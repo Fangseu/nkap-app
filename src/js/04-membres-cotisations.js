@@ -132,14 +132,9 @@ function saveMembre(){
         toastErr('Erreur: '+r.error.message);return;
       }
       var newId=r.data.id;
-      var _emailBienvenue=gV("mm-email")||null;
-      var _prenomBienvenue=gV("mm-prenom")||'';
+      // L'e-mail de bienvenue part à l'activation de l'accès (Accès membres → inviterMembre), pas ici :
+      // sans accès activé, le membre ne pourrait pas encore créer son compte.
       sb.from("fonds_adhesion").insert({association_id:CA.id,membre_id:newId,solde:0}).then(function(){
-        // Email de bienvenue
-        if(_emailBienvenue){
-          envoyerEmail(_emailBienvenue,'👋 Bienvenue dans '+esc(CA.nom)+' — Nkap.','bienvenue',
-            {assoc:CA.nom,prenom:_prenomBienvenue});
-        }
         finalize(newId);
       });
     });

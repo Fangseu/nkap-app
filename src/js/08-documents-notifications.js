@@ -189,13 +189,13 @@ function envoyerEmail(email, subject, template, data){
   });
 }
 
-function notifierEmailPaiement(membreId, type, montant, sym){
+function notifierEmailPaiement(membreId, type, montant, sym, pushCouvert){
   if(!CA)return;
   var mb=MC.find(function(x){return x.id===membreId;});
   if(!mb||!mb.email)return;
   var dateStr=new Date().toLocaleDateString('fr-FR');
   envoyerEmail(mb.email,'✅ Paiement validé — '+CA.nom,'paiement_valide',
-    {assoc:CA.nom,membre:mb.prenom+' '+mb.nom,montant:montant+' '+sym,type:type,date:dateStr});
+    {assoc:CA.nom,membre:mb.prenom+' '+mb.nom,montant:montant+' '+sym,type:type,date:dateStr,push_couvert:!!pushCouvert});
 }
 
 function notifierEmailRappelCotisation(membreId, mois, montant, sym){
@@ -239,7 +239,7 @@ function notifierEmailGainVerse(membreId, montant, sym){
   if(!mb||!mb.email)return;
   var dateStr=new Date().toLocaleDateString('fr-FR');
   envoyerEmail(mb.email,'💰 Gain tontine versé — '+CA.nom,'gain_verse',
-    {assoc:CA.nom,membre:mb.prenom+' '+mb.nom,montant:montant+' '+sym,date:dateStr});
+    {assoc:CA.nom,membre:mb.prenom+' '+mb.nom,montant:montant+' '+sym,date:dateStr,push_couvert:true});
 }
 
 function notifierEmailEchangeRecu(membreAccepteurId, nomDemandeur, moisDem, moisAcc, raison){

@@ -163,7 +163,7 @@ async function traiterConfirmationsTontine(assoc, jour = td()) {
 // NULL (défaut) = rien. Cycle = 2e samedi d'octobre (même règle que ds2() dans l'app).
 // Échéance = réunion du dernier mois du délai (mois de début compris), sinon 2e samedi de ce mois.
 //  • ouverture : une adhésion « à payer » (note « Augmentation annuelle AAAA ») par membre actif
-//  • rappels : mi-parcours, J-7, veille, jour J — notification si abonné, sinon email
+//  • rappels : ouverture, mi-parcours et jour J seulement — notification si abonné, sinon email
 //  • après l'échéance : amende « Intérêts de retard » = taux % du montant par mois de retard
 //    commencé (intérêt simple), tant que l'adhésion n'est pas payée (max 12).
 function deuxiemeSamedi(annee, mois0) {
@@ -260,7 +260,7 @@ async function traiterAdhesionAnnuelle(assoc, jour = td()) {
       const total = Math.round((Date.parse(echeance) - Date.parse(debut)) / 86400000);
       const mi = new Date(Date.parse(debut + "T12:00:00Z") + Math.floor(total / 2) * 86400000).toISOString().slice(0, 10);
       const reste = Math.round((Date.parse(echeance) - Date.parse(jour)) / 86400000);
-      const jourJ = reste === 0, rappel = jourJ || reste === 1 || reste === 7 || jour === mi;
+      const jourJ = reste === 0, rappel = jourJ || jour === mi;
       const vague = ouverts.length ? ouverts : rappel ? impayes : [];
       if (vague.length) {
         await sbUpsert("notif_daily_state", { association_id: assoc.id, type: "adhesion_rappel", last_date: jour });

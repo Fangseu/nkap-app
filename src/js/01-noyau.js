@@ -650,7 +650,7 @@ function validerDeclaration(declId,membreId,type,montant,datePaie,cotisationId){
     var sym2=(CA&&CA.devise)?({EUR:"€",USD:"$",GBP:"£",XAF:"FCFA",XOF:"CFA"}[CA.devise]||CA.devise):"€";
     var mt=res.montant!=null?+res.montant:montant;
     notifierWAPaiement(membreId,res.type||type,mt,sym2);
-    notifierEmailPaiement(membreId,res.type||type,mt,sym2);
+    notifierEmailPaiement(membreId,res.type||type,mt,sym2,true); // notification « paiement validé » déjà envoyée par le déclencheur
   },function(e){delete _declEnCours[declId];toastErr("Erreur réseau : validation non effectuée.");chargeDeclarations();});
 }
 function refuserDeclaration(declId){

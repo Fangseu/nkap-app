@@ -1168,16 +1168,29 @@
           <div class="form-grid">
             <div class="form-group">
               <label>Fréquence</label>
-              <select id="conf-recur-freq">
+              <select id="conf-recur-freq" onchange="majRythmeReunions()">
                 <option value="">Désactivé</option>
-                <option value="mensuelle">Mensuelle (1 fois/mois)</option>
-                <option value="bimensuelle">Bimensuelle (2 fois/mois)</option>
-                <option value="trimestrielle">Trimestrielle (1 fois/trimestre)</option>
+                <option value="bimensuelle">2 fois par mois</option>
+                <option value="mensuelle">Tous les mois</option>
+                <option value="tous_2_mois">Tous les 2 mois</option>
+                <option value="trimestrielle">Tous les 3 mois</option>
+                <option value="tous_4_mois">Tous les 4 mois</option>
+                <option value="semestrielle">Tous les 6 mois</option>
+                <option value="annuelle">1 fois par an</option>
+              </select>
+            </div>
+            <div class="form-group" id="conf-recur-ref-wrap" style="display:none">
+              <label>Mois de départ du rythme</label>
+              <select id="conf-recur-ref" onchange="majRythmeReunions()">
+                <option value="0">Janvier</option><option value="1">Février</option><option value="2">Mars</option>
+                <option value="3">Avril</option><option value="4">Mai</option><option value="5">Juin</option>
+                <option value="6">Juillet</option><option value="7">Août</option><option value="8">Septembre</option>
+                <option value="9" selected>Octobre</option><option value="10">Novembre</option><option value="11">Décembre</option>
               </select>
             </div>
             <div class="form-group">
               <label>Règle de date</label>
-              <select id="conf-recur-regle">
+              <select id="conf-recur-regle" onchange="toggleJourFixe();majRythmeReunions()">
                 <option value="premier_samedi">1er samedi du mois</option>
                 <option value="deuxieme_samedi">2ème samedi du mois</option>
                 <option value="troisieme_samedi">3ème samedi du mois</option>
@@ -1239,6 +1252,7 @@
               </select>
             </div>
           </div>
+          <div id="conf-recur-resume" style="font-size:12px;color:var(--text2);margin-top:4px"></div>
           <button onclick="sauverRecurrence();genererReunionsRecurrentes()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer;margin-top:8px">💾 Enregistrer &amp; Générer</button>
           <div id="recur-result" style="margin-top:10px;font-size:13px;color:var(--green)"></div>
         </div>

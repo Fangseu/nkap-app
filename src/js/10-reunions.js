@@ -18,7 +18,33 @@ function initRecurrence(){
   if(E('conf-recur-hote'))E('conf-recur-hote').value=conf.hote||'aucun';
   if(E('conf-recur-rappel'))E('conf-recur-rappel').value=conf.rappel||2;
   if(E('conf-recur-avance'))E('conf-recur-avance').value=conf.avance||2;
+  if(E('conf-recur-ref'))E('conf-recur-ref').value=conf.mois_ref!=null?conf.mois_ref:9;
   toggleJourFixe();
+  majRythmeReunions();
+}
+
+// Rythme en mois (null = pas un rythme « tous les N mois »)
+var RYTHME_MOIS={mensuelle:1,tous_2_mois:2,trimestrielle:3,tous_4_mois:4,semestrielle:6,annuelle:12};
+// Le mois (0-11) de l'année a fait-il partie du rythme ? Ancré sur un mois fixe (mois_ref),
+// pour que les mois ne changent pas selon le jour où l'on clique sur « Générer ».
+function moisDansRythme(conf,annee,mois){
+  var n=RYTHME_MOIS[conf.freq];
+  if(!n)return true;
+  var ref=conf.mois_ref!=null?+conf.mois_ref:9;
+  return (((annee*12+mois)-ref)%n+n)%n===0;
+}
+function majRythmeReunions(){
+  var freq=(E('conf-recur-freq')||{}).value,n=RYTHME_MOIS[freq];
+  var w=E('conf-recur-ref-wrap');if(w)w.style.display=n&&n>1?'':'none';
+  var z=E('conf-recur-resume');if(!z)return;
+  var regle=(E('conf-recur-regle')||{}).value||'';
+  if(!freq){z.textContent='';return;}
+  if(regle.indexOf('tous_')===0){z.textContent='Avec la règle « Tous les … », une réunion chaque semaine (la fréquence n\'est pas utilisée).';return;}
+  if(!n||n===1){z.textContent=freq==='bimensuelle'?'Deux réunions par mois (la 2e environ 15 jours après la 1re).':'Une réunion chaque mois.';return;}
+  var M=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+  var ref=+((E('conf-recur-ref')||{}).value||9),l=[];
+  for(var i=0;i<12;i+=n)l.push(M[(ref+i)%12]);
+  z.textContent='Réunions en : '+l.join(', ')+'.';
 }
 
 function toggleJourFixe(){
@@ -36,7 +62,8 @@ function sauverRecurrence(){
     lieu:gV('conf-recur-lieu')||'',
     hote:gV('conf-recur-hote')||'aucun',
     rappel:parseEntier(gV('conf-recur-rappel'),{fallback:0,min:0,max:30}),
-    avance:parseEntier(gV('conf-recur-avance'),{fallback:2,min:0,max:30})
+    avance:parseEntier(gV('conf-recur-avance'),{fallback:2,min:0,max:30}),
+    mois_ref:parseEntier(gV('conf-recur-ref'),{fallback:9,min:0,max:11})
   };
   // Sauvegarder dans Supabase (colonne config_recurrence de l'association)
   if(CA&&CA.id){
@@ -122,15 +149,14 @@ function genererReunionsRecurrentes(){
       var d=new Date(dStart);
       while(d.getDay()!==joursHebdo[conf.regle])d.setDate(d.getDate()+1);
       while(d<=dEnd){dates.push(new Date(d));d.setDate(d.getDate()+7);}
-    } else if(conf.freq==='mensuelle'){
-      dates.push(dateSelon(conf.regle,conf.jour,annee,mois));
+    } else if(RYTHME_MOIS[conf.freq]){
+      // Tous les N mois (1, 2, 3, 4, 6, 12), ancré sur le mois de départ
+      if(moisDansRythme(conf,annee,mois))dates.push(dateSelon(conf.regle,conf.jour,annee,mois));
     } else if(conf.freq==='bimensuelle'){
       var d1=dateSelon(conf.regle,conf.jour,annee,mois);
       var d2=new Date(d1);d2.setDate(d2.getDate()+15);
       dates.push(d1);
       if(d2.getMonth()===mois)dates.push(d2);
-    } else if(conf.freq==='trimestrielle'){
-      if(m%3===0)dates.push(dateSelon(conf.regle,conf.jour,annee,mois));
     }
   }
 
