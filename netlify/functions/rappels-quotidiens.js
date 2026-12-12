@@ -137,6 +137,180 @@ async function traiterVotesRelance(assoc) {
   }
 }
 
+// Tontine : chaque jour, rappel au gagnant tant qu'il n'a pas confirmé la réception de son gain
+async function traiterConfirmationsTontine(assoc, jour = td()) {
+  const dist = await sbGet("tontine_distributions", `association_id=eq.${assoc.id}&statut=eq.verse&confirme_par_beneficiaire=eq.false&select=id,membre_id,montant,date_versement`);
+  // Le jour même du versement, la notification immédiate (déclencheur) suffit
+  const aRelancer = dist.filter((d) => d.membre_id && (!d.date_versement || d.date_versement < jour));
+  if (!aRelancer.length) return;
+  const etat = await sbGet("notif_daily_state", `association_id=eq.${assoc.id}&type=eq.push_tontine_conf&select=last_date`);
+  if (etat.length && etat[0].last_date === jour) return; // déjà relancé aujourd'hui
+  await sbUpsert("notif_daily_state", { association_id: assoc.id, type: "push_tontine_conf", last_date: jour });
+  const actifs = new Set((await sbGet("membres", `association_id=eq.${assoc.id}&statut=eq.actif&select=id`)).map((m) => m.id));
+  const parMembre = {};
+  aRelancer.filter((d) => actifs.has(d.membre_id)).forEach((d) => { (parMembre[d.membre_id] ||= []).push(d); });
+  await PUSH.envoyerAuxMembres(Object.keys(parMembre), (mid) => {
+    const l = parMembre[mid], total = l.reduce((x, d) => x + (+d.montant || 0), 0);
+    return { title: "💰 Confirmez la réception de votre gain — " + assoc.nom,
+      body: "Le versement de " + PUSH.montant(total, assoc.devise) + " est enregistré" + (l[0].date_versement ? " depuis le " + PUSH.dateFr(l[0].date_versement) : "") +
+        " mais vous n'avez pas encore confirmé l'avoir reçu. Ouvrez votre espace, onglet Tontine.",
+      url: PUSH.APP + "/?onglet=tontine#app", tag: "tont-conf-" + mid };
+  });
+}
+
+// ── Fonds d'adhésion : augmentation annuelle (règle PROPRE à l'association) ─────────────
+// associations.regle_adhesion = {"mode":"annuelle","montant":50,"delai_mois":3,"taux":10,"depuis":2027}
+// NULL (défaut) = rien. Cycle = 2e samedi d'octobre (même règle que ds2() dans l'app).
+// Échéance = réunion du dernier mois du délai (mois de début compris), sinon 2e samedi de ce mois.
+//  • ouverture : une adhésion « à payer » (note « Augmentation annuelle AAAA ») par membre actif
+//  • rappels : mi-parcours, J-7, veille, jour J — notification si abonné, sinon email
+//  • après l'échéance : amende « Intérêts de retard » = taux % du montant par mois de retard
+//    commencé (intérêt simple), tant que l'adhésion n'est pas payée (max 12).
+function deuxiemeSamedi(annee, mois0) {
+  const d = new Date(Date.UTC(annee, mois0, 1));
+  while (d.getUTCDay() !== 6) d.setUTCDate(d.getUTCDate() + 1);
+  d.setUTCDate(d.getUTCDate() + 7);
+  return d.toISOString().slice(0, 10);
+}
+function cycleAdhesion(jour) {
+  const y = +jour.slice(0, 4), s = deuxiemeSamedi(y, 9);
+  return jour >= s ? { annee: y, debut: s } : { annee: y - 1, debut: deuxiemeSamedi(y - 1, 9) };
+}
+function ajouterMois(dateStr, n) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const x = new Date(Date.UTC(y, m - 1 + n, 1));
+  const fin = new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 0)).getUTCDate();
+  x.setUTCDate(Math.min(d, fin));
+  return x.toISOString().slice(0, 10);
+}
+const lendemain = (j) => new Date(Date.parse(j + "T12:00:00Z") + 86400000).toISOString().slice(0, 10);
+
+async function echeanceAdhesion(assoc, debut, delaiMois) {
+  const mois = ajouterMois(debut.slice(0, 7) + "-01", delaiMois - 1);
+  const reu = await sbGet("reunions", `association_id=eq.${assoc.id}&date_reunion=gte.${mois}&date_reunion=lt.${ajouterMois(mois, 1)}&select=date_reunion&order=date_reunion.asc&limit=1`);
+  return reu.length ? reu[0].date_reunion : deuxiemeSamedi(+mois.slice(0, 4), +mois.slice(5, 7) - 1);
+}
+
+async function sbInsert(path, rows) {
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, {
+    method: "POST",
+    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json", Prefer: "return=representation" },
+    body: JSON.stringify(rows),
+  });
+  if (!r.ok) throw new Error(`INSERT ${path} → ${r.status} ${await r.text()}`);
+  return r.json();
+}
+
+async function traiterAdhesionAnnuelle(assoc, jour = td()) {
+  const r = assoc.regle_adhesion;
+  if (!r || r.mode !== "annuelle" || !(+r.montant > 0)) return;
+  const { annee, debut } = cycleAdhesion(jour);
+  if (r.depuis && annee < +r.depuis) return;
+  const delai = Math.max(1, Math.min(12, Math.round(+r.delai_mois || 3)));
+  const echeance = await echeanceAdhesion(assoc, debut, delai);
+  const mt = +r.montant, taux = Math.max(0, +r.taux || 0), dev = assoc.devise;
+  const interet = Math.round(mt * taux) / 100;
+  const note = "Augmentation annuelle " + annee;
+
+  const membres = await sbGet("membres", `association_id=eq.${assoc.id}&statut=eq.actif&select=id,prenom,email,date_adhesion`);
+  const lignes = await sbGet("adhesions", `association_id=eq.${assoc.id}&annee=eq.${annee}&note=eq.${encodeURIComponent(note)}&select=id,membre_id,statut`);
+  const avecLigne = new Set(lignes.map((l) => l.membre_id));
+
+  // 1) Ouverture de l'appel (jamais après l'échéance : pas d'intérêts surprise sur un appel jamais annoncé)
+  let ouverts = [];
+  if (jour <= echeance) {
+    const nouveaux = membres.filter((m) => !avecLigne.has(m.id) && !(m.date_adhesion && m.date_adhesion >= debut));
+    if (nouveaux.length) {
+      const crees = await sbInsert("adhesions", nouveaux.map((m) => ({ association_id: assoc.id, membre_id: m.id, annee, montant: mt, statut: "impaye", note })));
+      lignes.push(...crees);
+      ouverts = crees.map((c) => c.membre_id);
+    }
+  }
+
+  const fiche = {};
+  membres.forEach((m) => { fiche[m.id] = m; });
+  // Seulement les membres encore actifs (un membre parti ne reçoit ni rappel ni intérêts)
+  const impayes = lignes.filter((l) => (l.statut === "impaye" || l.statut === "impayé") && fiche[l.membre_id]).map((l) => l.membre_id);
+  if (!impayes.length) return;
+  const fonds = {};
+  (await sbGet("fonds_adhesion", `association_id=eq.${assoc.id}&select=membre_id,solde`)).forEach((f) => { fonds[f.membre_id] = +f.solde || 0; });
+  const quand = PUSH.dateFr(echeance) + " " + echeance.slice(0, 4);
+  const regleInteret = taux > 0 ? taux + " % par mois de retard (" + PUSH.montant(interet, dev) + ")" : "";
+
+  // Notification si le membre est abonné, sinon email
+  async function prevenir(ids, push, mail) {
+    const abonnes = await PUSH.abonnesParMembre(ids);
+    for (const id of ids) {
+      const m = fiche[id];
+      if (!m) continue;
+      if (abonnes[id]) { if (push) await PUSH.envoyer(abonnes[id], push(m)); }
+      else if (m.email && mail) { const e = mail(m); await envoyerEmail(m.email, e.sujet, "rappel_adhesion", e.data); }
+    }
+  }
+  const donnees = (m, extra) => Object.assign({
+    assoc: assoc.nom, prenom: m.prenom, montant: PUSH.montant(mt, dev),
+    actuel: PUSH.montant(fonds[m.id] || 0, dev), apres: PUSH.montant((fonds[m.id] || 0) + mt, dev),
+    date_limite: quand, interets: regleInteret,
+  }, extra);
+
+  // 2) Rappels avant l'échéance (une seule vague par jour)
+  if (jour <= echeance) {
+    const etat = await sbGet("notif_daily_state", `association_id=eq.${assoc.id}&type=eq.adhesion_rappel&select=last_date`);
+    if (!(etat.length && etat[0].last_date === jour)) {
+      const total = Math.round((Date.parse(echeance) - Date.parse(debut)) / 86400000);
+      const mi = new Date(Date.parse(debut + "T12:00:00Z") + Math.floor(total / 2) * 86400000).toISOString().slice(0, 10);
+      const reste = Math.round((Date.parse(echeance) - Date.parse(jour)) / 86400000);
+      const jourJ = reste === 0, rappel = jourJ || reste === 1 || reste === 7 || jour === mi;
+      const vague = ouverts.length ? ouverts : rappel ? impayes : [];
+      if (vague.length) {
+        await sbUpsert("notif_daily_state", { association_id: assoc.id, type: "adhesion_rappel", last_date: jour });
+        const ouverture = !!ouverts.length;
+        const titre = ouverture ? "📣 Fonds d'adhésion — nouveau cycle" : jourJ ? "⏰ Fonds d'adhésion — dernier jour aujourd'hui" : "⏰ Fonds d'adhésion — plus que " + reste + " jour(s)";
+        await prevenir(vague,
+          (m) => ({ title: titre + " — " + assoc.nom, url: PUSH.APP + "/?onglet=finances#app", tag: "adhesion-" + annee,
+            body: (jourJ ? "Aujourd'hui est la date limite pour augmenter" : "Augmentez") + " votre fonds d'adhésion de " + PUSH.montant(mt, dev) +
+              (jourJ ? "" : " avant le " + quand) + " (passage de " + PUSH.montant(fonds[m.id] || 0, dev) + " à " + PUSH.montant((fonds[m.id] || 0) + mt, dev) + ")." +
+              (taux ? " Passé ce jour : " + taux + " % d'intérêt par mois de retard." : "") }),
+          (m) => ({ sujet: titre + " — " + assoc.nom, data: donnees(m, {
+            icone: ouverture ? "📣" : "⏰",
+            titre: ouverture ? "Fonds d'adhésion : appel annuel" : jourJ ? "Fonds d'adhésion : dernier jour" : "Fonds d'adhésion : rappel",
+            texte: ouverture ? "le nouveau cycle commence : augmentez votre fonds d'adhésion de " + PUSH.montant(mt, dev) + " avant le " + quand + "."
+              : jourJ ? "aujourd'hui est la date limite pour augmenter votre fonds d'adhésion de " + PUSH.montant(mt, dev) + "."
+              : "il vous reste " + reste + " jour(s) pour augmenter votre fonds d'adhésion de " + PUSH.montant(mt, dev) + ".",
+            cloture: (taux ? "Passé ce jour, " + taux + " % d'intérêt par mois de retard. " : "") + "Après votre virement, déclarez-le depuis votre espace (onglet Finances).",
+          }) }));
+      }
+    }
+  }
+
+  // 3) Intérêts de retard : une amende par mois de retard commencé (l'insertion déclenche la notification « Amende enregistrée »)
+  if (jour > echeance && interet > 0) {
+    const prefixe = "Intérêts de retard – fonds d'adhésion " + annee;
+    const existantes = await sbGet("amendes", `association_id=eq.${assoc.id}&motif=like.${encodeURIComponent(prefixe + "*")}&select=membre_id`);
+    const nb = {};
+    existantes.forEach((a) => { nb[a.membre_id] = (nb[a.membre_id] || 0) + 1; });
+    let moisRetard = 0;
+    while (moisRetard < 12 && jour > ajouterMois(echeance, moisRetard)) moisRetard++;
+    const aCreer = [], touches = [];
+    impayes.forEach((id) => {
+      for (let k = (nb[id] || 0) + 1; k <= moisRetard; k++) {
+        aCreer.push({ association_id: assoc.id, membre_id: id, montant: interet, statut: "impaye",
+          date_infraction: lendemain(ajouterMois(echeance, k - 1)), motif: prefixe + " (mois " + k + ")" });
+        if (!touches.includes(id)) touches.push(id);
+      }
+    });
+    if (aCreer.length) {
+      await sbInsert("amendes", aCreer);
+      // Les abonnés reçoivent déjà la notification « Amende enregistrée » (déclencheur) : email pour les autres
+      await prevenir(touches, null, (m) => ({ sujet: "⚠️ Intérêts de retard — fonds d'adhésion — " + assoc.nom, data: donnees(m, {
+        icone: "⚠️", titre: "Intérêts de retard",
+        texte: "votre augmentation de fonds d'adhésion n'est pas réglée : des intérêts de retard de " + PUSH.montant(interet, dev) + " ont été ajoutés (" + moisRetard + " mois de retard).",
+        cloture: "Chaque mois de retard ajoute " + PUSH.montant(interet, dev) + ". Réglez au plus vite et déclarez votre paiement depuis votre espace (onglet Finances).",
+      }) }));
+    }
+  }
+}
+
 function td() {
   return new Date().toISOString().slice(0, 10);
 }
@@ -405,6 +579,7 @@ async function traiterDeclarationsEnAttente(assoc) {
   await sbUpsert("notif_daily_state", { association_id: assoc.id, type: "declarations", last_date: td() });
 }
 
+exports._test = { traiterAdhesionAnnuelle, cycleAdhesion, echeanceAdhesion, traiterConfirmationsTontine };
 exports.handler = async function () {
   if (process.env.PRIMARY_SITE !== "true") {
     console.log("[rappels] Site non-principal — envoi desactive ici pour eviter les doublons avec le site principal.");
@@ -417,7 +592,7 @@ exports.handler = async function () {
   }
 
   // L'association de démonstration (slug « demo-nkap… ») ne reçoit aucun rappel
-  const associations = await sbGet("associations", "select=id,nom,devise,config_recurrence&slug=not.like.demo-nkap*");
+  const associations = await sbGet("associations", "select=id,nom,devise,config_recurrence,regle_adhesion&slug=not.like.demo-nkap*");
 
   for (const assoc of associations) {
     try {
@@ -428,6 +603,8 @@ exports.handler = async function () {
       await traiterDeclarationsEnAttente(assoc);
       await sansRisque("dettes", () => traiterDettesPush(assoc));
       await sansRisque("votes", () => traiterVotesRelance(assoc));
+      await sansRisque("adhésion annuelle", () => traiterAdhesionAnnuelle(assoc));
+      await sansRisque("confirmation tontine", () => traiterConfirmationsTontine(assoc));
     } catch (e) {
       console.error("[rappels] erreur association", assoc.id, e.message);
     }

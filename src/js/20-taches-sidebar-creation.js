@@ -223,6 +223,7 @@ function loadConf(){
   if(E("conf-taux-retard"))E("conf-taux-retard").value=c.taux_retard||2;
   if(E("conf-base-retard"))E("conf-base-retard").value=c.base_retard||"restant";
   if(E("conf-grace-retard"))E("conf-grace-retard").value=c.grace_retard||7;
+  chargerConfAdhesion(c.regle_adhesion);
   updCycleInfo();
   var pi=E("cf-plan");
   if(pi){
@@ -271,6 +272,38 @@ function loadConf(){
     pi.innerHTML=html;
   }
 }
+// Règle « augmentation annuelle du fonds d'adhésion » (associations.regle_adhesion, appliquée par rappels-quotidiens)
+function chargerConfAdhesion(r){
+  if(!E("conf-adh-mode"))return;
+  r=r&&r.mode==="annuelle"?r:null;
+  E("conf-adh-mode").value=r?"annuelle":"";
+  E("conf-adh-montant").value=r?r.montant:"";
+  E("conf-adh-delai").value=r?r.delai_mois:3;
+  E("conf-adh-taux").value=r?r.taux:0;
+  E("conf-adh-depuis").value=r?r.depuis:new Date().getFullYear()+1;
+  majConfAdhesion();
+}
+function majConfAdhesion(){
+  var on=(E("conf-adh-mode")||{}).value==="annuelle";
+  document.querySelectorAll(".conf-adh-det").forEach(function(x){x.style.display=on?"":"none";});
+  var z=E("conf-adh-resume");if(!z)return;
+  if(!on){z.textContent="";return;}
+  var mt=+E("conf-adh-montant").value||0,dl=+E("conf-adh-delai").value||0,tx=+E("conf-adh-taux").value||0,dp=+E("conf-adh-depuis").value||0;
+  var mois=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+  var fin=dl>0?mois[(9+dl-1)%12]:"?";
+  z.textContent="Chaque cycle à partir de "+(dp||"?")+" : "+fmt(mt)+" "+getSym()+" par membre, à payer pour la réunion de "+fin+(tx>0?", puis "+fmt(Math.round(mt*tx)/100)+" "+getSym()+" d'intérêts par mois de retard (amende séparée).":", sans intérêts de retard.");
+}
+// undefined = champ absent (ne pas toucher) ; null = aucune règle ; false = saisie invalide
+function lireConfAdhesion(){
+  if(!E("conf-adh-mode"))return undefined;
+  if(E("conf-adh-mode").value!=="annuelle")return null;
+  var mt=+E("conf-adh-montant").value,dl=Math.round(+E("conf-adh-delai").value),tx=+E("conf-adh-taux").value||0,dp=Math.round(+E("conf-adh-depuis").value);
+  if(!(mt>0)){toastErr("Fonds d'adhésion : indiquez le montant de l'augmentation");return false;}
+  if(!(dl>=1&&dl<=12)){toastErr("Fonds d'adhésion : le délai doit être entre 1 et 12 mois");return false;}
+  if(tx<0||tx>100){toastErr("Fonds d'adhésion : taux d'intérêt invalide");return false;}
+  if(!(dp>=2020&&dp<=2100)){toastErr("Fonds d'adhésion : indiquez l'année du premier cycle concerné");return false;}
+  return {mode:"annuelle",montant:mt,delai_mois:dl,taux:tx,depuis:dp};
+}
 function saveConf(){
   if(!CA||!isAdmin()){toastErr('Permission refusée');return;}
   // Sauvegarder la clé Anthropic localement (jamais en DB)
@@ -302,6 +335,9 @@ function saveConf(){
     grace_retard:+((E("conf-grace-retard")||{}).value||7),
     podium_membres:!!(E("conf-podium")||{}).checked
   };
+  var _regleAdh=lireConfAdhesion();
+  if(_regleAdh===false){if(_sc_btn){_sc_btn.disabled=false;_sc_btn.textContent='💾 Sauvegarder';}return;}
+  if(_regleAdh!==undefined)data.regle_adhesion=_regleAdh;
   var logoEl=E("conf-logo-preview-data");if(logoEl&&logoEl.value)data.logo_url=logoEl.value;
   sb.from("associations").update(data).eq("id",CA.id).then(function(r){
     if(r.error){var m=E("conf-msg");if(m){m.className="al al-e";m.textContent="Erreur: "+r.error.message;m.classList.remove("hidden");}return;}

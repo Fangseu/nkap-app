@@ -1257,6 +1257,23 @@
             <div class="form-group"><label>Delai de grace (jours)</label><input type="number" id="conf-grace-retard" value="7" min="0" placeholder="7"></div>
           </div>
         </div>
+        <div style="margin-bottom:18px">
+          <div style="font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)">Fonds d'adhésion — augmentation annuelle</div>
+          <div class="alert alert-info" style="margin-bottom:12px;font-size:13px">Si votre association demande chaque année un versement supplémentaire au fonds d'adhésion : au début de chaque cycle, Nkap. crée la somme due pour chaque membre actif, envoie les rappels (notification ou e-mail) et, après la date limite, ajoute une amende d'intérêts par mois de retard. La date limite est la réunion du dernier mois du délai (le mois de début compte).</div>
+          <div class="form-grid">
+            <div class="form-group"><label>Règle</label>
+              <select id="conf-adh-mode" onchange="majConfAdhesion()">
+                <option value="">Aucune augmentation</option>
+                <option value="annuelle">Augmentation chaque année</option>
+              </select>
+            </div>
+            <div class="form-group conf-adh-det"><label>Montant par membre</label><input type="number" id="conf-adh-montant" oninput="majConfAdhesion()" min="0" step="1" placeholder="50"></div>
+            <div class="form-group conf-adh-det"><label>Délai pour payer (mois)</label><input type="number" id="conf-adh-delai" oninput="majConfAdhesion()" min="1" max="12" step="1" placeholder="3"></div>
+            <div class="form-group conf-adh-det"><label>Intérêts de retard (%/mois)</label><input type="number" id="conf-adh-taux" oninput="majConfAdhesion()" min="0" step="0.5" placeholder="10"></div>
+            <div class="form-group conf-adh-det"><label>À partir du cycle</label><input type="number" id="conf-adh-depuis" oninput="majConfAdhesion()" min="2020" max="2100" step="1" placeholder="2027"></div>
+          </div>
+          <div id="conf-adh-resume" style="font-size:12px;color:var(--text2);margin-top:4px"></div>
+        </div>
         <div class="form-grid">
           <div class="form-group"><label>Devise</label>
             <select id="conf-devise">

@@ -59,6 +59,8 @@ function chargeMembrePortal(ud){
       // Sponsors Officiels de la Caisse : retards/amendes PAYÉS de tous les membres (classement)
       sb.from("retards").select("membre_id,montant,date_infraction,date_paiement").eq("association_id",aid).eq("statut","paye"),
       sb.from("amendes").select("membre_id,montant,date_infraction,date_paiement").eq("association_id",aid).eq("statut","paye"),
+      // rs[26] Fonds d'adhésion : sommes encore dues par ce membre (augmentation annuelle…)
+      sb.from("adhesions").select("id,annee,montant,statut,note").eq("association_id",aid).eq("membre_id",mid).in("statut",["impaye","impayé"]).order("annee",{ascending:true}),
     ]).then(function(rs){
       window._mbData={
         cots:rs[0].data||[],rets:rs[1].data||[],ams:rs[2].data||[],
@@ -83,7 +85,8 @@ function chargeMembrePortal(ud){
         tontinesStatuts:rs[22].data||[],
         projetsMembre:(rs[23].data||[]).filter(function(pp){return pp.projets&&pp.projets.statut!=="cloture";}),
         retsPayesAsso:rs[24].data||[],
-        amsPayesAsso:rs[25].data||[]
+        amsPayesAsso:rs[25].data||[],
+        adhImp:rs[26].data||[]
       };
       // Bénéficiaires tontine — ce mois / mois prochain (même calcul que le dashboard admin)
       (function(){
@@ -140,6 +143,7 @@ function _mbBandeauDu(d,projReste,rembsEn){
     {lbl:"Tontine",v:tontDues.reduce(function(s,c){return s+Math.max(0,(+c.montant_du||0)-(+c.montant_paye||0));},0)},
     {lbl:"Retards",v:sum(retImp,"montant")},
     {lbl:"Amendes",v:sum(amImp,"montant")},
+    {lbl:"Fonds d'adhésion",v:sum(d.adhImp||[],"montant")},
     {lbl:"Projets",v:+projReste||0},
     {lbl:"Remboursements",v:sum(rembsEn||[],"montant")}
   ].filter(function(p){return p.v>0;});
@@ -390,6 +394,17 @@ function renderMembrePortal(m,mid,aid){
         '<span class="badge '+(c.statut==="paye"?"badge-green":"badge-red")+'">'+(c.statut==="paye"?"Payé":"Impayé")+'</span></div></div>';
     }).join(''):'<p style="color:var(--text3);font-size:13px">Aucune cotisation cette saison</p>')+
     '</div>'+
+    // Fonds d'adhésion dû (toutes saisons : une dette ne disparaît pas avec la saison)
+    ((window._mbData.adhImp||[]).length?'<div class="card" style="margin-bottom:14px"><div class="card-title">🏦 Fonds d\'adhésion à verser</div>'+
+      window._mbData.adhImp.map(function(x){
+        var motif=x.note||("Fonds d'adhésion "+(x.annee||""));
+        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">'+
+          '<div style="flex:1">'+esc(motif)+'</div>'+
+          '<div style="display:flex;align-items:center;gap:6px"><span style="font-weight:500">'+fmtM(x.montant)+'</span>'+
+          '<span class="badge badge-red">Impayé</span>'+
+          '<button class="mb-decl-btn" data-id="'+esc(x.id)+'" data-table="adhesions" data-montant="'+(+x.montant||0)+'" data-type="adhesion" data-motif="'+esc(motif)+'" style="background:rgba(245,200,66,.12);border:1px solid rgba(26,158,122,.3);color:var(--accent-ink);border-radius:5px;padding:3px 8px;font-size:10px;font-weight:600;cursor:pointer">💳 Payer</button>'+
+          '</div></div>';
+      }).join('')+'</div>':'')+
     '<div class="card" style="margin-bottom:14px"><div class="card-title">⚠️ Retards & Amendes</div>'+
     (function(){
       var items=[].concat(

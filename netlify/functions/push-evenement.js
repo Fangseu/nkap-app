@@ -120,6 +120,13 @@ async function traiter(ev) {
       body: "Une enveloppe de " + montant(r.montant, devise) + " vous est attribuée" + (r.motif ? " · " + court(r.motif, 80) : "") + ".",
       url: APP + "/?onglet=finances#app", tag: "don-" + r.id });
   }
+  if (t === "tontine_distributions") {
+    if (r.confirme_par_beneficiaire || !r.membre_id) return { ignore: "déjà confirmé" };
+    const subs = await abonnements({ comptes: await comptesDeMembres([r.membre_id]), membres: [r.membre_id] });
+    return envoyer(subs, { title: "💰 Gain de tontine versé — " + nomAsso,
+      body: "Le versement de " + montant(r.montant, devise) + " a été enregistré. Confirmez la réception dans votre espace (onglet Tontine).",
+      url: APP + "/?onglet=tontine#app", tag: "tont-conf-" + r.id });
+  }
   return { ignore: "événement non géré " + t + " " + ev.op };
 }
 

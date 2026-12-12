@@ -92,7 +92,7 @@ function ouvrirMiniDecl(itemId, table, montant, type, motif, membreId, assocId){
     '<div style="background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:28px;max-width:420px;width:100%">'+
     '<div style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:6px">💳 Déclarer le paiement</div>'+
     '<div style="font-size:13px;color:var(--text2);margin-bottom:18px">'+
-      '<span class="badge '+(type==="retard"?"badge-yellow":"badge-red")+'" style="margin-right:6px">'+type+'</span>'+motif+
+      '<span class="badge '+(type==="retard"?"badge-yellow":type==="adhesion"?"badge-blue":"badge-red")+'" style="margin-right:6px">'+esc(type)+'</span>'+esc(motif)+
     '</div>'+
     '<div id="mini-decl-msg" class="hidden" style="margin-bottom:10px"></div>'+
     '<div style="display:flex;flex-direction:column;gap:12px">'+
@@ -122,7 +122,7 @@ function ouvrirMiniDecl(itemId, table, montant, type, motif, membreId, assocId){
     var btn=document.getElementById("mini-submit");
     btn.disabled=true;btn.textContent="Envoi…";
 
-    sb.from("declarations_paiement").insert({
+    var ligne={
       association_id:assocId,
       membre_id:membreId,
       type:type,
@@ -134,7 +134,10 @@ function ouvrirMiniDecl(itemId, table, montant, type, motif, membreId, assocId){
       reference:ref||null,
       statut:"en_attente",
       created_at:new Date().toISOString()
-    }).then(function(r){
+    };
+    // Fonds d'adhésion dû : la validation marquera cette ligne payée (valider_declaration)
+    if(table==="adhesions")ligne.adhesion_id=itemId;
+    sb.from("declarations_paiement").insert(ligne).then(function(r){
       if(r.error){btn.disabled=false;btn.textContent="✓ Envoyer à l'admin";msgEl.className="al al-e";msgEl.textContent="Erreur : "+r.error.message;msgEl.classList.remove("hidden");return;}
       form.remove();
       // Afficher confirmation
@@ -215,10 +218,12 @@ function buildDeclZone(mid, aid, sym, cots, tCots){
     sb.from("remboursements").select("*").eq("association_id",aid).eq("membre_id",mid).eq("statut","en attente"),
     sb.from("fonds_adhesion").select("solde").eq("association_id",aid).eq("membre_id",mid).maybeSingle(),
     sb.from("projets_participants").select("id,solde_restant,projets(nom,statut)").eq("association_id",aid).eq("membre_id",mid).gt("solde_restant",0),
+    sb.from("adhesions").select("id,annee,montant,note").eq("association_id",aid).eq("membre_id",mid).in("statut",["impaye","impayé"]).order("annee",{ascending:true}),
   ]).then(function(rs){
     var rets=rs[0].data||[], ams=rs[1].data||[], rembs=rs[2].data||[];
     var soldeAdh=(rs[3].data&&rs[3].data.solde)||0;
     var projsImp=(rs[4].data||[]).filter(function(pp){return pp.projets&&pp.projets.statut!=="cloture";});
+    var adhImp=rs[5].data||[];
     var cotsImp=cots.filter(function(c){return c.statut==="impaye";});
 
     var opts='<option value="">— Choisir ce que vous payez —</option>';
@@ -270,6 +275,9 @@ function buildDeclZone(mid, aid, sym, cots, tCots){
 
     // Fond adhésion
     opts+='<optgroup label="Fond adhésion">';
+    adhImp.forEach(function(x){
+      opts+='<option value="adhesion:'+x.id+':'+x.montant+'">'+esc(x.note||("Fonds d'adhésion "+(x.annee||"")))+' — '+x.montant+' '+sym+'</option>';
+    });
     opts+='<option value="adhesion::0">Versement fond adhésion (montant libre)</option>';
     opts+='</optgroup>';
 
@@ -363,6 +371,8 @@ function soumettreDeclaration(mid, aid){
     created_at:new Date().toISOString()
   };
 
+  // Fonds d'adhésion dû choisi dans la liste : la validation marquera cette ligne payée
+  if(typeLabel==="adhesion"&&itemId)payload.adhesion_id=itemId;
   sb.from("declarations_paiement").insert(payload).then(function(r){
     if(btn){btn.disabled=false;btn.textContent="✓ Envoyer la déclaration à l'admin";}
     if(r.error){showDeclMsg("Erreur : "+r.error.message,"e");return;}

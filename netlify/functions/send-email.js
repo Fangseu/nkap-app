@@ -253,6 +253,16 @@ function contenuTemplate(template, data) {
         lignes: ligneCard("Montant", data.montant) + ligneCard("Membre concerné", data.membre) + ligneCard("Effectué par", data.par) + ligneCard("Date", data.date) + ligneCard("Détail", data.detail),
         cloture: "Vous recevez ce message en tant que commissaire aux comptes. Vous pouvez tout vérifier dans l'application (lecture seule).",
       };
+    // Fonds d'adhésion : augmentation annuelle (règle d'association, voir rappels-quotidiens.js)
+    case "rappel_adhesion":
+      return {
+        icone: data.icone || "⏰",
+        titre: esc(data.titre || "Fonds d'adhésion"),
+        souslitre: (data.prenom ? "Bonjour " + esc(data.prenom) + ", " : "") + esc(data.texte || ""),
+        lignes: ligneCard("Montant à verser", data.montant) + ligneCard("Votre fonds actuel", data.actuel) + ligneCard("Après versement", data.apres) +
+          ligneCard("Date limite", data.date_limite) + ligneCard("Intérêts de retard", data.interets),
+        cloture: esc(data.cloture || "Après votre virement, déclarez-le depuis votre espace (onglet Finances)."),
+      };
     default:
       return {
         icone: "🔔",
