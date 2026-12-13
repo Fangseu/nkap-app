@@ -1660,12 +1660,13 @@
               </label>
             </div>
             <div id="t-enchere-reglages" style="display:none;margin-top:10px;padding:12px;border:1px dashed var(--border);border-radius:10px">
-              <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:8px">Règles d'enchère <span style="font-weight:normal;color:var(--text3)">(facultatives — laisser vide si l'association n'en a pas)</span></div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-                <div><label style="font-size:11px;color:var(--text2);display:block;margin-bottom:3px">Prime d'enchère minimum par séance</label><input id="t-ench-min" type="number" min="0" step="0.01" placeholder="Aucune" style="width:100%"></div>
+              <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:8px">Règles d'enchère</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+                <div><label style="font-size:11px;color:var(--text2);display:block;margin-bottom:3px">Prime d'enchère minimum par séance *</label><input id="t-ench-min" type="number" min="0.01" step="0.01" placeholder="Obligatoire" style="width:100%"></div>
                 <div><label style="font-size:11px;color:var(--text2);display:block;margin-bottom:3px">Pas d'enchère (multiple de)</label><input id="t-ench-pas" type="number" min="0" step="0.01" placeholder="Libre" style="width:100%"></div>
+                <div><label style="font-size:11px;color:var(--text2);display:block;margin-bottom:3px">Intérêt des prêts (% par défaut)</label><input id="t-ench-taux" type="number" min="0" step="0.1" value="10" style="width:100%"></div>
               </div>
-              <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="t-ench-seul" style="width:auto;margin:0"><span onclick="var c=document.getElementById('t-ench-seul');c.checked=!c.checked" style="font-size:12px;color:var(--text2);cursor:pointer">Un candidat seul doit aussi payer la prime minimum (sinon il prend le pot entier)</span></div>
+              <div style="font-size:11px;color:var(--text3);margin-top:6px">La prime minimum s'applique à chaque séance, y compris au candidat seul et au dernier. Les primes encaissées peuvent être prêtées aux membres du cycle (intérêt modifiable à chaque prêt) ; tout est réparti en fin de cycle au prorata des parts.</div>
             </div>
           </div>
           <div>

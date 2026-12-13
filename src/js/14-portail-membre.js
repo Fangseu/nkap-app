@@ -63,6 +63,8 @@ function chargeMembrePortal(ud){
       sb.from("adhesions").select("id,annee,montant,statut,note").eq("association_id",aid).eq("membre_id",mid).in("statut",["impaye","impayé"]).order("annee",{ascending:true}),
       // rs[27] Tontine aux enchères : ma part des primes d'enchère réparties en fin de cycle
       sb.from("tontine_primes_repartition").select("tontine_id,montant,statut,date_versement").eq("association_id",aid).eq("membre_id",mid),
+      // rs[28] Prêts sur la caisse des primes (tous ceux de l'association : les intérêts profitent à tous)
+      sb.from("tontine_prets_primes").select("id,tontine_id,membre_id,montant,interets,date_pret,date_echeance,statut,date_remboursement").eq("association_id",aid),
     ]).then(function(rs){
       window._mbData={
         cots:rs[0].data||[],rets:rs[1].data||[],ams:rs[2].data||[],
@@ -89,7 +91,8 @@ function chargeMembrePortal(ud){
         retsPayesAsso:rs[24].data||[],
         amsPayesAsso:rs[25].data||[],
         adhImp:rs[26].data||[],
-        primesEnch:(rs[27]&&rs[27].data)||[]
+        primesEnch:(rs[27]&&rs[27].data)||[],
+        pretsEnch:(rs[28]&&rs[28].data)||[]
       };
       // Bénéficiaires tontine — ce mois / mois prochain (même calcul que le dashboard admin)
       (function(){
@@ -199,7 +202,7 @@ function _mbChargerMesDeclarations(aid,mid){
       var L=(r&&!r.error&&r.data)||[];
       if(!L.length){el2.innerHTML="";return;}
       var ST={en_attente:['⏳ En attente de validation','badge-yellow'],validee:['✅ Validée','badge-green'],refusee:['❌ Refusée — contactez le trésorier','badge-red']};
-      var TY={cotisation:'Cotisation',tontine_cotisation:'Tontine',projet:'Projet',retard:'Retard',amende:'Amende',remboursement:'Remboursement'};
+      var TY={cotisation:'Cotisation',tontine_cotisation:'Tontine',projet:'Projet',retard:'Retard',amende:'Amende',remboursement:'Remboursement',pret_tontine:'Prêt tontine'};
       el2.innerHTML='<div class="card" style="margin-bottom:14px"><div class="card-title">🧾 Mes dernières déclarations de paiement</div>'+
         L.map(function(x){
           var s=ST[x.statut]||[esc(x.statut||'—'),'badge-gray'];
@@ -646,11 +649,23 @@ function renderMembrePortal(m,mid,aid){
           var primesE=seancesE.reduce(function(s,x){return s+(+x.prime_enchere||0);},0);
           var mesParts=cy.cots.length?(+cy.cots[0].nb_parts||0):0;
           var maRep=(d.primesEnch||[]).find(function(p){return p.tontine_id===tId;});
+          var pretsCy=(d.pretsEnch||[]).filter(function(p){return p.tontine_id===tId;});
+          var intCy=pretsCy.filter(function(p){return p.statut==="rembourse"||p.statut==="en_cours";}).reduce(function(s,p){return s+(+p.interets||0);},0);
+          var mesPrets=pretsCy.filter(function(p){return p.membre_id===window._mbMid;});
           html+='<div style="background:var(--bg3);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;line-height:1.6">'+
             'Tontine aux enchères · séances jouées : <strong>'+seancesE.length+(cy.duree?' / '+cy.duree:'')+'</strong><br>'+
-            'Primes d\'enchère cumulées : <strong style="color:var(--green)">'+fmt(primesE)+' '+getSym()+'</strong><br>'+
+            'Primes d\'enchère cumulées : <strong style="color:var(--green)">'+fmt(primesE)+' '+getSym()+'</strong>'+(intCy?' + intérêts des prêts <strong style="color:var(--green)">'+fmt(intCy)+' '+getSym()+'</strong>':'')+'<br>'+
             (maRep?'Ma part des primes : <strong style="color:var(--accent-ink)">'+fmt(maRep.montant)+' '+getSym()+'</strong> — '+(maRep.statut==='verse'?'✅ versée le '+fdD(maRep.date_versement):'⏳ à verser par le trésorier')
-              :'Ma part estimée à ce jour ('+txtParts(mesParts)+') : <strong style="color:var(--accent-ink)">'+fmt(cy.duree?primesE*mesParts/cy.duree:0)+' '+getSym()+'</strong> <span style="color:var(--text3);font-size:11px">— répartie en fin de cycle</span>')+
+              :'Ma part estimée à ce jour ('+txtParts(mesParts)+') : <strong style="color:var(--accent-ink)">'+fmt(cy.duree?(primesE+intCy)*mesParts/cy.duree:0)+' '+getSym()+'</strong> <span style="color:var(--text3);font-size:11px">— répartie en fin de cycle</span>')+
+            (mesPrets.length?'<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border)"><strong>🏦 Mes prêts sur la caisse des primes</strong>'+
+              mesPrets.map(function(p){
+                var du=(+p.montant||0)+(+p.interets||0),retard=p.statut==='en_cours'&&p.date_echeance<td();
+                return '<div style="font-size:12px;margin-top:4px">'+fmt(p.montant)+' '+getSym()+' + intérêts '+fmt(p.interets)+' '+getSym()+' = <strong>'+fmt(du)+' '+getSym()+'</strong> · '+
+                  (p.statut==='rembourse'?'<span style="color:var(--green)">✅ remboursé'+(p.date_remboursement?' le '+fdD(p.date_remboursement):'')+'</span>'
+                  :p.statut==='retenu'?'<span style="color:var(--orange)">retenu sur ma part de fin de cycle</span>'
+                  :'à rembourser au plus tard le <strong style="color:'+(retard?'var(--red)':'var(--text)')+'">'+fdD(p.date_echeance)+'</strong>'+(retard?' <span style="color:var(--red);font-weight:600">— en retard</span>':'')+
+                    ' <span style="color:var(--text3)">(déclarez le remboursement : « Déclarer un paiement », onglet Finances)</span>')+'</div>';
+              }).join('')+'</div>':'')+
             '</div>';
         }
         if(cy.gains.length){

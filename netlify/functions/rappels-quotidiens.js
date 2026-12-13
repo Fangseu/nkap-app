@@ -158,6 +158,37 @@ async function traiterConfirmationsTontine(assoc, jour = td()) {
   });
 }
 
+// ── Tontine aux enchères : prêts sur la caisse des primes ─────────────────────────────
+// Rappel 3 jours avant l'échéance ; en retard : le lendemain de l'échéance puis chaque semaine.
+// Notification seulement (une fois par jour et par association : notif_daily_state push_pret_tontine).
+function joursEntre(a, b) { return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000); }
+function pretsARappeler(prets, jour) {
+  return prets.filter((p) => {
+    if (p.statut !== "en_cours" || !p.membre_id || !p.date_echeance) return false;
+    const d = joursEntre(jour, p.date_echeance); // > 0 : échéance à venir
+    return d === 3 || (d < 0 && (-d) % 7 === 1);
+  });
+}
+async function traiterPretsTontine(assoc, jour = td()) {
+  const prets = await sbGet("tontine_prets_primes", `association_id=eq.${assoc.id}&statut=eq.en_cours&select=id,membre_id,montant,interets,date_echeance`);
+  const aRappeler = pretsARappeler(prets, jour);
+  if (!aRappeler.length) return;
+  const etat = await sbGet("notif_daily_state", `association_id=eq.${assoc.id}&type=eq.push_pret_tontine&select=last_date`);
+  if (etat.length && etat[0].last_date === jour) return;
+  await sbUpsert("notif_daily_state", { association_id: assoc.id, type: "push_pret_tontine", last_date: jour });
+  const parMembre = {};
+  aRappeler.forEach((p) => { (parMembre[p.membre_id] ||= []).push(p); });
+  await PUSH.envoyerAuxMembres(Object.keys(parMembre), (mid) => {
+    const l = parMembre[mid], p = l[0];
+    const du = l.reduce((x, q) => x + (+q.montant || 0) + (+q.interets || 0), 0);
+    const retard = joursEntre(jour, p.date_echeance) < 0;
+    return { title: (retard ? "⚠️ Prêt tontine en retard — " : "🏦 Remboursement de prêt bientôt — ") + assoc.nom,
+      body: "Vous devez rembourser " + PUSH.montant(du, assoc.devise) + (retard ? " depuis le " : " au plus tard le ") + PUSH.dateFr(p.date_echeance) +
+        " (caisse des primes de la tontine). Après remboursement, déclarez-le dans votre espace.",
+      url: PUSH.APP + "/?onglet=tontine#app", tag: "pret-tontine-" + mid };
+  });
+}
+
 // ── Fonds d'adhésion : augmentation annuelle (règle PROPRE à l'association) ─────────────
 // associations.regle_adhesion = {"mode":"annuelle","montant":50,"delai_mois":3,"taux":10,"depuis":2027}
 // NULL (défaut) = rien. Cycle = 2e samedi d'octobre (même règle que ds2() dans l'app).
@@ -579,7 +610,7 @@ async function traiterDeclarationsEnAttente(assoc) {
   await sbUpsert("notif_daily_state", { association_id: assoc.id, type: "declarations", last_date: td() });
 }
 
-exports._test = { traiterAdhesionAnnuelle, cycleAdhesion, echeanceAdhesion, traiterConfirmationsTontine };
+exports._test = { traiterAdhesionAnnuelle, cycleAdhesion, echeanceAdhesion, traiterConfirmationsTontine, pretsARappeler };
 exports.handler = async function () {
   if (process.env.PRIMARY_SITE !== "true") {
     console.log("[rappels] Site non-principal — envoi desactive ici pour eviter les doublons avec le site principal.");
@@ -605,6 +636,7 @@ exports.handler = async function () {
       await sansRisque("votes", () => traiterVotesRelance(assoc));
       await sansRisque("adhésion annuelle", () => traiterAdhesionAnnuelle(assoc));
       await sansRisque("confirmation tontine", () => traiterConfirmationsTontine(assoc));
+      await sansRisque("prêts tontine", () => traiterPretsTontine(assoc));
     } catch (e) {
       console.error("[rappels] erreur association", assoc.id, e.message);
     }

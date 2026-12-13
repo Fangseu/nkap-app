@@ -358,7 +358,7 @@ function notifierWAPaiement(membreId, type, montant, sym){
   if(!mb||!mb.tel)return;
   var types={
     cotisation:'cotisation',retard:'retard',amende:'amende',
-    tontine_cotisation:'cotisation tontine',remboursement:'remboursement'
+    tontine_cotisation:'cotisation tontine',remboursement:'remboursement',pret_tontine:'remboursement de prêt tontine'
   };
   envoyerWhatsApp(mb.tel,'paiement_valide',
     [montant+' '+sym, types[type]||type],

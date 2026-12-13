@@ -203,6 +203,8 @@ function rDash(){
       sb.from("tontine_tirage").select("membre_id,mois_calendrier,montant_gain,tontine_id").eq("association_id",aid).in("mois_calendrier",[curYM,nextYM]),
       // rs[17] Tontine aux enchères : primes d'enchère déjà reversées aux membres (sortent du fonds)
       sb.from("tontine_primes_repartition").select("montant").eq("association_id",aid).eq("statut","verse"),
+      // rs[18] Prêts sur la caisse des primes : capital sorti (en cours / retenu), intérêts rentrés (remboursés)
+      sb.from("tontine_prets_primes").select("montant,interets,statut").eq("association_id",aid),
     ]).then(function(rs){
       var cots=rs[0].data||[],rets=rs[1].data||[],ams=rs[2].data||[];
       var rembs=rs[3].data||[],projParts=rs[4].data||[];
@@ -231,6 +233,7 @@ function rDash(){
       // Tontine : sorties = gains effectivement versés aux gagnants (tontine_distributions)
       var totTontGains=tontTirage.reduce(function(s,t){return s+(+t.montant||0);},0);
       totTontGains+=((rs[17]&&rs[17].data)||[]).reduce(function(s,p){return s+(+p.montant||0);},0);
+      ((rs[18]&&rs[18].data)||[]).forEach(function(p){if(p.statut==="en_cours"||p.statut==="retenu")totTontGains+=(+p.montant||0);else if(p.statut==="rembourse")totTontGains-=(+p.interets||0);});
       var soldeFondCot=totC-totVirements+totTontCots-totTontGains;
 
       var warn="";

@@ -219,11 +219,14 @@ function buildDeclZone(mid, aid, sym, cots, tCots){
     sb.from("fonds_adhesion").select("solde").eq("association_id",aid).eq("membre_id",mid).maybeSingle(),
     sb.from("projets_participants").select("id,solde_restant,projets(nom,statut)").eq("association_id",aid).eq("membre_id",mid).gt("solde_restant",0),
     sb.from("adhesions").select("id,annee,montant,note").eq("association_id",aid).eq("membre_id",mid).in("statut",["impaye","impayé"]).order("annee",{ascending:true}),
+    // rs[6] Prêts sur la caisse des primes d'une tontine aux enchères, à rembourser
+    sb.from("tontine_prets_primes").select("id,montant,interets,date_echeance,tontines(nom)").eq("association_id",aid).eq("membre_id",mid).eq("statut","en_cours"),
   ]).then(function(rs){
     var rets=rs[0].data||[], ams=rs[1].data||[], rembs=rs[2].data||[];
     var soldeAdh=(rs[3].data&&rs[3].data.solde)||0;
     var projsImp=(rs[4].data||[]).filter(function(pp){return pp.projets&&pp.projets.statut!=="cloture";});
     var adhImp=rs[5].data||[];
+    var pretsEnch=(rs[6]&&rs[6].data)||[];
     var cotsImp=cots.filter(function(c){return c.statut==="impaye";});
 
     var opts='<option value="">— Choisir ce que vous payez —</option>';
@@ -288,6 +291,16 @@ function buildDeclZone(mid, aid, sym, cots, tCots){
       tCotsImp.forEach(function(c){
         var nomT=(c.tontines&&c.tontines.nom)||"Tontine";
         opts+='<option value="tontine_cotisation:'+c.id+':'+c.tontine_id+':'+c.montant_du+'">'+nomT+' — '+tMoisStr(c.mois_calendrier)+' — '+c.montant_du+' '+sym+'</option>';
+      });
+      opts+='</optgroup>';
+    }
+
+    // Prêts tontine aux enchères (capital + intérêts)
+    if(pretsEnch.length){
+      opts+='<optgroup label="Prêts tontine (caisse des primes)">';
+      pretsEnch.forEach(function(p){
+        var du=Math.round(((+p.montant||0)+(+p.interets||0))*100)/100;
+        opts+='<option value="pret_tontine:'+p.id+':'+du+'">'+esc((p.tontines&&p.tontines.nom)||"Tontine")+' — prêt à rembourser avant le '+fdD(p.date_echeance)+' — '+du+' '+sym+'</option>';
       });
       opts+='</optgroup>';
     }
@@ -373,6 +386,8 @@ function soumettreDeclaration(mid, aid){
 
   // Fonds d'adhésion dû choisi dans la liste : la validation marquera cette ligne payée
   if(typeLabel==="adhesion"&&itemId)payload.adhesion_id=itemId;
+  // Remboursement d'un prêt sur la caisse des primes : la validation clôture ce prêt
+  if(typeLabel==="pret_tontine"&&itemId)payload.tontine_pret_id=itemId;
   sb.from("declarations_paiement").insert(payload).then(function(r){
     if(btn){btn.disabled=false;btn.textContent="✓ Envoyer la déclaration à l'admin";}
     if(r.error){showDeclMsg("Erreur : "+r.error.message,"e");return;}
