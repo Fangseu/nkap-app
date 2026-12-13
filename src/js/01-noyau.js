@@ -777,7 +777,11 @@ function _nkRetourAuth(){
 function _nkPreparerRetourAuth(){
   var h=window.location.hash||"";
   // Anciens liens « …#reset-password#access_token=… » : supabase-js ne lit pas un double #
-  if(h.indexOf("#reset-password#")===0){h="#"+h.slice("#reset-password#".length);history.replaceState(null,"",window.location.pathname+window.location.search+h);}
+  // Plus généralement, tout double # (« #app#access_token=… », « #/#… ») : quand l'adresse de
+  // retour configurée chez Supabase contient déjà un #, il y ajoute le sien → le formulaire
+  // « nouveau mot de passe » n'apparaissait pas (page de connexion à la place, 13/12/2026).
+  var k=h.lastIndexOf("#");
+  if(k>0&&/access_token=|error_code=|error_description=/.test(h.slice(k))){h=h.slice(k);history.replaceState(null,"",window.location.pathname+window.location.search+h);}
   if(/type=recovery/.test(h))window._nkRecovery=true;
   var m=h.match(/error_description=([^&]*)/)||(window.location.search||"").match(/error_description=([^&]*)/);
   if(m){
