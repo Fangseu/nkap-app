@@ -1651,6 +1651,21 @@
                   <div style="font-size:11px;color:var(--text2);margin-top:2px">Chaque gagnant reçoit <strong id="m2-preview">— €</strong> (montant × 12). Au-delà de 12 parts, l'excédent (multiple de 3) ajoute un gagnant bonus par trimestre.</div>
                 </div>
               </label>
+              <label id="lbl-m3" style="grid-column:1/-1;display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:10px;border:2px solid var(--border);background:var(--bg3);cursor:pointer;transition:all .15s">
+                <input type="radio" name="t-methode" id="t-methode-3" value="enchere" onchange="onMethodeChange();verifierPariteTontine()" style="margin-top:3px;accent-color:var(--accent)">
+                <div>
+                  <div style="font-size:13px;font-weight:700;color:var(--text)">🔨 Enchères (pas d'ordre de passage)</div>
+                  <div style="font-size:11px;color:var(--text2);margin-top:2px">À chaque séance, le pot est remporté par le membre qui accepte le plus petit montant. La différence (« prime d'enchère ») est répartie entre tous en fin de cycle, au prorata des parts. Une séance par part.</div>
+                </div>
+              </label>
+            </div>
+            <div id="t-enchere-reglages" style="display:none;margin-top:10px;padding:12px;border:1px dashed var(--border);border-radius:10px">
+              <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:8px">Règles d'enchère <span style="font-weight:normal;color:var(--text3)">(facultatives — laisser vide si l'association n'en a pas)</span></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                <div><label style="font-size:11px;color:var(--text2);display:block;margin-bottom:3px">Prime d'enchère minimum par séance</label><input id="t-ench-min" type="number" min="0" step="0.01" placeholder="Aucune" style="width:100%"></div>
+                <div><label style="font-size:11px;color:var(--text2);display:block;margin-bottom:3px">Pas d'enchère (multiple de)</label><input id="t-ench-pas" type="number" min="0" step="0.01" placeholder="Libre" style="width:100%"></div>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="t-ench-seul" style="width:auto;margin:0"><span onclick="var c=document.getElementById('t-ench-seul');c.checked=!c.checked" style="font-size:12px;color:var(--text2);cursor:pointer">Un candidat seul doit aussi payer la prime minimum (sinon il prend le pot entier)</span></div>
             </div>
           </div>
           <div>

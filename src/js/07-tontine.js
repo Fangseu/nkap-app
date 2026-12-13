@@ -155,12 +155,13 @@ function rTontine(){
           '<div style="font-size:13px;color:var(--text2)">'+
           'Début : '+moisLabels[t.mois_debut]+' '+t.annee_debut+
           ' · Montant/part : '+t.montant_part+' '+sym+
-          ' · '+t.duree_mois+' mois'+
+          (t.methode_calcul==="enchere"?' · 🔨 Enchères · '+t.duree_mois+' séances':' · '+t.duree_mois+' mois')+
           '</div>'+
           '</div>'+
           '<div style="display:flex;gap:8px">'+
-          (t.statut==="brouillon"?'<button onclick="event.stopPropagation();lancerTirage(\''+t.id+'\',this)" class="btn btn-primary btn-sm">🎲 Lancer le tirage</button>':'')+
-          (t.statut==="brouillon"?'<button onclick="event.stopPropagation();ouvrirTirageManuel(\''+t.id+'\')" class="btn btn-secondary btn-sm" title="L\'association a déjà fait son tirage : saisir l\'ordre des bénéficiaires">✍️ Saisir un tirage déjà fait</button>':'')+
+          (t.statut==="brouillon"&&t.methode_calcul==="enchere"?'<button onclick="event.stopPropagation();demarrerEnchere(\''+t.id+'\',this)" class="btn btn-primary btn-sm">🔨 Démarrer le cycle</button>':'')+
+          (t.statut==="brouillon"&&t.methode_calcul!=="enchere"?'<button onclick="event.stopPropagation();lancerTirage(\''+t.id+'\',this)" class="btn btn-primary btn-sm">🎲 Lancer le tirage</button>':'')+
+          (t.statut==="brouillon"&&t.methode_calcul!=="enchere"?'<button onclick="event.stopPropagation();ouvrirTirageManuel(\''+t.id+'\')" class="btn btn-secondary btn-sm" title="L\'association a déjà fait son tirage : saisir l\'ordre des bénéficiaires">✍️ Saisir un tirage déjà fait</button>':'')+
           (t.statut==="brouillon"?'<button onclick="event.stopPropagation();supprimerCycleBrouillon(\''+t.id+'\')" class="btn btn-danger btn-sm">🗑 Supprimer</button>':'')+
           (t.statut==="en_negociation"?'<button onclick="event.stopPropagation();window._tontineId=\''+t.id+'\';supprimerTirage(\''+t.id+'\')" class="btn btn-danger btn-sm">🗑 Suppr. tirage</button>':'')+
           (t.statut==="en_negociation"?'<button onclick="event.stopPropagation();verrouillerTirage(\''+t.id+'\',this)" class="btn btn-secondary btn-sm" style="border-color:var(--green);color:var(--green)">🔒 Verrouiller</button>':'')+
@@ -224,9 +225,14 @@ function onMethodeChange(){
   var m2=document.getElementById('t-methode-2');
   var lbl1=document.getElementById('lbl-m1');
   var lbl2=document.getElementById('lbl-m2');
-  var isPot=(m2&&m2.checked);
-  if(lbl1){lbl1.style.borderColor=isPot?'var(--border)':'var(--accent)';lbl1.style.background=isPot?'var(--bg3)':'var(--accent-light)';}
-  if(lbl2){lbl2.style.borderColor=isPot?'var(--accent)':'var(--border)';lbl2.style.background=isPot?'var(--accent-light)':'var(--bg3)';}
+  var m3=document.getElementById('t-methode-3');
+  var isPot=(m2&&m2.checked),isEnch=(m3&&m3.checked);
+  [[lbl1,!isPot&&!isEnch],[lbl2,isPot],[document.getElementById('lbl-m3'),isEnch]].forEach(function(x){
+    if(x[0]){x[0].style.borderColor=x[1]?'var(--accent)':'var(--border)';x[0].style.background=x[1]?'var(--accent-light)':'var(--bg3)';}
+  });
+  var reg=E('t-enchere-reglages');if(reg)reg.style.display=isEnch?'block':'none';
+  // Enchères : une séance par part → la durée se calcule toute seule
+  var du=E('t-duree');if(du){du.disabled=!!isEnch;du.title=isEnch?'Enchères : une séance par part (calculé automatiquement)':'';}
   verifierPariteTontine();
 }
 function verifierPariteTontine(){
@@ -243,6 +249,16 @@ function verifierPariteTontine(){
   var col=N*mp;
   if(N<2){el.style.background='rgba(244,100,95,.08)';el.style.borderLeft='3px solid var(--red)';
     el.innerHTML='<strong style="color:var(--red)">❌ Minimum 2 parts requises</strong>';return;}
+  if(methode==='enchere'){
+    if(!Number.isInteger(N)){el.style.background='rgba(244,100,95,.08)';el.style.borderLeft='3px solid var(--red)';
+      el.innerHTML='<strong style="color:var(--red)">❌ Enchères : pas de demi-part</strong><br><span style="font-size:12px">Chaque part remporte une séance entière : le total doit être un nombre entier ('+fmtParts(N)+' actuellement).</span>';return;}
+    var du=E('t-duree');if(du)du.value=N;
+    el.style.background='rgba(62,207,142,.08)';el.style.borderLeft='3px solid var(--green)';
+    el.innerHTML='<strong style="color:var(--green)">✅ '+N+' parts · Enchères</strong><br>'
+      +'<span style="font-size:12px">Pot de chaque séance : <strong style="color:var(--accent-ink)">'+fmt(col)+' '+sym2+'</strong> · '+N+' séances (une par part) · '
+      +'le gagnant reçoit le pot moins sa prime d\'enchère ; les primes sont réparties en fin de cycle au prorata des parts.</span>';
+    return;
+  }
   if(!Number.isInteger(N)){el.style.background='rgba(245,200,66,.08)';el.style.borderLeft='3px solid var(--accent)';
     el.innerHTML='<strong style="color:var(--accent-ink)">⚠️ '+fmtParts(N)+' parts : le total n\'est pas un nombre entier</strong><br><span style="font-size:12px">Au tirage automatique, les demi-parts gagnent deux par deux : une demi-part restera seule. Ajoutez ou retirez une demi-part, ou saisissez le tirage vous-même (« Saisir un tirage déjà fait »).</span>';return;}
   if(methode==='pot'){
@@ -335,6 +351,14 @@ function validerNouveauCycle(){
   if(methodeCheck==='pot'&&Number.isInteger(N)&&N>dureeCheck&&(N-dureeCheck)%3!==0){
     showErr("Pot Mensuel : au-delà de "+dureeCheck+" parts (la durée du cycle), l'excédent doit être un multiple de 3 (actuellement "+N+" parts, soit "+(N-dureeCheck)+" en trop). Ajustez le nombre de parts.");return;
   }
+  var regleEnchere=null;
+  if(methodeCheck==='enchere'){
+    if(!Number.isInteger(N)){showErr("Enchères : pas de demi-part, chaque part remporte une séance entière.");return;}
+    if(N>60){showErr("Enchères : 60 parts au maximum (une séance par part).");return;}
+    var pm=parseMontant((E("t-ench-min")||{}).value)||0, pas=parseMontant((E("t-ench-pas")||{}).value)||0;
+    if(pm>=N*part){showErr("La prime d'enchère minimum doit être inférieure au pot ("+fmt(N*part)+").");return;}
+    regleEnchere={prime_min:pm>0?pm:null,pas:pas>0?pas:null,min_si_seul:!!(E("t-ench-seul")||{}).checked};
+  }
 
   // Désactiver le bouton
   window._tontineCreation=true;
@@ -343,11 +367,12 @@ function validerNouveauCycle(){
 
   var duree=parseEntier((E("t-duree")||{}).value,{fallback:12,min:1,max:60});
   var methode=(document.querySelector('input[name="t-methode"]:checked')||{}).value||"fixe";
+  if(methode==='enchere')duree=N;
   sb.from("tontines").insert({
     association_id:CA.id,
     nom:nom,montant_part:part,mois_debut:mois,annee_debut:annee,
     duree_mois:duree,statut:"brouillon",
-    methode_calcul:methode
+    methode_calcul:methode,regle_enchere:regleEnchere
   }).select().single().then(function(r){
     window._tontineCreation=false;
     if(btn){btn.disabled=false;btn.textContent="Créer le cycle";}
@@ -765,6 +790,7 @@ function rTontineCalendrier(){
   ]).then(function(rs){
     var t=rs[0].data,slots=rs[1].data||[],mbrs=rs[2].data||[],echanges=rs[3].data||[],reuns=rs[4].data||[];
     if(!t){el.innerHTML='<div class="empty">Cycle introuvable</div>';return;}
+    if(t.methode_calcul==="enchere"){rTontineEncheres(el,t,slots,mbrs,reuns);return;}
     var sym=(CA&&CA.devise)?({EUR:"€",USD:"$",GBP:"£",XAF:"FCFA",XOF:"CFA"}[CA.devise]||CA.devise):"€";
     var N=mbrs.reduce(function(s,m){return s+(+m.nb_parts||0);},0);
 
@@ -1175,7 +1201,10 @@ function rTontineCotisations(){
         var distH='<div class="card" style="margin-top:16px;border-color:rgba(62,207,142,.3)">'+
           '<div class="card-title" style="color:var(--green)">🏆 Distribution — '+tMoisStr(window._tCotMois)+'</div>'+
           '<div style="font-size:13px;color:var(--text2);margin-bottom:12px">Toutes les cotisations sont validées. Procédez au versement.</div>'+
-          (isTrimMois?
+          (t.methode_calcul==="enchere"?
+            '<div class="alert alert-success" style="margin-bottom:14px">🔨 <strong>Enchère</strong> · pot '+fmt(+gagnants[0].montant_pot||totPaye)+' '+sym+
+            ' − prime d\'enchère <strong>'+fmt(+gagnants[0].prime_enchere||0)+' '+sym+'</strong> (réservée à la répartition de fin de cycle) = <strong style="color:var(--accent-ink)">'+fmt(gainFixeMois)+' '+sym+'</strong> à verser</div>':
+          isTrimMois?
             '<div class="alert alert-info" style="margin-bottom:14px">'+
             '📌 <strong>Mois trimestriel</strong> · '+gagnants.length+' gagnant(s) reçoivent chacun <strong style="color:var(--accent-ink)">'+fmt(gainFixeMois)+' '+sym+'</strong><br>'+
             'Collecte ce mois : <strong>'+fmt(totPaye)+' '+sym+'</strong> · '+
@@ -1191,7 +1220,7 @@ function rTontineCotisations(){
             return '<div style="display:flex;align-items:center;gap:12px;padding:12px;background:var(--bg3);border-radius:10px;margin-bottom:8px">'+
               avEl(g.membre_id)+
               '<div style="flex:1"><div style="font-size:14px;font-weight:600;color:var(--text)">'+(mb?mb.prenom+" "+mb.nom:"?")+'</div>'+
-              '<div style="font-size:12px;color:var(--text3)">'+txtParts(g.nb_parts_ce_mois)+' · '+(g.est_mois_trim?'Mois trimestriel':'Mois normal')+'</div></div>'+
+              '<div style="font-size:12px;color:var(--text3)">'+txtParts(g.nb_parts_ce_mois)+' · '+(g.prime_enchere!=null?'Gagnant de l\'enchère':g.est_mois_trim?'Mois trimestriel':'Mois normal')+'</div></div>'+
               '<div style="font-size:18px;font-weight:700;color:var(--accent-ink)">'+g.montant_gain+' '+sym+'</div>'+
               (dejaVerse[g.id]
                 ?'<div style="text-align:right;font-size:12px;line-height:1.4"><span class="badge badge-green">✅ Versé'+(dejaVerse[g.id].date_versement?' le '+fdD(dejaVerse[g.id].date_versement):'')+'</span><br>'+
@@ -1299,3 +1328,272 @@ function confirmerReceptionTontine(distId,montant,sym){
   });
 }
 
+// ================================================================
+// TONTINE AUX ENCHÈRES (methode_calcul = 'enchere')
+// Pas d'ordre de passage : à chaque séance le pot (total des parts × part) va au membre
+// qui accepte le plus petit montant. La différence = « prime d'enchère »
+// (tontine_tirage.prime_enchere — nom distinct des intérêts Vente Argent et des
+// « Intérêts de retard »). Une part = une victoire ; une séance par part.
+// Fin de cycle : primes réparties au prorata des parts (tontine_primes_repartition).
+// ================================================================
+function _enchArr(x){return Math.round((+x||0)*100)/100;}
+function _enchRegle(t){var r=t&&t.regle_enchere;if(typeof r==="string"){try{r=JSON.parse(r);}catch(e){r=null;}}return r||{};}
+function _enchNom(id){var m=(typeof MC!=="undefined"?MC:[]).find(function(x){return x.id===id;});return m?m.prenom+" "+m.nom:"?";}
+
+// État du cycle (sans accès réseau : testable)
+function enchereEtat(t,slots,mbrs){
+  var N=Math.round(mbrs.reduce(function(s,m){return s+(+m.nb_parts||0);},0));
+  var pot=_enchArr(N*(+t.montant_part||0));
+  var seances=slots.filter(function(s){return s.prime_enchere!=null;}).sort(function(a,b){return a.mois_num-b.mois_num;});
+  var gagnees={};seances.forEach(function(s){gagnees[s.membre_id]=(gagnees[s.membre_id]||0)+1;});
+  var restantes={};mbrs.forEach(function(m){restantes[m.membre_id]=Math.max(0,Math.round(+m.nb_parts||0)-(gagnees[m.membre_id]||0));});
+  var eligibles=mbrs.filter(function(m){return restantes[m.membre_id]>0;}).map(function(m){return m.membre_id;});
+  var primes=_enchArr(seances.reduce(function(s,x){return s+(+x.prime_enchere||0);},0));
+  var prochaine=seances.reduce(function(mx,s){return Math.max(mx,+s.mois_num||0);},0)+1;
+  return {N:N,pot:pot,seances:seances,gagnees:gagnees,restantes:restantes,eligibles:eligibles,primes:primes,prochaine:prochaine,termine:seances.length>=N};
+}
+
+// Contrôle d'une enchère saisie → {err} ou {prime,montant,dernier}
+function enchereVerifier(etat,regle,membreId,montant,seul){
+  regle=regle||{};
+  var pot=etat.pot;
+  if(etat.termine)return {err:"Toutes les séances de ce cycle ont été jouées."};
+  if(etat.eligibles.indexOf(membreId)<0)return {err:"Ce membre n'a plus de part à gagner dans ce cycle."};
+  // Dernier membre en lice : plus de concurrent, il prend le pot entier
+  if(etat.eligibles.length===1)return {prime:0,montant:pot,dernier:true};
+  montant=_enchArr(montant);
+  if(!(montant>0))return {err:"Indiquez le montant accepté par le gagnant."};
+  if(montant>pot)return {err:"Le montant accepté ne peut pas dépasser le pot ("+fmt(pot)+")."};
+  var prime=_enchArr(pot-montant);
+  var exempte=!!seul&&!regle.min_si_seul;
+  if(regle.prime_min&&!exempte&&prime<+regle.prime_min-0.001)return {err:"Prime d'enchère minimum : "+fmt(regle.prime_min)+" (ici "+fmt(prime)+")."};
+  if(regle.pas&&prime>0){var q=prime/(+regle.pas);if(Math.abs(q-Math.round(q))>1e-6)return {err:"La prime d'enchère doit être un multiple de "+fmt(regle.pas)+" (ici "+fmt(prime)+")."};}
+  return {prime:prime,montant:montant,dernier:false};
+}
+
+// Répartition des primes au prorata des parts ; arrondi au centime inférieur, le reste est affiché
+function enchereRepartition(mbrs,totalPrimes){
+  var N=mbrs.reduce(function(s,m){return s+(+m.nb_parts||0);},0);
+  var base=N>0?totalPrimes/N:0;
+  var lignes=mbrs.filter(function(m){return (+m.nb_parts||0)>0;}).map(function(m){
+    return {membre_id:m.membre_id,nb_parts:+m.nb_parts,montant:Math.floor(base*(+m.nb_parts)*100+1e-6)/100};
+  });
+  var reparti=_enchArr(lignes.reduce(function(s,l){return s+l.montant;},0));
+  return {lignes:lignes,base:base,reparti:reparti,reste:_enchArr(totalPrimes-reparti)};
+}
+
+function demarrerEnchere(tId,btn){
+  if(!CA||!isAdmin()){toastErr("Permission refusée");return;}
+  sb.from("tontines").select("*").eq("id",tId).eq("association_id",CA.id).maybeSingle().then(function(rt){
+    var t=rt.data;if(!t)return;
+    if(!confirm("Démarrer le cycle « "+t.nom+" » ?\n\nLes cotisations des "+t.duree_mois+" séances seront générées. Les membres et leurs parts ne pourront plus être modifiés."))return;
+    if(btn)btn.disabled=true;
+    sb.from("tontines").update({statut:"verrouille",verrouille_par:CU.id,date_verrouillage:new Date().toISOString()})
+      .eq("id",tId).eq("statut","brouillon").select("id").then(function(r){
+      if(r.error||!(r.data||[]).length){if(btn)btn.disabled=false;toastErr(r.error?r.error.message:"Ce cycle a déjà été démarré.");return;}
+      Promise.resolve(genererCotisations(tId)).then(function(){
+        toastOk("🔨 Cycle démarré — saisissez le résultat de chaque séance ici");
+        window._tontineId=tId;G("tontine-calendrier");
+      });
+    });
+  });
+}
+
+function rTontineEncheres(el,t,slots,mbrs,reuns){
+  Promise.all([
+    sb.from("tontine_distributions").select("tirage_id,montant,date_versement,confirme_par_beneficiaire").eq("tontine_id",t.id),
+    sb.from("tontine_primes_repartition").select("*").eq("tontine_id",t.id),
+    sb.from("tontine_cotisations").select("montant_du,statut").eq("tontine_id",t.id),
+  ]).then(function(rr){
+    var dist={},totDist=0;(rr[0].data||[]).forEach(function(d){if(d.tirage_id)dist[d.tirage_id]=d;totDist+=(+d.montant||0);});
+    var rep=rr[1].data||[];
+    var cotsOk=(rr[2].data||[]).filter(function(c){return c.statut==="valide";}).reduce(function(s,c){return s+(+c.montant_du||0);},0);
+    var repVerse=rep.filter(function(x){return x.statut==="verse";}).reduce(function(s,x){return s+(+x.montant||0);},0);
+    var sym=getSym(),et=enchereEtat(t,slots,mbrs),regle=_enchRegle(t);
+    var fonds=_enchArr(cotsOk-totDist-repVerse);
+    var demarre=t.statut!=="brouillon";
+    window._ench={t:t,etat:et,regle:regle};
+    var regleTxt=[regle.prime_min?"prime minimum "+fmt(regle.prime_min)+" "+sym:"",regle.pas?"pas de "+fmt(regle.pas)+" "+sym:"",
+      regle.prime_min?(regle.min_si_seul?"minimum aussi pour un candidat seul":"candidat seul : pot entier"):""].filter(Boolean).join(" · ")||"aucune règle particulière (enchère libre)";
+
+    var h='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:12px">'+
+      '<div><div style="font-family:\'DM Serif Display\',serif;font-size:20px;color:var(--text)">🔨 '+esc(t.nom)+' '+tStatutBadge(t.statut)+'</div>'+
+      '<div style="font-size:13px;color:var(--text2);margin-top:4px">Tontine aux enchères · '+txtParts(et.N)+' · '+fmt(t.montant_part)+' '+sym+'/part/séance · Règles : '+esc(regleTxt)+'</div></div>'+
+      (!demarre?'<button onclick="demarrerEnchere(\''+t.id+'\',this)" class="btn btn-primary">🔨 Démarrer le cycle</button>':'')+
+      '</div>'+
+      '<div class="sg" style="margin-bottom:16px">'+
+      '<div class="stat-card yellow"><div class="stat-label">Pot par séance</div><div class="stat-val">'+fmt(et.pot)+' '+sym+'</div></div>'+
+      '<div class="stat-card"><div class="stat-label">Séances jouées</div><div class="stat-val">'+et.seances.length+' / '+et.N+'</div></div>'+
+      '<div class="stat-card green"><div class="stat-label">Primes d\'enchère cumulées</div><div class="stat-val">'+fmt(et.primes)+' '+sym+'</div></div>'+
+      '<div class="stat-card"><div class="stat-label">Prime par part (à ce jour)</div><div class="stat-val">'+fmt(et.N?et.primes/et.N:0)+' '+sym+'</div></div>'+
+      '</div>';
+
+    // ── Séance à saisir ──
+    if(demarre&&!et.termine){
+      var ym=tMoisLabel(et.prochaine,t.mois_debut,t.annee_debut);
+      var reun=(reuns||[]).find(function(r){return r.date_reunion&&r.date_reunion.slice(0,7)===ym;});
+      var dernier=et.eligibles.length===1;
+      h+='<div class="card" style="margin-bottom:16px;border-color:var(--accent)">'+
+        '<div class="card-title">🔨 Séance n°'+et.prochaine+' — '+tMoisStr(ym)+(reun?' <span style="font-size:12px;font-weight:normal;color:var(--green)">· réunion du '+fdD(reun.date_reunion)+'</span>':'')+'</div>'+
+        '<div style="font-size:13px;color:var(--text2);margin-bottom:12px">L\'enchère se fait en séance. Saisissez ici son résultat : le gagnant et le montant qu\'il accepte sur le pot de <strong>'+fmt(et.pot)+' '+sym+'</strong>.</div>'+
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end">'+
+        '<div><label style="font-size:12px;color:var(--text2);display:block;margin-bottom:4px">Gagnant</label><select id="ench-membre" onchange="enchereApercu()" style="width:100%">'+
+          (dernier?'':'<option value="">— Choisir —</option>')+
+          et.eligibles.map(function(id){return '<option value="'+id+'">'+esc(_enchNom(id))+(et.restantes[id]>1?' ('+et.restantes[id]+' parts restantes)':'')+'</option>';}).join("")+
+        '</select></div>'+
+        '<div><label style="font-size:12px;color:var(--text2);display:block;margin-bottom:4px">Montant accepté ('+sym+')</label><input id="ench-montant" type="number" min="0" step="0.01" '+(dernier?'value="'+et.pot+'" disabled':'placeholder="ex. '+_enchArr(et.pot*0.95)+'"')+' oninput="enchereApercu()" style="width:100%"></div>'+
+        '</div>'+
+        (dernier?'<div class="alert alert-info" style="margin-top:10px">Dernier membre en lice : il n\'a plus de concurrent et prend le pot entier.</div>':
+          '<div style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ench-seul" onchange="enchereApercu()" style="width:auto;margin:0"><span onclick="var c=E(\'ench-seul\');c.checked=!c.checked;enchereApercu()" style="font-size:12px;color:var(--text2);cursor:pointer">Il était seul candidat</span></div>')+
+        '<div id="ench-apercu" style="margin-top:10px;font-size:13px"></div>'+
+        '<button id="ench-btn" onclick="enregistrerEnchere()" class="btn btn-primary" style="margin-top:12px">Enregistrer le résultat de la séance</button>'+
+        '</div>';
+    }
+
+    // ── Historique des séances ──
+    if(et.seances.length){
+      var dernSeance=et.seances[et.seances.length-1];
+      h+='<div class="card" style="margin-bottom:16px"><div class="card-title">📜 Séances jouées</div><div class="table-wrap"><table><thead><tr>'+
+        '<th>Séance</th><th>Mois</th><th>Gagnant</th><th style="text-align:right">Montant obtenu</th><th style="text-align:right">Prime d\'enchère</th><th>Versement</th><th></th></tr></thead><tbody>'+
+        et.seances.map(function(s){
+          var d=dist[s.id];
+          return '<tr><td>n°'+s.mois_num+'</td><td>'+tMoisStr(s.mois_calendrier)+'</td><td>'+avEl(s.membre_id)+' '+esc(_enchNom(s.membre_id))+(s.notes&&/seul/.test(s.notes)?' <span style="font-size:10px;color:var(--text3)">(seul candidat)</span>':'')+'</td>'+
+            '<td style="text-align:right;font-weight:600">'+fmt(s.montant_gain)+' '+sym+'</td>'+
+            '<td style="text-align:right;color:var(--green);font-weight:600">'+fmt(s.prime_enchere)+' '+sym+'</td>'+
+            '<td>'+(d?'<span class="badge badge-green">✅ Versé le '+fdD(d.date_versement)+'</span>'+(d.confirme_par_beneficiaire?'':' <span style="font-size:10px;color:var(--text3)">à confirmer</span>')
+              :'<a href="#" onclick="window._tontineId=\''+t.id+'\';window._tCotMois=\''+s.mois_calendrier+'\';G(\'tontine-cotisations\');return false" style="font-size:12px">💳 À verser (Cotisations)</a>')+'</td>'+
+            '<td>'+(s.id===dernSeance.id&&!d&&!rep.length?'<button onclick="annulerEnchere(\''+s.id+'\')" class="btn btn-sm" style="background:none;border:1px solid rgba(244,100,95,.4);color:var(--red);padding:3px 8px;font-size:11px" title="Erreur de saisie : annuler cette séance">Annuler</button>':'')+'</td></tr>';
+        }).join("")+
+        '</tbody></table></div></div>';
+    }
+
+    // ── Membres : parts, victoires, primes ──
+    var repPar={};rep.forEach(function(x){repPar[x.membre_id]=x;});
+    var estim=enchereRepartition(mbrs,et.primes);
+    var estPar={};estim.lignes.forEach(function(l){estPar[l.membre_id]=l.montant;});
+    h+='<div class="card" style="margin-bottom:16px"><div class="card-title">👥 Membres du cycle</div><div class="table-wrap"><table><thead><tr>'+
+      '<th>Membre</th><th style="text-align:center">Parts</th><th style="text-align:center">Gagnées</th><th style="text-align:center">Restantes</th><th style="text-align:right">'+(rep.length?'Primes réparties':'Part des primes à ce jour')+'</th>'+(rep.length?'<th></th>':'')+'</tr></thead><tbody>'+
+      mbrs.map(function(m){
+        var r=repPar[m.membre_id];
+        return '<tr><td>'+avEl(m.membre_id)+' '+esc(_enchNom(m.membre_id))+'</td><td style="text-align:center">'+fmtParts(m.nb_parts)+'</td>'+
+          '<td style="text-align:center">'+(et.gagnees[m.membre_id]||0)+'</td><td style="text-align:center">'+(et.restantes[m.membre_id]||0)+'</td>'+
+          '<td style="text-align:right;font-weight:600">'+fmt(r?r.montant:(estPar[m.membre_id]||0))+' '+sym+'</td>'+
+          (rep.length?'<td>'+(r?(r.statut==="verse"?'<span class="badge badge-green">✅ Versé le '+fdD(r.date_versement)+'</span>'
+            :'<button onclick="verserPrimeEnchere(\''+r.id+'\')" class="btn btn-sm" style="background:var(--accent);color:var(--on-accent);border:none;padding:4px 10px;font-size:11px">💰 Verser</button>'):'')+'</td>':'')+'</tr>';
+      }).join("")+
+      '</tbody></table></div></div>';
+
+    // ── Répartition de fin de cycle ──
+    if(demarre){
+      var nonVerses=et.seances.filter(function(s){return !dist[s.id];}).length;
+      h+='<div class="card" style="border-color:rgba(62,207,142,.3)"><div class="card-title">🎁 Répartition des primes d\'enchère</div>';
+      if(rep.length){
+        var totRep=rep.reduce(function(s,x){return s+(+x.montant||0);},0);
+        h+='<div style="font-size:13px;color:var(--text2)">Répartition enregistrée : <strong>'+fmt(totRep)+' '+sym+'</strong> au prorata des parts · versé '+fmt(repVerse)+' '+sym+
+          (repVerse<totRep-0.001?' · reste à verser '+fmt(totRep-repVerse)+' '+sym:' · ✅ tout est versé')+'. Fonds tontine du cycle : <strong>'+fmt(fonds)+' '+sym+'</strong>.</div>';
+      } else if(!et.termine){
+        h+='<div style="font-size:13px;color:var(--text2)">Disponible quand les '+et.N+' séances auront été jouées ('+(et.N-et.seances.length)+' restante'+(et.N-et.seances.length>1?'s':'')+'). Estimation à ce jour : '+fmt(estim.base)+' '+sym+' par part.</div>';
+      } else {
+        h+='<div style="font-size:13px;color:var(--text2);margin-bottom:10px">Toutes les séances sont jouées. Total des primes : <strong>'+fmt(et.primes)+' '+sym+'</strong>, soit '+fmt(estim.base)+' '+sym+' par part'+
+          (estim.reste>0?' (arrondi : '+fmt(estim.reste)+' '+sym+' restent dans le fonds)':'')+'. Fonds tontine du cycle : <strong>'+fmt(fonds)+' '+sym+'</strong>.'+
+          (nonVerses?'<br><span style="color:var(--orange)">⚠️ '+nonVerses+' gain(s) de séance pas encore versé(s).</span>':'')+
+          (fonds<et.primes-0.001?'<br><span style="color:var(--orange)">⚠️ Le fonds est inférieur au total des primes : des cotisations ne sont pas encore validées.</span>':'')+'</div>'+
+          '<button onclick="repartirPrimesEnchere(\''+t.id+'\',this)" class="btn btn-primary">🎁 Répartir les primes d\'enchère</button>';
+      }
+      h+='</div>';
+    }
+    el.innerHTML=h;
+    enchereApercu();
+  });
+}
+
+function enchereApercu(){
+  var ap=E("ench-apercu"),c=window._ench;if(!ap||!c)return;
+  var mid=(E("ench-membre")||{}).value,mt=(E("ench-montant")||{}).value;
+  if(!mid||(!mt&&c.etat.eligibles.length>1)){ap.innerHTML='';return;}
+  var v=enchereVerifier(c.etat,c.regle,mid,parseMontant(mt),(E("ench-seul")||{}).checked);
+  var sym=getSym();
+  ap.innerHTML=v.err?'<span style="color:var(--red)">❌ '+esc(v.err)+'</span>'
+    :'✅ <strong>'+esc(_enchNom(mid))+'</strong> reçoit <strong style="color:var(--accent-ink)">'+fmt(v.montant)+' '+sym+'</strong> · prime d\'enchère <strong style="color:var(--green)">'+fmt(v.prime)+' '+sym+'</strong> (pour la répartition de fin de cycle)';
+}
+
+function enregistrerEnchere(){
+  var c=window._ench;if(!c||window._enchEnCours)return;
+  var t=c.t,mid=(E("ench-membre")||{}).value,mt=parseMontant((E("ench-montant")||{}).value),seul=!!(E("ench-seul")||{}).checked;
+  if(!mid){toastErr("Choisissez le gagnant de la séance.");return;}
+  window._enchEnCours=true;
+  var fin=function(){window._enchEnCours=false;};
+  // État relu en base juste avant d'écrire (une autre saisie a pu passer entre-temps)
+  Promise.all([
+    sb.from("tontine_tirage").select("*").eq("tontine_id",t.id),
+    sb.from("tontine_membres").select("*").eq("tontine_id",t.id),
+  ]).then(function(rs){
+    var et=enchereEtat(t,rs[0].data||[],rs[1].data||[]);
+    var v=enchereVerifier(et,c.regle,mid,mt,seul);
+    if(v.err){fin();toastErr(v.err);return;}
+    var sym=getSym(),ym=tMoisLabel(et.prochaine,t.mois_debut,t.annee_debut);
+    if(!confirm("Séance n°"+et.prochaine+" ("+tMoisStr(ym)+")\n\n"+_enchNom(mid)+" remporte l'enchère : "+fmt(v.montant)+" "+sym+" sur "+fmt(et.pot)+" "+sym+"\nPrime d'enchère : "+fmt(v.prime)+" "+sym+"\n\nEnregistrer ?")){fin();return;}
+    sb.from("tontine_tirage").insert({
+      tontine_id:t.id,association_id:CA.id,mois_num:et.prochaine,mois_calendrier:ym,membre_id:mid,
+      nb_parts_ce_mois:1,montant_gain:v.montant,montant_pot:et.pot,prime_enchere:v.prime,
+      est_mois_trim:false,rappel_envoye:true,
+      notes:"Enchère"+(v.dernier?" (dernier en lice)":seul?" (seul candidat)":"")
+    }).then(function(r){
+      fin();
+      if(r.error&&r.error.code==="23505"){toastErr("Cette séance vient déjà d'être enregistrée par quelqu'un d'autre.");rTontineCalendrier();return;}
+      if(r.error){toastErr("Erreur : "+r.error.message);return;}
+      toastOk("🔨 Séance enregistrée — le versement se fait depuis Cotisations quand le mois est encaissé");
+      rTontineCalendrier();
+    });
+  },function(){fin();toastErr("Erreur réseau : rien n'a été enregistré.");});
+}
+
+function annulerEnchere(tirageId){
+  if(!confirm("Annuler le résultat de cette séance ?\n\nÀ utiliser seulement en cas d'erreur de saisie (gain pas encore versé)."))return;
+  sb.from("tontine_distributions").select("id").eq("tirage_id",tirageId).limit(1).then(function(rd){
+    if((rd.data||[]).length){toastErr("Ce gain est déjà versé : la séance ne peut plus être annulée.");rTontineCalendrier();return;}
+    sb.from("tontine_tirage").delete().eq("id",tirageId).eq("association_id",CA.id).not("prime_enchere","is",null).select("id").then(function(r){
+      if(r.error||!(r.data||[]).length){toastErr(r.error?r.error.message:"Séance introuvable.");return;}
+      toastOk("Séance annulée.");rTontineCalendrier();
+    });
+  });
+}
+
+function repartirPrimesEnchere(tId,btn){
+  if(window._roleInBureau==="secretaire"){toastErr("La répartition des primes est faite par le trésorier.");return;}
+  Promise.all([
+    sb.from("tontines").select("*").eq("id",tId).eq("association_id",CA.id).maybeSingle(),
+    sb.from("tontine_tirage").select("*").eq("tontine_id",tId),
+    sb.from("tontine_membres").select("*").eq("tontine_id",tId),
+    sb.from("tontine_primes_repartition").select("id").eq("tontine_id",tId).limit(1),
+  ]).then(function(rs){
+    var t=rs[0].data;if(!t)return;
+    if((rs[3].data||[]).length){toastErr("La répartition est déjà enregistrée.");rTontineCalendrier();return;}
+    var et=enchereEtat(t,rs[1].data||[],rs[2].data||[]);
+    if(!et.termine){toastErr("Toutes les séances ne sont pas encore jouées.");return;}
+    var R=enchereRepartition(rs[2].data||[],et.primes),sym=getSym();
+    var liste=R.lignes.map(function(l){return "• "+_enchNom(l.membre_id)+" ("+txtParts(l.nb_parts)+") : "+fmt(l.montant)+" "+sym;}).join("\n");
+    if(!confirm("Répartir "+fmt(et.primes)+" "+sym+" de primes d'enchère au prorata des parts ("+fmt(R.base)+" "+sym+" par part) :\n\n"+liste+
+      (R.reste>0?"\n\nArrondi : "+fmt(R.reste)+" "+sym+" restent dans le fonds.":"")+"\n\nVous verserez ensuite chaque montant."))return;
+    if(btn)btn.disabled=true;
+    sb.from("tontine_primes_repartition").insert(R.lignes.map(function(l){
+      return {tontine_id:tId,association_id:CA.id,membre_id:l.membre_id,nb_parts:l.nb_parts,montant:l.montant,statut:"a_verser"};
+    })).then(function(r){
+      if(r.error){if(btn)btn.disabled=false;toastErr(r.error.code==="23505"?"La répartition est déjà enregistrée.":"Erreur : "+r.error.message);rTontineCalendrier();return;}
+      toastOk("🎁 Répartition enregistrée — versez chaque montant depuis la liste des membres");
+      rTontineCalendrier();
+    });
+  });
+}
+
+function verserPrimeEnchere(repId){
+  if(window._roleInBureau==="secretaire"){toastErr("Le versement est fait par le trésorier.");return;}
+  if(!confirm("Confirmer le versement de cette part des primes d'enchère ?"))return;
+  sb.from("tontine_primes_repartition").update({statut:"verse",date_versement:td(),verse_par:CU.id})
+    .eq("id",repId).eq("association_id",CA.id).eq("statut","a_verser").select("id").then(function(r){
+    if(r.error){toastErr("Erreur : "+r.error.message);return;}
+    if(!(r.data||[]).length){toastWarn("Déjà versé.");}
+    else toastOk("✓ Versement enregistré");
+    rTontineCalendrier();
+  });
+}

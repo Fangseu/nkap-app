@@ -28,9 +28,9 @@ function chargeMembrePortal(ud){
       sb.from("prets").select("*").eq("association_id",aid).eq("beneficiaire_id",mid).order("date_pret",{ascending:false}),
       sb.from("fonds_adhesion").select("solde").eq("association_id",aid).eq("membre_id",mid).maybeSingle(),
       // Tontine : cotisations dues par ce membre
-      sb.from("tontine_cotisations").select("*,tontines(nom,montant_part,statut,annee_debut,mois_debut)").eq("association_id",aid).eq("membre_id",mid).order("mois_calendrier",{ascending:true}),
+      sb.from("tontine_cotisations").select("*,tontines(nom,montant_part,statut,annee_debut,mois_debut,methode_calcul,duree_mois)").eq("association_id",aid).eq("membre_id",mid).order("mois_calendrier",{ascending:true}),
       // Tontine : mois où ce membre gagne (tirage)
-      sb.from("tontine_tirage").select("*,tontines(nom,montant_part,statut,annee_debut,mois_debut)").eq("association_id",aid).eq("membre_id",mid).order("mois_num",{ascending:true}),
+      sb.from("tontine_tirage").select("*,tontines(nom,montant_part,statut,annee_debut,mois_debut,methode_calcul,duree_mois)").eq("association_id",aid).eq("membre_id",mid).order("mois_num",{ascending:true}),
       // Tontine : distributions déjà versées à ce membre
       sb.from("tontine_distributions").select("*").eq("association_id",aid).eq("membre_id",mid),
       // Tontine : échanges en attente où ce membre est accepteur
@@ -61,6 +61,8 @@ function chargeMembrePortal(ud){
       sb.from("amendes").select("membre_id,montant,date_infraction,date_paiement").eq("association_id",aid).eq("statut","paye"),
       // rs[26] Fonds d'adhésion : sommes encore dues par ce membre (augmentation annuelle…)
       sb.from("adhesions").select("id,annee,montant,statut,note").eq("association_id",aid).eq("membre_id",mid).in("statut",["impaye","impayé"]).order("annee",{ascending:true}),
+      // rs[27] Tontine aux enchères : ma part des primes d'enchère réparties en fin de cycle
+      sb.from("tontine_primes_repartition").select("tontine_id,montant,statut,date_versement").eq("association_id",aid).eq("membre_id",mid),
     ]).then(function(rs){
       window._mbData={
         cots:rs[0].data||[],rets:rs[1].data||[],ams:rs[2].data||[],
@@ -86,7 +88,8 @@ function chargeMembrePortal(ud){
         projetsMembre:(rs[23].data||[]).filter(function(pp){return pp.projets&&pp.projets.statut!=="cloture";}),
         retsPayesAsso:rs[24].data||[],
         amsPayesAsso:rs[25].data||[],
-        adhImp:rs[26].data||[]
+        adhImp:rs[26].data||[],
+        primesEnch:(rs[27]&&rs[27].data)||[]
       };
       // Bénéficiaires tontine — ce mois / mois prochain (même calcul que le dashboard admin)
       (function(){
@@ -548,6 +551,8 @@ function renderMembrePortal(m,mid,aid){
           statut:(tRef&&tRef.statut)||"",
           anneeDebut:(tRef&&tRef.annee_debut)||0,
           moisDebut:(tRef&&tRef.mois_debut)||0,
+          methode:(tRef&&tRef.methode_calcul)||"fixe",
+          duree:(tRef&&tRef.duree_mois)||0,
           cots:[],gains:[]
         };
       }
@@ -634,9 +639,22 @@ function renderMembrePortal(m,mid,aid){
         var cotPay=cy.cots.filter(function(c){return c.statut==="valide";});
         var totDu=cy.cots.reduce(function(s,c){return s+(+c.montant_du);},0);
         var totPay=cotPay.reduce(function(s,c){return s+(+c.montant_du);},0);
-        html+='<div class="card mbt-tontine-cycle" data-saison="'+saisonCycle+'" style="margin-bottom:14px"><div class="card-title">🎰 '+esc(cy.nom)+' '+tStatutBadge(cy.statut)+'</div>';
+        html+='<div class="card mbt-tontine-cycle" data-saison="'+saisonCycle+'" style="margin-bottom:14px"><div class="card-title">'+(cy.methode==='enchere'?'🔨 ':'🎰 ')+esc(cy.nom)+' '+tStatutBadge(cy.statut)+'</div>';
+        if(cy.methode==='enchere'){
+          // Tontine aux enchères : primes cumulées du cycle et ma part (au prorata de mes parts)
+          var seancesE=(d.tTirageAll||[]).filter(function(x){return x.tontine_id===tId&&x.prime_enchere!=null;});
+          var primesE=seancesE.reduce(function(s,x){return s+(+x.prime_enchere||0);},0);
+          var mesParts=cy.cots.length?(+cy.cots[0].nb_parts||0):0;
+          var maRep=(d.primesEnch||[]).find(function(p){return p.tontine_id===tId;});
+          html+='<div style="background:var(--bg3);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;line-height:1.6">'+
+            'Tontine aux enchères · séances jouées : <strong>'+seancesE.length+(cy.duree?' / '+cy.duree:'')+'</strong><br>'+
+            'Primes d\'enchère cumulées : <strong style="color:var(--green)">'+fmt(primesE)+' '+getSym()+'</strong><br>'+
+            (maRep?'Ma part des primes : <strong style="color:var(--accent-ink)">'+fmt(maRep.montant)+' '+getSym()+'</strong> — '+(maRep.statut==='verse'?'✅ versée le '+fdD(maRep.date_versement):'⏳ à verser par le trésorier')
+              :'Ma part estimée à ce jour ('+txtParts(mesParts)+') : <strong style="color:var(--accent-ink)">'+fmt(cy.duree?primesE*mesParts/cy.duree:0)+' '+getSym()+'</strong> <span style="color:var(--text3);font-size:11px">— répartie en fin de cycle</span>')+
+            '</div>';
+        }
         if(cy.gains.length){
-          html+='<div style="font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">🏆 Mes mois de gain</div>'+
+          html+='<div style="font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">'+(cy.methode==='enchere'?'🏆 Mes enchères gagnées':'🏆 Mes mois de gain')+'</div>'+
             '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">';
           cy.gains.forEach(function(g){
             var distribue=tDistribs2.find(function(x){return x.tontine_id===tId&&x.mois_calendrier===g.mois_calendrier;});
@@ -645,6 +663,7 @@ function renderMembrePortal(m,mid,aid){
             html+='<div style="background:'+(distribue?"rgba(62,207,142,.1)":"rgba(245,200,66,.12)")+';border:1px solid '+col+';border-radius:8px;padding:8px 12px;text-align:center;min-width:110px">'+
               '<div style="font-size:13px;font-weight:700;color:'+col+'">'+tMoisStr(g.mois_calendrier)+'</div>'+
               '<div style="font-size:11px;color:var(--text3);margin-top:2px">'+txtParts(g.nb_parts_ce_mois)+' · '+g.montant_gain+' '+getSym()+'</div>'+
+              (g.prime_enchere!=null?'<div style="font-size:10px;color:var(--text3)">prime d\'enchère '+fmt(g.prime_enchere)+' '+getSym()+'</div>':'')+
               '<div style="font-size:10px;margin-top:3px;font-weight:600;color:'+col+'">'+(distribue?'✓ Versé':'⏳ À venir')+'</div>'+
               (!distribue&&cy.statut==='en_negociation'?(echangeEnCours
                 ?'<div style="margin-top:6px;font-size:10px;color:#f59e0b;font-weight:600">⏳ Échange en attente</div>'
@@ -806,6 +825,8 @@ function renderMembrePortal(m,mid,aid){
           statut:(tRef&&tRef.statut)||"",
           anneeDebut:(tRef&&tRef.annee_debut)||0,
           moisDebut:(tRef&&tRef.mois_debut)||0,
+          methode:(tRef&&tRef.methode_calcul)||"fixe",
+          duree:(tRef&&tRef.duree_mois)||0,
           cots:[],gains:[]
         };
       }
@@ -898,6 +919,7 @@ function renderMembrePortal(m,mid,aid){
             html+='<div style="background:'+bg+';border:1px solid '+col+';border-radius:8px;padding:8px 12px;text-align:center;min-width:120px">'+
               '<div style="font-size:13px;font-weight:700;color:'+col+'">'+tMoisStr(g.mois_calendrier)+'</div>'+
               '<div style="font-size:11px;color:var(--text3);margin-top:2px">'+txtParts(g.nb_parts_ce_mois)+' · '+g.montant_gain+' '+getSym()+'</div>'+
+              (g.prime_enchere!=null?'<div style="font-size:10px;color:var(--text3)">prime d\'enchère '+fmt(g.prime_enchere)+' '+getSym()+'</div>':'')+
               '<div style="font-size:10px;margin-top:3px;font-weight:600;color:'+col+'">'+(distribue?'✓ Versé':'⏳ À venir')+'</div>'+
               (!distribue&&cy.statut==='en_negociation'?(
                 echangeEnCours

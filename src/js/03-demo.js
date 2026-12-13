@@ -201,6 +201,8 @@ function rDash(){
       sb.from("caisse_operations").select("caisse_id,type,montant").eq("association_id",aid),
       sb.from("tontines").select("id,nom,statut").eq("association_id",aid),
       sb.from("tontine_tirage").select("membre_id,mois_calendrier,montant_gain,tontine_id").eq("association_id",aid).in("mois_calendrier",[curYM,nextYM]),
+      // rs[17] Tontine aux enchères : primes d'enchère déjà reversées aux membres (sortent du fonds)
+      sb.from("tontine_primes_repartition").select("montant").eq("association_id",aid).eq("statut","verse"),
     ]).then(function(rs){
       var cots=rs[0].data||[],rets=rs[1].data||[],ams=rs[2].data||[];
       var rembs=rs[3].data||[],projParts=rs[4].data||[];
@@ -228,6 +230,7 @@ function rDash(){
       var totTontCots=tontCots.reduce(function(s,c){return s+(+c.montant_du);},0);
       // Tontine : sorties = gains effectivement versés aux gagnants (tontine_distributions)
       var totTontGains=tontTirage.reduce(function(s,t){return s+(+t.montant||0);},0);
+      totTontGains+=((rs[17]&&rs[17].data)||[]).reduce(function(s,p){return s+(+p.montant||0);},0);
       var soldeFondCot=totC-totVirements+totTontCots-totTontGains;
 
       var warn="";
