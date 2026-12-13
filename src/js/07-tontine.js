@@ -1158,7 +1158,13 @@ function rTontineCotisations(){
 
     // Section distribution
     if(pct>=100){
-      sb.from("tontine_tirage").select("*").eq("tontine_id",tId).eq("mois_calendrier",window._tCotMois).then(function(rt){
+      Promise.all([
+        sb.from("tontine_tirage").select("*").eq("tontine_id",tId).eq("mois_calendrier",window._tCotMois),
+        sb.from("tontine_distributions").select("tirage_id,date_versement,confirme_par_beneficiaire").eq("tontine_id",tId)
+      ]).then(function(rr){
+        var rt=rr[0];
+        // Gains déjà versés : plus de bouton « Verser » (sinon un 2e clic l'enregistrait à nouveau — MBOA 12/12/2026)
+        var dejaVerse={};(rr[1].data||[]).forEach(function(d){if(d.tirage_id)dejaVerse[d.tirage_id]=d;});
         var gagnants=rt.data||[];
         if(!gagnants.length)return;
         var isTrimMois=gagnants.some(function(g){return g.est_mois_trim;});
@@ -1187,8 +1193,11 @@ function rTontineCotisations(){
               '<div style="flex:1"><div style="font-size:14px;font-weight:600;color:var(--text)">'+(mb?mb.prenom+" "+mb.nom:"?")+'</div>'+
               '<div style="font-size:12px;color:var(--text3)">'+txtParts(g.nb_parts_ce_mois)+' · '+(g.est_mois_trim?'Mois trimestriel':'Mois normal')+'</div></div>'+
               '<div style="font-size:18px;font-weight:700;color:var(--accent-ink)">'+g.montant_gain+' '+sym+'</div>'+
-              '<button onclick="verserGain(\''+g.id+'\',\''+g.membre_id+'\','+g.montant_gain+',\''+tId+'\')" '+
-              'style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:8px 16px;font-size:12px;font-weight:700;cursor:pointer">💰 Verser</button>'+
+              (dejaVerse[g.id]
+                ?'<div style="text-align:right;font-size:12px;line-height:1.4"><span class="badge badge-green">✅ Versé'+(dejaVerse[g.id].date_versement?' le '+fdD(dejaVerse[g.id].date_versement):'')+'</span><br>'+
+                  '<span style="color:var(--text3)">'+(dejaVerse[g.id].confirme_par_beneficiaire?'Réception confirmée':'En attente de confirmation du membre')+'</span></div>'
+                :'<button onclick="verserGain(\''+g.id+'\',\''+g.membre_id+'\','+g.montant_gain+',\''+tId+'\')" '+
+              'style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:8px 16px;font-size:12px;font-weight:700;cursor:pointer">💰 Verser</button>')+
               '</div>';
           }).join("")+
           '</div>';
@@ -1229,6 +1238,7 @@ function verserGain(tirageId,membreId,montant,tId){
   var nom=mb?mb.prenom+" "+mb.nom:"ce membre";
   var sym=(CA&&CA.devise)?({EUR:"€",USD:"$",GBP:"£",XAF:"FCFA",XOF:"CFA"}[CA.devise]||CA.devise):"€";
   _versGainCtx={tirageId:tirageId,membreId:membreId,montant:montant,tId:tId,nom:nom,sym:sym};
+  window._versGainEnCours=false;
   var info=E("modal-verser-info");
   if(info)info.innerHTML='Versement de <strong>'+montant+' '+sym+'</strong> à <strong>'+nom+'</strong>';
   var sel=E("modal-verser-reunion");
@@ -1251,6 +1261,8 @@ function verserGain(tirageId,membreId,montant,tId){
 
 function _confirmerVersGain(){
   var ctx=_versGainCtx;
+  if(!ctx||window._versGainEnCours)return; // double clic sur « Confirmer »
+  window._versGainEnCours=true;
   var reunionId=(E("modal-verser-reunion")||{}).value||null;
   var m=E("modal-verser-tontine");
   if(m)m.style.display="none";
@@ -1263,7 +1275,10 @@ function _confirmerVersGain(){
     confirme_par_beneficiaire:false,
     reunion_id:reunionId||null
   }).then(function(r){
+    window._versGainEnCours=false;
     btns.forEach(function(b){b.disabled=false;b.textContent="💰 Verser";});
+    // Refus de la base (déclencheur tontine_versement_unique) : déjà versé
+    if(r.error&&(r.error.code==="23505"||/déjà enregistré/.test(r.error.message||""))){toastErr("Ce gain est déjà enregistré comme versé à "+ctx.nom+" — rien n'a été ajouté.");rTontineCotisations();return;}
     if(r.error){toastErr("Erreur : "+r.error.message);return;}
     toastOk("✓ Versement enregistré — "+ctx.nom+" doit confirmer réception dans son espace membre");
     rTontineCotisations();
