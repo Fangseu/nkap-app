@@ -496,8 +496,8 @@ function genererPVMembre(reunId){
     if(!r.data||!r.data.pv_valide){
       toastErr("Ce PV n'est pas encore disponible.");return;
     }
-    // Utilise la même fonction que l'admin (CA et MC sont disponibles)
-    genererPV(reunId);
+    // Même fonction que l'admin, SANS l'annexe financière détaillée (réservée au bureau)
+    genererPV(reunId,true);
   });
 }
 
@@ -507,6 +507,29 @@ function validerPV(reunId){
     if(r.error){toastErr("Erreur : "+r.error.message);return;}
     toastOk("PV validé — visible pour les membres.");
     rReuns();
+    envoyerAnnexeBureau(reunId);
+  });
+}
+
+// Copie de sauvegarde : PV + annexe financière envoyés par mail au président, au trésorier et au
+// commissaire aux comptes (destinataires choisis par le serveur, jamais par le navigateur)
+function envoyerAnnexeBureau(reunId){
+  var h=location.hostname;
+  if(h==='127.0.0.1'||h==='localhost'){console.log('[PV] copie bureau : skip (local)');return;}
+  genererPV(reunId,false,function(html,ru){
+    if(!html)return;
+    sb.auth.getSession().then(function(s){
+      var token=s&&s.data&&s.data.session&&s.data.session.access_token;
+      if(!token)return;
+      fetch('/.netlify/functions/send-email',{method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+        body:JSON.stringify({template:'annexe_pv',to:'bureau',subject:'PV et situation financière — '+(CA.nom||''),
+          data:{assoc:CA.nom,association_id:CA.id,reunion:ru.titre||'',date:ru.date_reunion,fichier:html}})
+      }).then(function(r){return r.json();}).then(function(d){
+        if(d&&d.success&&d.envoye)toastOk("Copie du PV envoyée au bureau ("+d.envoye+" destinataire"+(d.envoye>1?"s":"")+").");
+        else console.warn('[PV] copie bureau',d);
+      }).catch(function(e){console.warn('[PV] copie bureau',e);});
+    });
   });
 }
 

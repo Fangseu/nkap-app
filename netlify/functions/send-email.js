@@ -103,6 +103,14 @@ function contenuTemplate(template, data) {
         cloture: "Dans ton espace : ce que tu dois, les prochaines réunions, ton tour de tontine, et la déclaration de tes paiements. Une question ? Adresse-toi au bureau de " + esc(data.assoc || "l'association") + ".",
         bouton: "Créer mon compte →",
       };
+    case "annexe_pv":
+      return {
+        icone: "🗂️",
+        titre: "Copie de sauvegarde du PV",
+        souslitre: "Procès-verbal validé et situation financière complète de l'association",
+        lignes: ligneCard("Réunion", esc(data.reunion || "")) + ligneCard("Date", esc(data.date || "")),
+        cloture: "Le fichier joint s'ouvre dans un navigateur (et s'imprime en PDF). Conservez ce mail : il permet de reconstituer les comptes si l'application devenait indisponible. Document réservé au bureau.",
+      };
     case "paiement_valide":
       return {
         icone: "✅",
@@ -420,6 +428,54 @@ async function aDesNotifications(email) {
   }
 }
 
+// ── Copie de sauvegarde du PV (template annexe_pv) ──────────────────────────
+// Le navigateur envoie le PV + l'annexe ; le SERVEUR choisit les destinataires (président,
+// trésorier, commissaire aux comptes du bureau en base) après avoir vérifié que l'appelant
+// est admin de cette association → impossible d'envoyer ce fichier à une adresse quelconque.
+const UUID = /^[0-9a-f-]{36}$/i;
+async function envoyerAnnexePV(user, data, apiKey, headers, fetchFn) {
+  const f = fetchFn || fetch;
+  const rep = (code, corps) => ({ statusCode: code, headers, body: JSON.stringify(corps) });
+  const url = process.env.SUPABASE_URL, cle = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const aid = String(data.association_id || "");
+  if (!user || !user.id) return rep(401, { success: false, error: "Session requise" });
+  if (!url || !cle || !UUID.test(aid) || !UUID.test(String(user.id))) return rep(400, { success: false, error: "Association invalide" });
+  if (typeof data.fichier !== "string" || !data.fichier || data.fichier.length > 4000000) return rep(400, { success: false, error: "Fichier invalide" });
+  const h = { apikey: cle, Authorization: "Bearer " + cle };
+  const lire = async (chemin) => { const r = await f(url + "/rest/v1/" + chemin, { headers: h }); if (!r.ok) throw new Error("lecture " + r.status); return r.json(); };
+  try {
+    const us = await lire("utilisateurs?auth_user_id=eq." + user.id + "&association_id=eq." + aid + "&role=eq.admin&select=id");
+    if (!us.length) return rep(403, { success: false, error: "Réservé aux administrateurs de l'association" });
+    const bur = (await lire("bureau?association_id=eq." + aid + "&select=president_id,tresorier_id,commissaire_id"))[0] || {};
+    const ids = [bur.president_id, bur.tresorier_id, bur.commissaire_id].filter((x) => UUID.test(String(x || "")));
+    if (!ids.length) return rep(200, { success: true, envoye: 0, skipped: "pas de bureau" });
+    const mbs = await lire("membres?id=in.(" + ids.join(",") + ")&association_id=eq." + aid + "&select=email");
+    const emails = [...new Set(mbs.map((m) => String(m.email || "").trim().toLowerCase()).filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)))];
+    if (!emails.length) return rep(200, { success: true, envoye: 0, skipped: "pas d'e-mail" });
+    const fromRaw = process.env.EMAIL_FROM || "Nkap. <fangseu@gmail.com>";
+    const fm = fromRaw.match(/^(.*)<(.+)>$/);
+    const sender = { name: fm ? fm[1].trim() || "Nkap." : "Nkap.", email: fm ? fm[2].trim() : fromRaw.trim() };
+    const d = String(data.date || "").slice(0, 10);
+    const dateFr = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.split("-").reverse().join("/") : "";
+    const nom = "PV-situation-financiere" + (dateFr ? "-" + d : "") + ".html";
+    const html = buildHtml("annexe_pv", { assoc: data.assoc, reunion: data.reunion, date: dateFr });
+    const sujet = "PV et situation financière — " + String(data.assoc || "").slice(0, 80) + (dateFr ? " (" + dateFr + ")" : "");
+    const piece = Buffer.from(data.fichier, "utf8").toString("base64");
+    let envoye = 0;
+    for (const em of emails) {
+      const r = await f("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: { "api-key": apiKey, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ sender, to: [{ email: em }], subject: sujet, htmlContent: html, attachment: [{ name: nom, content: piece }] }),
+      });
+      if (r.ok) envoye++; else console.warn("[send-email] annexe_pv refusé par Brevo :", r.status, await r.text());
+    }
+    return rep(200, { success: envoye > 0, envoye });
+  } catch (e) {
+    return rep(500, { success: false, error: String(e.message || e) });
+  }
+}
+
 exports.handler = async function (event) {
   const headers = {
     "Content-Type": "application/json",
@@ -435,9 +491,10 @@ exports.handler = async function (event) {
     return { statusCode: 405, headers, body: JSON.stringify({ success: false, error: "Méthode non autorisée" }) };
   }
 
+  let user = null;
   if (!isInternalCall(event)) {
     const authHeader = event.headers.authorization || event.headers.Authorization;
-    const user = await getAuthenticatedUser(authHeader);
+    user = await getAuthenticatedUser(authHeader);
     if (!user || !user.id) {
       return { statusCode: 401, headers, body: JSON.stringify({ success: false, error: "Authentification requise" }) };
     }
@@ -456,6 +513,8 @@ exports.handler = async function (event) {
   }
 
   const { to, subject, template, data } = payload;
+
+  if (template === "annexe_pv") return envoyerAnnexePV(user, data || {}, apiKey, headers);
   if (!to || !subject) {
     return { statusCode: 400, headers, body: JSON.stringify({ success: false, error: "Champs 'to' et 'subject' requis" }) };
   }
@@ -500,4 +559,4 @@ exports.handler = async function (event) {
   }
 };
 
-exports._test = { emailRemplaceParPush, aDesNotifications };
+exports._test = { emailRemplaceParPush, aDesNotifications, envoyerAnnexePV };
