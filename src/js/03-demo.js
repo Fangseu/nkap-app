@@ -205,6 +205,8 @@ function rDash(){
       sb.from("tontine_primes_repartition").select("montant").eq("association_id",aid).eq("statut","verse"),
       // rs[18] Prêts sur la caisse des primes : capital sorti (en cours / retenu), intérêts rentrés (remboursés)
       sb.from("tontine_prets_primes").select("montant,interets,statut").eq("association_id",aid),
+      // rs[19] Soldes d'ouverture (caisse principale / fond cotisations) saisis au démarrage
+      sb.from("soldes_ouverture").select("caisse,montant,date_solde").eq("association_id",aid),
     ]).then(function(rs){
       var cots=rs[0].data||[],rets=rs[1].data||[],ams=rs[2].data||[];
       var rembs=rs[3].data||[],projParts=rs[4].data||[];
@@ -219,7 +221,8 @@ function rDash(){
       var tontinesAll=rs[15].data||[];
       var tirageCurNext=rs[16].data||[];
       window._CAISSES_CACHE=caissesList;
-      var soldeCaisse=(retsPayes.reduce(function(s,r){return s+(+r.montant);},0)+amsPayes.reduce(function(s,a){return s+(+a.montant);},0))-sorties.reduce(function(s,so){return s+(+so.montant);},0);
+      var ouvertures=(rs[19]&&rs[19].data)||[];
+      var soldeCaisse=nkOuverture(ouvertures,"principale")+(retsPayes.reduce(function(s,r){return s+(+r.montant);},0)+amsPayes.reduce(function(s,a){return s+(+a.montant);},0))-sorties.reduce(function(s,so){return s+(+so.montant);},0);
       var totC=cots.filter(function(c){return c.statut==="paye";}).reduce(function(s,c){return s+(+c.montant);},0);
       var impC=cots.filter(function(c){return c.statut==="impaye";}).length;
       var totR=rets.reduce(function(s,r){return s+(+r.montant);},0);
@@ -234,7 +237,7 @@ function rDash(){
       var totTontGains=tontTirage.reduce(function(s,t){return s+(+t.montant||0);},0);
       totTontGains+=((rs[17]&&rs[17].data)||[]).reduce(function(s,p){return s+(+p.montant||0);},0);
       ((rs[18]&&rs[18].data)||[]).forEach(function(p){if(p.statut==="en_cours"||p.statut==="retenu")totTontGains+=(+p.montant||0);else if(p.statut==="rembourse")totTontGains-=(+p.interets||0);});
-      var soldeFondCot=totC-totVirements+totTontCots-totTontGains;
+      var soldeFondCot=nkOuverture(ouvertures,"cotisations")+totC-totVirements+totTontCots-totTontGains;
 
       var warn="";
       if((plan==="essai"||plan==="gratuit")&&actifs>=8)warn='<div class="alert alert-warning" style="margin-bottom:16px">Vous approchez la limite de 10 membres du plan gratuit.</div>';

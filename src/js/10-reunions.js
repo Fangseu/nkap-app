@@ -332,9 +332,12 @@ function rFC(){
     sb.from("retards").select("montant,membre_id,motif,date_paiement").eq("association_id",aid).eq("statut","paye"),
     sb.from("amendes").select("montant,membre_id,motif,date_paiement").eq("association_id",aid).eq("statut","paye"),
     sb.from("sorties_caisse").select("*").eq("association_id",aid).order("date_sortie"),
-    sb.from("prets_interets").select("beneficiaire_id,interets,interet_retard,date_echeance,motif,fond").eq("association_id",aid).eq("statut","rembourse").eq("fond","caisse")
+    sb.from("prets_interets").select("beneficiaire_id,interets,interet_retard,date_echeance,motif,fond").eq("association_id",aid).eq("statut","rembourse").eq("fond","caisse"),
+    sb.from("soldes_ouverture").select("caisse,montant,date_solde,note").eq("association_id",aid).eq("caisse","principale")
   ]).then(function(rs){
     var entries=[];
+    // Solde d'ouverture (kit de démarrage) : première ligne du journal
+    ((rs[4]&&rs[4].data)||[]).forEach(function(o){entries.push({date:o.date_solde,type:"Ouverture",mid:null,desc:o.note||"Solde d'ouverture",e:+o.montant,s:0});});
     (rs[0].data||[]).forEach(function(r){entries.push({date:r.date_paiement,type:"Retard",mid:r.membre_id,desc:r.motif||"Retard",e:+r.montant,s:0});});
     (rs[1].data||[]).forEach(function(a){entries.push({date:a.date_paiement,type:"Amende",mid:a.membre_id,desc:a.motif||"Amende",e:+a.montant,s:0});});
     (rs[2].data||[]).forEach(function(so){
@@ -352,7 +355,7 @@ function rFC(){
       '<div class="stat-card green"><div class="stat-label">Total entrees</div><div class="stat-val">'+fmt(totE)+' '+sym+'</div></div>'+
       '<div class="stat-card red"><div class="stat-label">Total sorties</div><div class="stat-val">'+fmt(totS)+' '+sym+'</div></div>'+
       '<div class="sc '+(totE-totS>=0?"y":"r")+'"><div class="stat-label">Solde caisse</div><div class="stat-val">'+fmt(totE-totS)+' '+sym+'</div></div>');
-    var BADGE={Retard:"badge-red",Amende:"badge-red",Sortie:"badge-gray","Interets PI":"badge-green"};
+    var BADGE={Retard:"badge-red",Amende:"badge-red",Sortie:"badge-gray","Interets PI":"badge-green",Ouverture:"badge-blue"};
     var run=0;
     sH("caisse-tbody",entries.length?entries.map(function(en){run+=en.e-en.s;
       return "<tr><td>"+fdD(en.date)+"</td><td><span class=\"badge "+(BADGE[en.type]||"badge-gray")+'">'+en.type+"</span></td><td>"+(en.mid?mChip(en.mid):"--")+"</td><td>"+en.desc+"</td>"+
@@ -369,8 +372,9 @@ function addFC(){
 function rFK(){
   if(!CA)return;
   var aid=CA.id;
-  Promise.all([sb.from("cotisations").select("montant,membre_id,mois,date_paiement").eq("association_id",aid).eq("statut","paye"),sb.from("virements_cotisation").select("*").eq("association_id",aid).order("date_virement")]).then(function(rs){
+  Promise.all([sb.from("cotisations").select("montant,membre_id,mois,date_paiement").eq("association_id",aid).eq("statut","paye"),sb.from("virements_cotisation").select("*").eq("association_id",aid).order("date_virement"),sb.from("soldes_ouverture").select("caisse,montant,date_solde,note").eq("association_id",aid).eq("caisse","cotisations")]).then(function(rs){
     var entries=[];
+    ((rs[2]&&rs[2].data)||[]).forEach(function(o){entries.push({date:o.date_solde,type:"Ouverture",mid:null,desc:o.note||"Solde d'ouverture",e:+o.montant,s:0});});
     (rs[0].data||[]).forEach(function(c){entries.push({date:c.date_paiement,type:"Cotisation",mid:c.membre_id,desc:"Cotisation "+(c.mois||""),e:+c.montant,s:0});});
     (rs[1].data||[]).forEach(function(v){entries.push({date:v.date_virement,type:"Virement",mid:v.membre_id,desc:v.motif||"Virement",e:0,s:+v.montant});});
     entries.sort(function(a,b){return (a.date||"").localeCompare(b.date||"");});
@@ -380,7 +384,7 @@ function rFK(){
       '<div class="stat-card red"><div class="stat-label">Total virements</div><div class="stat-val">'+fmt(totS)+' '+getSym()+'</div></div>'+
       '<div class="sc '+(solde>=0?"b":"r")+'"><div class="stat-label">Solde fond cotisation</div><div class="stat-val">'+fmt(solde)+' '+getSym()+'</div></div>');
     var sv=E("vir-solde");if(sv)sv.innerHTML='<div class="alert alert-warning" style="margin-top:10px">Solde disponible: <strong>'+fmt(Math.max(0,solde))+' '+getSym()+'</strong></div>';
-    var BADGE={Cotisation:"badge-yellow",Virement:"badge-blue"};
+    var BADGE={Cotisation:"badge-yellow",Virement:"badge-blue",Ouverture:"badge-green"};
     var run=0;
     sH("fondcot-tbody",entries.length?entries.map(function(en){run+=en.e-en.s;
       return "<tr><td>"+fdD(en.date)+"</td><td><span class=\"badge "+(BADGE[en.type]||"badge-gray")+'">'+en.type+"</span></td><td>"+(en.mid?mChip(en.mid):"--")+"</td><td>"+en.desc+"</td>"+

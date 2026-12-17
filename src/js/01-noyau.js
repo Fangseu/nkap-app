@@ -271,6 +271,9 @@ var COLS=["c0","c1","c2","c3","c4","c5"];
 function td(){return new Date().toISOString().slice(0,10);}
 function fdD(d){return d?new Date(d).toLocaleDateString("fr-FR"):"--";}
 function fmt(n){return isNaN(+n)?"0,00":new Intl.NumberFormat("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2}).format(+n);}
+// Solde d'ouverture d'une caisse (table soldes_ouverture : 'principale' | 'cotisations'),
+// compté seulement s'il est daté au plus tard de « jusqua » (AAAA-MM-JJ) quand on le précise (PV).
+function nkOuverture(rows,caisse,jusqua){return (rows||[]).filter(function(o){return o.caisse===caisse&&(!jusqua||!o.date_solde||o.date_solde<=jusqua);}).reduce(function(s,o){return s+(+o.montant||0);},0);}
 function addM(ds,n){var d=new Date(ds);d.setMonth(d.getMonth()+n);return d.toISOString().slice(0,10);}
 function ds2(yr){var d=new Date(yr,9,1);while(d.getDay()!==6)d.setDate(d.getDate()+1);d.setDate(d.getDate()+7);return d.toISOString().slice(0,10);}
 function saison(){var t=td(),yr=new Date().getFullYear();return t>=ds2(yr)?yr+1:yr;}

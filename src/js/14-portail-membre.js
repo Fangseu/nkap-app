@@ -65,6 +65,8 @@ function chargeMembrePortal(ud){
       sb.from("tontine_primes_repartition").select("tontine_id,montant,statut,date_versement").eq("association_id",aid).eq("membre_id",mid),
       // rs[28] Prêts sur la caisse des primes (tous ceux de l'association : les intérêts profitent à tous)
       sb.from("tontine_prets_primes").select("id,tontine_id,membre_id,montant,interets,date_pret,date_echeance,statut,date_remboursement").eq("association_id",aid),
+      // rs[29] Solde d'ouverture de la caisse principale (kit de démarrage)
+      sb.from("soldes_ouverture").select("caisse,montant,date_solde").eq("association_id",aid).eq("caisse","principale"),
     ]).then(function(rs){
       window._mbData={
         cots:rs[0].data||[],rets:rs[1].data||[],ams:rs[2].data||[],
@@ -79,7 +81,7 @@ function chargeMembrePortal(ud){
         votes:rs[14].data||[],
         mesVotesReponses:rs[15].data||[],
         bilansSaison:rs[16].data||[],
-        soldeCaisse:(rs[17].data||[]).reduce(function(s,r){return s+(+r.montant);},0)+(rs[18].data||[]).reduce(function(s,a){return s+(+a.montant);},0)-(rs[19].data||[]).reduce(function(s,so){return s+(+so.montant);},0),
+        soldeCaisse:nkOuverture((rs[29]&&rs[29].data)||[],"principale")+(rs[17].data||[]).reduce(function(s,r){return s+(+r.montant);},0)+(rs[18].data||[]).reduce(function(s,a){return s+(+a.montant);},0)-(rs[19].data||[]).reduce(function(s,so){return s+(+so.montant);},0),
         caissesPerso:(rs[20].data||[]).map(function(c){
           var ops=(rs[21].data||[]).filter(function(o){return o.caisse_id===c.id;});
           var totE=ops.filter(function(o){return o.type==="entree";}).reduce(function(s,o){return s+(+o.montant);},0);

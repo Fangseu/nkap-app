@@ -38,7 +38,9 @@ function genererPV(reunId,sansAnnexe,retour){
       // Versements tontine liés à cette réunion
       sb.from("tontine_distributions").select("*").eq("association_id",aid).eq("reunion_id",reunId),
       // Signataires = Bureau enregistré en base (persistant, par association, lisible par les membres)
-      sb.from("bureau").select("president_id,secretaire_id").eq("association_id",aid).maybeSingle()
+      sb.from("bureau").select("president_id,secretaire_id").eq("association_id",aid).maybeSingle(),
+      // rs[10] Soldes d'ouverture (kit de démarrage), comptés s'ils sont datés au plus tard du jour du PV
+      sb.from("soldes_ouverture").select("caisse,montant,date_solde").eq("association_id",aid)
     ]).then(function(rs){
       var amendes=rs[0].data||[];
       var totAmendes=amendes.reduce(function(s,a){return s+(+a.montant);},0);
@@ -48,14 +50,15 @@ function genererPV(reunId,sansAnnexe,retour){
       var retsPayes=(rs[1].data||[]).filter(function(x){return x.statut==='paye';});
       var amsPayes=(rs[2].data||[]).filter(function(x){return x.statut==='paye';});
       var sorties=rs[3].data||[];
-      var soldeCaisse=retsPayes.reduce(function(s,x){return s+(+x.montant);},0)
+      var ouvPV=(rs[10]&&rs[10].data)||[];
+      var soldeCaisse=nkOuverture(ouvPV,"principale",ru.date_reunion)+retsPayes.reduce(function(s,x){return s+(+x.montant);},0)
         +amsPayes.reduce(function(s,x){return s+(+x.montant);},0)
         -sorties.reduce(function(s,x){return s+(+x.montant);},0);
 
       // Calcul fond cotisations
       var cotsPayees=(rs[4].data||[]).filter(function(x){return x.statut==='paye';});
       var virements=rs[5].data||[];
-      var soldeCotisations=cotsPayees.reduce(function(s,x){return s+(+x.montant);},0)
+      var soldeCotisations=nkOuverture(ouvPV,"cotisations",ru.date_reunion)+cotsPayees.reduce(function(s,x){return s+(+x.montant);},0)
         -virements.reduce(function(s,x){return s+(+x.montant);},0);
 
       // Calcul fond adhésion
