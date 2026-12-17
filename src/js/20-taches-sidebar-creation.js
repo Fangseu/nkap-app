@@ -307,13 +307,21 @@ function lireConfAdhesion(){
   if(!(dp>=2020&&dp<=2100)){toastErr("Fonds d'adhésion : indiquez l'année du premier cycle concerné");return false;}
   return {mode:"annuelle",montant:mt,delai_mois:dl,taux:tx,depuis:dp};
 }
-function saveConf(){
+function saveConf(btn){
   if(!CA||!isAdmin()){toastErr('Permission refusée');return;}
   // Sauvegarder la clé Anthropic localement (jamais en DB)
   var _anthKey=(E('s-anthropic-key')||{}).value||'';
   if(_anthKey.startsWith('sk-')){ lsSet('nkap-openai-key',_anthKey); window.OPENAI_KEY=_anthKey; }
-  var _sc_btn=document.querySelector('[onclick="saveConf()"]');
-  if(_sc_btn){if(_sc_btn.disabled)return;_sc_btn.disabled=true;_sc_btn.textContent='Sauvegarde...';}
+  // Un bouton « Enregistrer » par onglet : on réactive celui qui a été cliqué et on affiche le message à côté
+  var _sc_btn=(btn&&btn.nodeType===1)?btn:document.querySelector('[onclick^="saveConf("]');
+  var _sc_txt=_sc_btn?_sc_btn.textContent:'';
+  var _sc_fin=function(ok,txt){
+    if(_sc_btn){_sc_btn.disabled=false;_sc_btn.textContent=_sc_txt||'💾 Enregistrer';}
+    var zone=_sc_btn&&_sc_btn.parentNode&&_sc_btn.parentNode.querySelector('.cfg-save-msg');
+    if(zone){zone.textContent=txt;zone.style.color=ok?'var(--green)':'var(--red)';if(ok)setTimeout(function(){if(zone.textContent===txt)zone.textContent='';},4000);}
+    else{var m=E("conf-msg");if(m){m.className=ok?"al al-s":"al al-e";m.textContent=txt;m.classList.remove("hidden");if(ok)setTimeout(function(){m.classList.add("hidden");},3000);}}
+  };
+  if(_sc_btn){if(_sc_btn.disabled)return;_sc_btn.disabled=true;_sc_btn.textContent='Enregistrement…';}
   var devSel=(E("conf-devise")||{}).value||"EUR";
   var devVal=devSel==="custom"?((E("conf-devise-custom")||{}).value||"EUR"):devSel;
   var data={
@@ -339,13 +347,13 @@ function saveConf(){
     podium_membres:!!(E("conf-podium")||{}).checked
   };
   var _regleAdh=lireConfAdhesion();
-  if(_regleAdh===false){if(_sc_btn){_sc_btn.disabled=false;_sc_btn.textContent='💾 Sauvegarder';}return;}
+  if(_regleAdh===false){_sc_fin(false,"Vérifiez la règle d'augmentation du fonds d'adhésion (onglet Règles d'argent).");if(typeof cfgOnglet==="function")cfgOnglet("argent");return;}
   if(_regleAdh!==undefined)data.regle_adhesion=_regleAdh;
   var logoEl=E("conf-logo-preview-data");if(logoEl&&logoEl.value)data.logo_url=logoEl.value;
   sb.from("associations").update(data).eq("id",CA.id).then(function(r){
-    if(r.error){var m=E("conf-msg");if(m){m.className="al al-e";m.textContent="Erreur: "+r.error.message;m.classList.remove("hidden");}return;}
+    if(r.error){_sc_fin(false,"Erreur : "+r.error.message);return;}
     Object.assign(CA,data);applyConf();updCycleInfo();
-    var m=E("conf-msg");if(m){m.className="al al-s";m.textContent="Configuration sauvegardee !";m.classList.remove("hidden");setTimeout(function(){m.classList.add("hidden");},3000);}
-  });
+    _sc_fin(true,"✅ Réglages enregistrés");
+  },function(e){_sc_fin(false,"Erreur réseau : "+(e&&e.message||e));});
 }
 

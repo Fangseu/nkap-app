@@ -1127,11 +1127,19 @@
 
     <!-- CONFIGURATION -->
     <div class="page" id="page-configuration">
+      <div class="cfg-tabs" role="tablist" aria-label="Rubriques de la configuration">
+        <button type="button" class="cfg-tab" data-cfg="asso" onclick="cfgOnglet('asso')">🏛️ Association</button>
+        <button type="button" class="cfg-tab" data-cfg="reunions" onclick="cfgOnglet('reunions')">📅 Réunions</button>
+        <button type="button" class="cfg-tab" data-cfg="argent" onclick="cfgOnglet('argent')">💶 Règles d'argent</button>
+        <button type="button" class="cfg-tab" data-cfg="bureau" onclick="cfgOnglet('bureau')">👥 Bureau &amp; accès</button>
+        <button type="button" class="cfg-tab" data-cfg="outils" onclick="cfgOnglet('outils')">🔔 Outils</button>
+        <button type="button" class="cfg-tab" data-cfg="danger" onclick="cfgOnglet('danger')">⚠️ Zone sensible</button>
+      </div>
+      <div id="conf-msg" class="hidden" style="margin-bottom:14px"></div>
+      <div class="cfg-panel" data-cfg="asso">
       <div class="card">
-        <div class="card-title">⚙️ Configuration</div>
-        <div style="margin-bottom:18px">
-          <div style="font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)">🏢 Identité</div>
-          <div class="form-grid">
+        <div class="card-title">🏢 Identité</div>
+        <div class="form-grid">
             <div class="form-group"><label>Nom de l'association</label><input type="text" id="conf-nom"></div><div class="form-group" style="grid-column:1/-1"><label>Photo / Logo de l'association</label><div style="display:flex;align-items:center;gap:16px;margin-top:6px"><div id="conf-logo-wrap" style="width:72px;height:72px;border-radius:50%;background:var(--accent-light);border:2px dashed var(--accent);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;cursor:pointer" onclick="document.getElementById('conf-logo-input').click()"><img id="conf-logo-img" src="" style="width:100%;height:100%;object-fit:cover;display:none"/><span id="conf-logo-noimg" style="font-size:24px">🏢</span></div><div style="flex:1"><button type="button" onclick="document.getElementById('conf-logo-input').click()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif">📷 Choisir une photo</button><div style="font-size:11px;color:var(--text3);margin-top:6px">JPG, PNG ou GIF · Max 2 Mo · Carré recommandé</div><button type="button" id="conf-logo-remove" onclick="supprimerLogoAsso()" style="display:none;background:none;border:none;color:var(--red);font-size:11px;cursor:pointer;margin-top:4px;font-family:'Plus Jakarta Sans',sans-serif">🗑 Supprimer la photo</button></div></div><input type="file" id="conf-logo-input" accept="image/*" style="display:none" onchange="chargerLogoAsso(this)"><input type="hidden" id="conf-logo-preview-data"></div>
             <div class="form-group" style="grid-column:1/-1"><label>Couleur de l'association</label>
               <div id="conf-nuancier" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
@@ -1147,11 +1155,40 @@
               <div style="display:flex;gap:8px;max-width:260px"><input type="color" id="conf-couleur" oninput="choisirCouleurAsso(this.value)" style="width:44px;height:38px;padding:2px;cursor:pointer"><input type="text" id="conf-couleur-hex" placeholder="#1a9e7a" onchange="choisirCouleurAsso(this.value)" style="flex:1"></div>
               <div style="font-size:12px;color:var(--text3);margin-top:6px">Aperçu immédiat. Toute couleur reste lisible : le texte passe automatiquement en blanc ou en foncé. Pensez à enregistrer.</div>
             </div>
-          </div>
         </div>
-        <div style="margin-bottom:18px">
-          <div style="font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)">📅 Réunions & Absences</div>
-          <div class="form-grid">
+      </div>
+      <div class="card">
+        <div class="card-title">🗓️ Saison et devise</div>
+        <div class="form-grid">
+            <div class="form-group"><label>Début de la saison</label><select id="conf-mois-reset"><option value="1">Janvier</option><option value="2">Février</option><option value="3">Mars</option><option value="4">Avril</option><option value="5">Mai</option><option value="6">Juin</option><option value="7">Juillet</option><option value="8">Août</option><option value="9">Septembre</option><option value="10" selected>Octobre</option><option value="11">Novembre</option><option value="12">Décembre</option></select><div style="font-size:11px;color:var(--text3);margin-top:4px">Mois où les compteurs de la saison repartent à zéro (bilans, espace membre).</div></div>
+          <div class="form-group"><label>Devise</label>
+            <select id="conf-devise">
+              <option value="EUR">EUR — Euro (€)</option>
+              <option value="USD">USD — Dollar ($)</option>
+              <option value="GBP">GBP — Livre (£)</option>
+              <option value="XAF">XAF — Franc CFA (FCFA)</option>
+              <option value="XOF">XOF — Franc CFA ouest (CFA)</option>
+              <option value="MAD">MAD — Dirham (DH)</option>
+              <option value="TND">TND — Dinar tunisien (DT)</option>
+              <option value="DZD">DZD — Dinar algérien (DA)</option>
+              <option value="CAD">CAD — Dollar canadien (CAD$)</option>
+              <option value="CHF">CHF — Franc suisse (CHF)</option>
+              <option value="custom">Autre (personnalisé)</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Symbole personnalisé</label><input type="text" id="conf-devise-custom" placeholder="Ex: Ar, Ksh ..."></div>
+        </div>
+        <div class="cfg-save"><button type="button" class="btn btn-primary" onclick="saveConf(this)">💾 Enregistrer</button><span class="cfg-save-msg" id="cfg-msg-asso"></span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">💳 Abonnement</div>
+        <div id="cf-plan"></div>
+      </div>
+      </div>
+      <div class="cfg-panel" data-cfg="reunions">
+      <div class="card">
+        <div class="card-title">⏰ Heure, retards et absences</div>
+        <div class="form-grid">
             <div class="form-group"><label>Heure fixée</label><input type="time" id="conf-heure" value="17:30"></div>
             <div class="form-group"><label>Fin tranche 1 (→ montant 1)</label><input type="time" id="conf-t1-max" value="18:00"></div>
             <div class="form-group"><label>Montant tranche 1 (€)</label><input type="number" id="conf-t1-montant" value="2.5" step="0.5" min="0"></div>
@@ -1162,14 +1199,12 @@
             <div class="form-group"><label>Amende absence (€)</label><input type="number" id="conf-amende" value="15" min="0"></div>
             <div class="form-group"><label>Absences avant amende</label><input type="number" id="conf-nb-abs" value="3" min="1"></div>
             <div class="form-group" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="conf-podium" style="width:16px;height:16px;accent-color:var(--accent)"> Afficher « 🏆 Les Sponsors Officiels de la Caisse » (top 3 retards &amp; amendes payés) dans l'espace membre</label></div>
-            <div class="form-group"><label>Mois reset</label><select id="conf-mois-reset"><option value="1">Janvier</option><option value="2">Février</option><option value="3">Mars</option><option value="4">Avril</option><option value="5">Mai</option><option value="6">Juin</option><option value="7">Juillet</option><option value="8">Août</option><option value="9">Septembre</option><option value="10" selected>Octobre</option><option value="11">Novembre</option><option value="12">Décembre</option></select></div>
-            <div class="form-group"><label>Durée remboursement (mois)</label><input type="number" id="conf-duree-remb" value="3" min="1" max="24"></div>
-          </div>
         </div>
-
-        <!-- ── RÉUNIONS RÉCURRENTES ── -->
-        <div style="font-size:12px;color:var(--text2);text-transform:uppercase;margin:16px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)">📅 Réunions récurrentes</div>
-        <div style="margin-bottom:18px">
+        <div class="cfg-save"><button type="button" class="btn btn-primary" onclick="saveConf(this)">💾 Enregistrer</button><span class="cfg-save-msg" id="cfg-msg-reunions"></span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">🔁 Réunions récurrentes</div>
+        <div>
           <div class="alert alert-info" style="margin-bottom:12px;font-size:13px">Configurez la règle de récurrence et l'app génèrera automatiquement les prochaines réunions.</div>
           <div class="form-grid">
             <div class="form-group">
@@ -1262,23 +1297,57 @@
           <button onclick="sauverRecurrence();genererReunionsRecurrentes()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer;margin-top:8px">💾 Enregistrer &amp; Générer</button>
           <div id="recur-result" style="margin-top:10px;font-size:13px;color:var(--green)"></div>
         </div>
-        <div style="font-size:12px;color:var(--text2);text-transform:uppercase;margin:16px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)">Devise</div>
-        <div style="margin-bottom:18px">
-          <div style="font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)">Interets de retard</div>
-          <div class="alert alert-info" style="margin-bottom:12px;font-size:13px">Appliques automatiquement sur les remboursements hors delai (Prets+Interets et Vente Argent).</div>
+      </div>
+      </div>
+      <div class="cfg-panel" data-cfg="argent">
+      <div class="card">
+        <div class="card-title">✉️ Enveloppes</div>
+        <div class="form-grid">
+            <div class="form-group"><label>Délai de remboursement des enveloppes (mois)</label><input type="number" id="conf-duree-remb" value="3" min="1" max="24"></div>
+        </div>
+        <div style="font-size:12px;color:var(--text3);margin-top:-4px">Délai laissé aux membres pour payer leur quote-part d'une enveloppe.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">💸 Vente Argent : intérêts de retard</div>
+          <div class="alert alert-info" style="margin-bottom:12px;font-size:13px">Appliqués automatiquement aux prêts Vente Argent remboursés après leur échéance.</div>
           <div class="form-grid">
             <div class="form-group"><label>Taux de retard (%/mois)</label><input type="number" id="conf-taux-retard" value="2" min="0" step="0.5" placeholder="2"></div>
             <div class="form-group"><label>Base de calcul</label>
               <select id="conf-base-retard">
-                <option value="restant" selected>Sur le montant restant du</option>
+                <option value="restant" selected>Sur le montant restant dû</option>
                 <option value="capital">Sur le capital initial</option>
               </select>
             </div>
-            <div class="form-group"><label>Delai de grace (jours)</label><input type="number" id="conf-grace-retard" value="7" min="0" placeholder="7"></div>
+            <div class="form-group"><label>Délai de grâce (jours)</label><input type="number" id="conf-grace-retard" value="7" min="0" placeholder="7"></div>
+          </div>
+      </div>
+      <div class="card">
+        <div class="card-title">🔄 Vente Argent : cycle des intérêts</div>
+        <div class="alert alert-info" style="margin-bottom:14px;font-size:13px">Définit la période de calcul des intérêts Vente Argent. À la fin du cycle, les intérêts repartent à zéro.</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Mois de début du cycle</label>
+            <select id="conf-cycle-debut">
+              <option value="1">Janvier</option><option value="2">Février</option><option value="3">Mars</option>
+              <option value="4">Avril</option><option value="5">Mai</option><option value="6">Juin</option>
+              <option value="7">Juillet</option><option value="8">Août</option><option value="9">Septembre</option>
+              <option value="10">Octobre</option><option value="11">Novembre</option><option value="12">Décembre</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Durée du cycle</label>
+            <select id="conf-cycle-duree">
+              <option value="12">12 mois (annuel)</option>
+              <option value="6">6 mois (semestriel)</option>
+              <option value="3">3 mois (trimestriel)</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Cycle actuel</label>
+            <div id="conf-cycle-info" style="padding:10px;background:var(--bg3);border-radius:8px;font-size:13px;color:var(--text2)">--</div>
           </div>
         </div>
-        <div style="margin-bottom:18px">
-          <div style="font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)">Fonds d'adhésion — augmentation annuelle</div>
+      </div>
+      <div class="card">
+        <div class="card-title">🏦 Fonds d'adhésion : augmentation annuelle</div>
+        <div>
           <div class="alert alert-info" style="margin-bottom:12px;font-size:13px">Si votre association demande chaque année un versement supplémentaire au fonds d'adhésion : au début de chaque cycle, Nkap. crée la somme due pour chaque membre actif, envoie les rappels (notification ou e-mail) et, après la date limite, ajoute une amende d'intérêts par mois de retard. La date limite est la réunion du dernier mois du délai (le mois de début compte).</div>
           <div class="form-grid">
             <div class="form-group"><label>Règle</label>
@@ -1294,86 +1363,31 @@
           </div>
           <div id="conf-adh-resume" style="font-size:12px;color:var(--text2);margin-top:4px"></div>
         </div>
-        <div class="form-grid">
-          <div class="form-group"><label>Devise</label>
-            <select id="conf-devise">
-              <option value="EUR">EUR — Euro (€)</option>
-              <option value="USD">USD — Dollar ($)</option>
-              <option value="GBP">GBP — Livre (£)</option>
-              <option value="XAF">XAF — Franc CFA (FCFA)</option>
-              <option value="XOF">XOF — Franc CFA ouest (CFA)</option>
-              <option value="MAD">MAD — Dirham (DH)</option>
-              <option value="TND">TND — Dinar tunisien (DT)</option>
-              <option value="DZD">DZD — Dinar algerien (DA)</option>
-              <option value="CAD">CAD — Dollar canadien (CAD$)</option>
-              <option value="CHF">CHF — Franc suisse (CHF)</option>
-              <option value="custom">Autre (personnalise)</option>
-            </select>
-          </div>
-          <div class="form-group"><label>Symbole personnalise</label><input type="text" id="conf-devise-custom" placeholder="Ex: Ar, Ksh ..."></div>
-              <div class="form-group">
-                <label>🤖 Clé API OpenAI (Assistant IA)</label>
-                <input type="password" id="s-anthropic-key" placeholder="sk-..." 
-                  style="font-family:var(--font-mono,monospace);font-size:12px">
-                <div style="font-size:11px;color:var(--text3);margin-top:4px">
-                  Obtenez votre clé sur 
-                  <a href="https://platform.openai.com/api-keys" target="_blank" style="color:var(--accent-ink)">platform.openai.com/api-keys</a>
-                  · Stockée localement uniquement
-                </div>
-              </div>
-        </div>
-        <div style="font-size:12px;color:var(--text2);text-transform:uppercase;margin:16px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border)">Cycle Vente Argent</div>
-        <div class="alert alert-info" style="margin-bottom:14px;font-size:13px">Definit la periode de calcul des interets. A la fin du cycle, les interets sont remis a zero.</div>
-        <div class="form-grid">
-          <div class="form-group"><label>Mois debut du cycle</label>
-            <select id="conf-cycle-debut">
-              <option value="1">Janvier</option><option value="2">Fevrier</option><option value="3">Mars</option>
-              <option value="4">Avril</option><option value="5">Mai</option><option value="6">Juin</option>
-              <option value="7">Juillet</option><option value="8">Aout</option><option value="9">Septembre</option>
-              <option value="10">Octobre</option><option value="11">Novembre</option><option value="12">Decembre</option>
-            </select>
-          </div>
-          <div class="form-group"><label>Duree du cycle</label>
-            <select id="conf-cycle-duree">
-              <option value="12">12 mois (annuel)</option>
-              <option value="6">6 mois (semestriel)</option>
-              <option value="3">3 mois (trimestriel)</option>
-            </select>
-          </div>
-          <div class="form-group"><label>Cycle actuel</label>
-            <div id="conf-cycle-info" style="padding:10px;background:var(--bg3);border-radius:8px;font-size:13px;color:var(--text2)">--</div>
-          </div>
-        </div>
-        <div id="conf-msg" class="hidden" style="margin-bottom:14px"></div>
-        <button onclick="saveConf()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:11px 28px;font-size:14px;font-weight:600;cursor:pointer">💾 Sauvegarder</button>
       </div>
-      <div class="card">
-        <div class="card-title">💳 Abonnement</div>
-        <div id="cf-plan"></div>
+      <div class="card"><div class="cfg-save"><button type="button" class="btn btn-primary" onclick="saveConf(this)">💾 Enregistrer</button><span class="cfg-save-msg" id="cfg-msg-argent"></span></div></div>
       </div>
-      <!-- ACCÈS MEMBRES -->
-      <div class="card" id="card-acces-membres">
+      <div class="cfg-panel" data-cfg="bureau">
+      <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><div class="card-title" style="margin:0">🚀 Démarrage de l'association</div><div style="font-size:12px;color:var(--text2);margin-top:4px">Importer les membres, fonds de départ, soldes d'ouverture et invitations en masse.</div></div><button type="button" class="btn btn-secondary" onclick="G('demarrage')">Ouvrir →</button></div>
+      <!-- MULTI-ADMIN -->
+      <div class="card" id="card-multi-admin">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px">
-          <div class="card-title" style="margin:0">👥 Accès membres</div>
-          <div style="font-size:12px;color:var(--text2)">Gérez qui peut consulter son espace membre</div>
+          <div class="card-title" style="margin:0">🛡️ Administrateurs</div>
+          <div style="font-size:12px;color:var(--text2)">Gérez les admins de votre association</div>
         </div>
         <div class="alert alert-info" style="font-size:13px;margin-bottom:16px">
-          Activez l'accès d'un membre — l'app génère un message à lui transmettre (WhatsApp, email…). Il s'inscrit avec son email et accède directement à sa fiche en lecture seule.
+          Ajoutez d'autres administrateurs (trésorier, secrétaire…) qui auront accès complet à la gestion de l'association.
         </div>
-        <div id="push-rappel-admin" style="margin-bottom:12px"></div>
-        <div id="acces-msg" class="hidden" style="margin-bottom:12px"></div>
-        <div id="acces-liste" style="margin-bottom:16px">
-          <div class="empty">Chargement…</div>
-        </div>
+        <div id="admin-msg" class="hidden" style="margin-bottom:12px"></div>
+        <div id="admin-liste" style="margin-bottom:16px"><div class="empty">Chargement…</div></div>
         <div style="border-top:1px solid var(--border);padding-top:16px">
-          <div style="font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Inviter un nouveau membre</div>
+          <div style="font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Ajouter un administrateur</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <select id="acces-select-membre" style="flex:1;min-width:180px">
-              <option value="">— Choisir un membre —</option>
-            </select>
-            <button onclick="inviterMembre()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:9px 20px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">👤 Activer l'accès</button>
+            <input type="text" id="admin-prenom" placeholder="Prénom" style="flex:1;min-width:120px">
+            <input type="text" id="admin-nom" placeholder="Nom" style="flex:1;min-width:120px">
+            <input type="email" id="admin-email" placeholder="Email" style="flex:2;min-width:180px">
+            <button onclick="ajouterAdmin()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">+ Ajouter</button>
           </div>
-          <div style="font-size:12px;color:var(--text3);margin-top:8px">L'email renseigné sur la fiche membre sera utilisé. Le membre devra s'inscrire avec cet email exact sur l'écran de connexion.</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:8px">L'admin devra créer son compte avec cet email exact. Il aura accès complet à l'association.</div>
         </div>
       </div>
 
@@ -1400,29 +1414,33 @@
         <div style="font-size:12px;color:var(--text3);margin-top:10px">Les PV utilisent le <strong>Bureau</strong> enregistré (Membres → onglet Bureau) : président et secrétaire. Modifiez-le là-bas pour changer les signataires. Ce choix-ci ne sert que si aucun bureau n'est enregistré.</div>
       </div>
 
-      <!-- MULTI-ADMIN -->
-      <div class="card" id="card-multi-admin">
+      <!-- ACCÈS MEMBRES -->
+      <div class="card" id="card-acces-membres">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px">
-          <div class="card-title" style="margin:0">🛡️ Administrateurs</div>
-          <div style="font-size:12px;color:var(--text2)">Gérez les admins de votre association</div>
+          <div class="card-title" style="margin:0">👥 Accès membres</div>
+          <div style="font-size:12px;color:var(--text2)">Gérez qui peut consulter son espace membre</div>
         </div>
         <div class="alert alert-info" style="font-size:13px;margin-bottom:16px">
-          Ajoutez d'autres administrateurs (trésorier, secrétaire…) qui auront accès complet à la gestion de l'association.
+          Activez l'accès d'un membre — l'app génère un message à lui transmettre (WhatsApp, email…). Il s'inscrit avec son email et accède directement à sa fiche en lecture seule.
         </div>
-        <div id="admin-msg" class="hidden" style="margin-bottom:12px"></div>
-        <div id="admin-liste" style="margin-bottom:16px"><div class="empty">Chargement…</div></div>
+        <div id="push-rappel-admin" style="margin-bottom:12px"></div>
+        <div id="acces-msg" class="hidden" style="margin-bottom:12px"></div>
+        <div id="acces-liste" style="margin-bottom:16px">
+          <div class="empty">Chargement…</div>
+        </div>
         <div style="border-top:1px solid var(--border);padding-top:16px">
-          <div style="font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Ajouter un administrateur</div>
+          <div style="font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Inviter un nouveau membre</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <input type="text" id="admin-prenom" placeholder="Prénom" style="flex:1;min-width:120px">
-            <input type="text" id="admin-nom" placeholder="Nom" style="flex:1;min-width:120px">
-            <input type="email" id="admin-email" placeholder="Email" style="flex:2;min-width:180px">
-            <button onclick="ajouterAdmin()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">+ Ajouter</button>
+            <select id="acces-select-membre" style="flex:1;min-width:180px">
+              <option value="">— Choisir un membre —</option>
+            </select>
+            <button onclick="inviterMembre()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:9px 20px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">👤 Activer l'accès</button>
           </div>
-          <div style="font-size:12px;color:var(--text3);margin-top:8px">L'admin devra créer son compte avec cet email exact. Il aura accès complet à l'association.</div>
+          <div style="font-size:12px;color:var(--text3);margin-top:8px">L'email renseigné sur la fiche membre sera utilisé. Le membre devra s'inscrire avec cet email exact sur l'écran de connexion.</div>
         </div>
       </div>
-
+      </div>
+      <div class="cfg-panel" data-cfg="outils">
       <!-- NOTIFICATIONS PUSH -->
       <div class="card">
         <div class="card-title">🔔 Notifications</div>
@@ -1442,6 +1460,23 @@
             <div>📅 Réunion dans les 48 heures à venir</div>
           </div>
         </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🤖 Assistant IA</div>
+        <div class="form-grid">
+              <div class="form-group">
+                <label>🤖 Clé API OpenAI (Assistant IA)</label>
+                <input type="password" id="s-anthropic-key" placeholder="sk-..." 
+                  style="font-family:var(--font-mono,monospace);font-size:12px">
+                <div style="font-size:11px;color:var(--text3);margin-top:4px">
+                  Obtenez votre clé sur 
+                  <a href="https://platform.openai.com/api-keys" target="_blank" style="color:var(--accent-ink)">platform.openai.com/api-keys</a>
+                  · Stockée localement uniquement
+                </div>
+              </div>
+        </div>
+        <div class="cfg-save"><button type="button" class="btn btn-primary" onclick="saveConf(this)">💾 Enregistrer</button><span class="cfg-save-msg" id="cfg-msg-outils"></span></div>
       </div>
 
       <!-- SAUVEGARDE & RESTAURATION -->
@@ -1468,7 +1503,8 @@
           Recommandé : exportez une sauvegarde après chaque séance importante.
         </div>
       </div>
-
+      </div>
+      <div class="cfg-panel" data-cfg="danger">
       <div class="card" id="conf-danger-zone-old" style="border-color:rgba(244,100,95,.2);display:none">
         <div class="card-title" style="color:var(--red)">⚠ Zone de danger</div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -1542,6 +1578,7 @@
           </div>
           <button onclick="demanderMdpAdmin()" style="background:none;border:1px solid var(--red);color:var(--red);border-radius:8px;padding:7px 16px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap">⚠️ Réinitialiser</button>
         </div>
+      </div>
       </div>
 
     </div>
@@ -2064,5 +2101,5 @@
 </div>
 
 </body>
-<script>@@INCLUDE js/50-mobile-raccourcis.js js/51-assistant-ia.js js/52-notifications-push.js js/53-fetes.js js/54-demarrage.js@@</script>
+<script>@@INCLUDE js/50-mobile-raccourcis.js js/51-assistant-ia.js js/52-notifications-push.js js/53-fetes.js js/54-demarrage.js js/55-configuration-onglets.js@@</script>
 </html>
