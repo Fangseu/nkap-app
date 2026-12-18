@@ -2,8 +2,10 @@
 // HISTORIQUE DES OPÉRATIONS (page « historique »)
 // Affiche le journal d'audit (table audit_log, rempli automatiquement par la base
 // sur les tables d'argent + fiches membres ; personne ne peut le modifier).
-// Accès : président / admin sans rôle de bureau, commissaire aux comptes (lecture),
-// superadmin (toutes les associations). Lecture seule.
+// Accès : président / admin sans rôle de bureau, commissaire aux comptes (lecture).
+// Uniquement l'association courante : le superadmin ne consulte PAS l'historique des
+// autres associations (Dany, 18/12/2026 — vie privée ; aussi verrouillé en base, politique
+// audit_log_lecture = is_admin_of). Lecture seule.
 // ══════════════════════════════════════════════════════════════
 var HIST_PAGE = 100;
 var _hist = { lignes: [], fin: false, aid: null, membres: {}, emails: {} };
@@ -38,7 +40,6 @@ function _histPeutVoir() {
   var r = window._roleInBureau;
   return !r || r === "president" || r === "commissaire";
 }
-function _histSuper() { return !!(window._isSuperAdmin || (typeof CU !== "undefined" && CU && CU.email === SUPERADMIN_EMAIL)); }
 
 function _histNomMembre(id) { var m = _hist.membres[id]; return m ? ((m.prenom || "") + " " + (m.nom || "")).trim() : ""; }
 // Nom introuvable : membre supprimé depuis (ou fiches non lisibles pour ce compte)
@@ -91,7 +92,6 @@ function rHistorique() {
   z.innerHTML =
     '<div class="card"><div class="card-title">🔍 Historique des opérations</div>' +
     '<div style="font-size:13px;color:var(--text2);margin-bottom:12px">Chaque ajout, modification ou suppression d\'argent (et des fiches membres) est enregistré automatiquement : qui, quand, avant / après. Personne ne peut modifier cet historique.</div>' +
-    (_histSuper() ? '<div class="fg" style="max-width:360px"><label>Association</label><select id="hist-assoc" onchange="histCharger()"><option value="' + CA.id + '">' + esc(CA.nom || "") + "</option></select></div>" : "") +
     '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">' +
     '<div class="fg" style="margin:0"><label>Du</label><input type="date" id="hist-du" value="' + il30 + '" onchange="histCharger()"></div>' +
     '<div class="fg" style="margin:0"><label>Au</label><input type="date" id="hist-au" value="' + auj + '" onchange="histCharger()"></div>' +
@@ -103,18 +103,10 @@ function rHistorique() {
     "</div></div>" +
     '<div class="card"><div id="hist-liste"><div class="empty">Chargement…</div></div>' +
     '<div id="hist-plus" style="text-align:center;margin-top:10px;display:none"><button type="button" class="btn btn-secondary" onclick="histCharger(true)">Afficher plus</button></div></div>';
-  if (_histSuper()) {
-    var liste = (typeof SA_ALL_ASSOC !== "undefined" && SA_ALL_ASSOC && SA_ALL_ASSOC.length) ? Promise.resolve({ data: SA_ALL_ASSOC }) : sb.from("associations").select("id,nom").order("nom");
-    liste.then(function (r) {
-      var sel = E("hist-assoc"); if (!sel) return;
-      sel.innerHTML = (r.data || []).slice().sort(function (a, b) { return String(a.nom).localeCompare(String(b.nom)); })
-        .map(function (a) { return '<option value="' + a.id + '"' + (a.id === CA.id ? " selected" : "") + ">" + esc(a.nom) + "</option>"; }).join("");
-    });
-  }
   histCharger();
 }
 
-function _histAssoc() { var s = E("hist-assoc"); return (s && s.value) || CA.id; }
+function _histAssoc() { return CA.id; }
 
 // Membres de l'association (noms, emails) : pour afficher des noms plutôt que des identifiants
 function _histChargerMembres(aid) {
