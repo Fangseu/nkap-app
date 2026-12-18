@@ -7,20 +7,19 @@ function togglePricing(mode){
   var on='var(--lp-green)',off='var(--lp-muted)';
   if(mode==='year'){
     tM.style.background='none';tM.style.color=off;tY.style.background=on;tY.style.color='#fff';
-    pd.innerHTML='55 <span style="font-size:14px">€ / an</span>';ps.textContent='soit 4,58 €/mois — 2 mois offerts';
+    pd.innerHTML='100 <span style="font-size:14px">€ / an</span>';ps.textContent='soit 8,33 €/mois — 2 mois offerts';
   } else {
     tY.style.background='none';tY.style.color=off;tM.style.background=on;tM.style.color='#fff';
-    pd.innerHTML='5 <span style="font-size:14px">€ / mois</span>';ps.textContent='facturation mensuelle';
+    pd.innerHTML='10 <span style="font-size:14px">€ / mois</span>';ps.textContent='facturation mensuelle';
   }
 }
+// Le paiement se fait depuis l'espace de l'association (Configuration → Abonnement), qui sait
+// quelle association paie : depuis la page d'accueil, on commence par créer l'association (essai).
 function payerStripe(type){
-  var links={
-    sub_month:'https://buy.stripe.com/14AeVf8O81fF6wCa6GdMI00',
-    sub_year:'https://buy.stripe.com/4gM5kF5BW8I78EK5QqdMI01',
-    lifetime:'https://buy.stripe.com/4gM8wR1lG3nNcV092CdMI02'
-  };
-  var key=type==='lifetime'?'lifetime':('sub_'+_pricingMode);
-  window.open(links[key],'_blank');
+  lpVersApp(function(){
+    if(typeof aTab==='function')aTab(1);
+    if(typeof toastOk==='function')toastOk("Créez d'abord votre association : 30 jours offerts. Vous choisirez ensuite votre offre dans Configuration → Abonnement, sans perdre vos jours d'essai.");
+  });
 }
 // Ouvre l'application (comme goToApp), puis lance l'action quand la connexion à la base est prête
 function lpVersApp(action){

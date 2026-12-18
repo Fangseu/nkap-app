@@ -80,11 +80,12 @@ const MODULES = {
 };
 const OPS = { DELETE: "suppression", UPDATE: "modification", INSERT: "ajout" };
 
-// Échéance d'abonnement : date saisie, sinon essai = création + 30 jours
+// Échéance d'abonnement : seulement une date de fin réelle. Pas de date = aucune limite ;
+// renouvellement Stripe automatique (stripe_statut actif) ou licence à vie = rien à surveiller.
+const OFFRE_LIB = { essai: "Essai", mensuel: "Abonnement mensuel", annuel: "Abonnement annuel", offert: "Accès offert" };
 function echeanceAbonnement(a) {
-  if (a.plan_expire_at) return new Date(a.plan_expire_at);
-  if (a.plan === "essai" && a.created_at) return new Date(new Date(a.created_at).getTime() + 30 * JOUR);
-  return null;
+  if (!a.plan_expire_at || a.plan === "a_vie" || a.stripe_statut === "actif") return null;
+  return new Date(a.plan_expire_at);
 }
 
 // ── Analyse (pure : testable sans base). Retourne { rouges, oranges, infos }
@@ -125,10 +126,10 @@ function analyser({ assocs, corrections, appels, memoire, maintenant }) {
     });
     // Abonnement
     const ech = echeanceAbonnement(a);
-    if (ech && !["gratuit", "lifetime"].includes(a.plan)) {
+    if (ech) {
       const reste = Math.round((Date.parse(jourBxl(ech)) - Date.parse(jour)) / JOUR); // jours du calendrier (Bruxelles)
-      const lib = a.plan === "essai" ? "Essai" : "Abonnement « " + a.plan + " »";
-      if (reste < 0) oranges.push({ cle: "abo:" + a.id + ":depasse:" + jourBxl(ech), assoc: a.nom, titre: lib + " expiré depuis le " + dateFr(ech), detail: "Échéance dépassée de " + (-reste) + " jour(s)." });
+      const lib = (OFFRE_LIB[a.plan] || "Abonnement « " + a.plan + " »") + (a.stripe_statut === "impaye" ? " (paiement refusé)" : "");
+      if (reste < 0) oranges.push({ cle: "abo:" + a.id + ":depasse:" + jourBxl(ech), assoc: a.nom, titre: lib + " expiré depuis le " + dateFr(ech), detail: -reste >= 7 ? "En lecture seule pour le bureau." : "Lecture seule dans " + (7 + reste) + " jour(s) sans paiement." });
       else if (reste <= 1) oranges.push({ cle: "abo:" + a.id + ":j1:" + jourBxl(ech), assoc: a.nom, titre: lib + " expire demain (" + dateFr(ech) + ")", detail: "" });
       else if (reste <= 7) oranges.push({ cle: "abo:" + a.id + ":j7:" + jourBxl(ech), assoc: a.nom, titre: lib + " expire dans " + reste + " jours (" + dateFr(ech) + ")", detail: "" });
     }
@@ -189,7 +190,6 @@ function rapportLundi(assocs, memoire, rouges, oranges) {
   const reel = assocs.filter((a) => !ASSOCS_TEST.includes(a.id));
   const somme = (f) => reel.reduce((s, a) => s + Number(f(a) || 0), 0);
   const actives = reel.filter((a) => (a.semaine || {}).operations > 0).length;
-  const sansDate = reel.filter((a) => ["abonnement", "pro", "starter"].includes(a.plan) && !a.plan_expire_at).map((a) => a.nom);
   const verts = [];
   if (!rouges.some((r) => r.cle.startsWith("versement:"))) verts.push("Aucun gain tontine versé deux fois");
   if (!rouges.some((r) => r.cle.startsWith("negatif:"))) verts.push("Aucun solde négatif");
@@ -203,7 +203,6 @@ function rapportLundi(assocs, memoire, rouges, oranges) {
     '<h3 style="margin:24px 0 8px;font-size:16px">📊 Associations — accès des membres</h3>' +
     '<p style="font-size:12px;color:#888;margin:0 0 6px">Aucun montant n\'est repris ici : l\'argent des associations reste privé. Accès : espaces activés / membres actifs · invités sans réponse depuis plus de 7 jours · jamais invités · sans email.</p>' +
     '<table style="border-collapse:collapse;font-size:12px;width:100%"><tr style="background:#f3f3f3"><th style="padding:5px 8px;text-align:left">Association</th><th style="padding:5px 8px">Activés</th><th style="padding:5px 8px">Invités &gt;7 j</th><th style="padding:5px 8px">Jamais invités</th><th style="padding:5px 8px">Sans email</th></tr>' + lignes + "</table>" +
-    (sansDate.length ? '<p style="font-size:13px;margin-top:14px">💳 Abonnements payants sans date d\'échéance saisie : ' + sansDate.map(esc).join(", ") + ".</p>" : "") +
     '<p style="font-size:13px">Pour inviter ou relancer des membres : page 🚀 Démarrage de l\'association.</p>';
   return pageEmail("rapport du " + dateFr(Date.now()), corps);
 }

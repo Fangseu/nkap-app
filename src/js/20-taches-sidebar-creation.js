@@ -228,52 +228,7 @@ function loadConf(){
   if(E("conf-grace-retard"))E("conf-grace-retard").value=c.grace_retard||7;
   chargerConfAdhesion(c.regle_adhesion);
   updCycleInfo();
-  var pi=E("cf-plan");
-  if(pi){
-    var planActuel=c.plan||"essai";
-    var STRIPE_LINKS={
-      sub_month:'https://buy.stripe.com/4gM5kF5BW8I78EK5QqdMI01',
-      sub_year:'https://buy.stripe.com/4gM8wR1lG3nNcV092CdMI02',
-      lifetime:'https://buy.stripe.com/14AeVf8O81fF6wCa6GdMI00'
-    };
-    var estActif=(planActuel==='abonnement'||planActuel==='lifetime');
-    var badgeColor=planActuel==='lifetime'?'#8b5cf6':planActuel==='abonnement'?'var(--accent-ink)':'var(--text3)';
-    var badgeLabel={essai:'Essai (30 jours)',abonnement:'Abonnement actif',lifetime:'Licence à vie',gratuit:'Gratuit'}[planActuel]||(planActuel.charAt(0).toUpperCase()+planActuel.slice(1));
-    var html='<div style="display:flex;align-items:center;gap:10px;margin-bottom:18px">';
-    html+='<span style="background:'+badgeColor+'22;color:'+badgeColor+';border:1px solid '+badgeColor+'44;padding:5px 14px;border-radius:20px;font-size:13px;font-weight:700">'+badgeLabel+'</span>';
-    if(planActuel==='abonnement')html+='<span style="font-size:12px;color:var(--text3)">Merci pour votre confiance 🙏</span>';
-    if(planActuel==='lifetime')html+='<span style="font-size:12px;color:var(--text3)">Accès à vie — aucun renouvellement</span>';
-    if(!estActif)html+='<span style="font-size:12px;color:var(--red)">Choisissez un plan pour continuer à utiliser Nkap.</span>';
-    html+='</div>';
-    if(!estActif){
-      html+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">';
-      // Carte abonnement mensuel
-      html+='<div style="border:2px solid var(--accent);border-radius:12px;padding:16px;background:var(--accent-light)">';
-      html+='<div style="font-weight:700;font-size:15px;color:var(--accent-ink);margin-bottom:4px">📅 Mensuel</div>';
-      html+='<div style="font-size:26px;font-weight:800;font-family:\'Sora\',sans-serif;margin-bottom:2px">5'+getSym()+'<span style="font-size:13px;font-weight:400;color:var(--text2)">/mois</span></div>';
-      html+='<div style="font-size:12px;color:var(--text3);margin-bottom:12px">Résiliable à tout moment</div>';
-      html+='<button onclick="window.open(\''+STRIPE_LINKS.sub_month+'\',\'_blank\')" style="width:100%;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:9px;font-size:13px;font-weight:700;cursor:pointer;font-family:\'Plus Jakarta Sans\',sans-serif">💳 S\'abonner →</button>';
-      html+='</div>';
-      // Carte abonnement annuel
-      html+='<div style="border:2px solid var(--accent);border-radius:12px;padding:16px;background:var(--accent-light);position:relative">';
-      html+='<div style="position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:var(--accent);color:var(--on-accent);font-size:10px;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap">-17% · 2 mois offerts</div>';
-      html+='<div style="font-weight:700;font-size:15px;color:var(--accent-ink);margin-bottom:4px">📆 Annuel</div>';
-      html+='<div style="font-size:26px;font-weight:800;font-family:\'Sora\',sans-serif;margin-bottom:2px">55'+getSym()+'<span style="font-size:13px;font-weight:400;color:var(--text2)">/an</span></div>';
-      html+='<div style="font-size:12px;color:var(--text3);margin-bottom:12px">soit 4,58€/mois</div>';
-      html+='<button onclick="window.open(\''+STRIPE_LINKS.sub_year+'\',\'_blank\')" style="width:100%;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:9px;font-size:13px;font-weight:700;cursor:pointer;font-family:\'Plus Jakarta Sans\',sans-serif">💳 S\'abonner →</button>';
-      html+='</div>';
-      // Carte lifetime
-      html+='<div style="border:2px solid #8b5cf6;border-radius:12px;padding:16px;background:rgba(139,92,246,.06)">';
-      html+='<div style="font-weight:700;font-size:15px;color:#8b5cf6;margin-bottom:4px">🔑 Licence à vie</div>';
-      html+='<div style="font-size:26px;font-weight:800;font-family:\'Sora\',sans-serif;margin-bottom:2px;color:#8b5cf6">80'+getSym()+'<span style="font-size:13px;font-weight:400;color:var(--text2)"> une fois</span></div>';
-      html+='<div style="font-size:12px;color:var(--text3);margin-bottom:12px">Rentable dès 20 mois</div>';
-      html+='<button onclick="window.open(\''+STRIPE_LINKS.lifetime+'\',\'_blank\')" style="width:100%;background:linear-gradient(135deg,#8b5cf6,#6d28d9);color:#fff;border:none;border-radius:8px;padding:9px;font-size:13px;font-weight:700;cursor:pointer;font-family:\'Plus Jakarta Sans\',sans-serif">🚀 Payer 80€ →</button>';
-      html+='</div>';
-      html+='</div>';
-      html+='<div style="margin-top:14px;font-size:12px;color:var(--text3);display:flex;align-items:center;gap:6px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Paiement sécurisé par <strong style="color:#635bff;margin:0 3px">Stripe</strong> · CB, Apple Pay, Google Pay</div>';
-    }
-    pi.innerHTML=html;
-  }
+  if(typeof nkAboRendu==="function")nkAboRendu();
 }
 // Règle « augmentation annuelle du fonds d'adhésion » (associations.regle_adhesion, appliquée par rappels-quotidiens)
 function chargerConfAdhesion(r){

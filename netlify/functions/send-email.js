@@ -285,6 +285,16 @@ function contenuTemplate(template, data) {
           ligneCard("Date limite", data.date_limite) + ligneCard("Intérêts de retard", data.interets),
         cloture: esc(data.cloture || "Après votre virement, déclarez-le depuis votre espace (onglet Finances)."),
       };
+    case "rappel_abonnement":
+      return {
+        icone: data.icone || "💳",
+        titre: esc(data.titre || "Abonnement Nkap."),
+        souslitre: esc(data.texte || ""),
+        lignes: ligneCard("Association", data.assoc) + ligneCard("Offre actuelle", data.offre) + ligneCard("Date de fin", data.date_fin) +
+          ligneCard("Lecture seule à partir du", data.lecture_seule),
+        cloture: "Pour continuer : Configuration → Abonnement. Mensuel 10 €, annuel 100 € (2 mois offerts) ou licence à vie 200 €. Vos données restent toujours consultables et exportables.",
+        bouton: "Choisir une offre →",
+      };
     default:
       return {
         icone: "🔔",

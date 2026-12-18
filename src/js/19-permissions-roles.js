@@ -188,6 +188,7 @@ function alerterCommissaire(operation,montant,membreId,detail){
   }catch(e){console.warn("[alerte commissaire]",e);}
 }
 var _RO_TABLES_LIBRES=["messages","push_subscriptions"];
+function _msgLectureSeule(){return "🔍 Lecture seule — en tant que commissaire aux comptes, vous pouvez tout consulter mais rien modifier.";}
 function _estLectureSeule(){
   if(window._roleInBureau!=="commissaire"||window._isSuperAdmin)return false;
   if(CU&&CU.email===SUPERADMIN_EMAIL)return false;
@@ -195,7 +196,7 @@ function _estLectureSeule(){
   return true;
 }
 function _fauxBuilderLectureSeule(){
-  var res={data:null,error:{message:"Lecture seule : le commissaire aux comptes consulte mais ne modifie pas."}};
+  var res={data:null,error:{message:_msgLectureSeule().replace(/^\S+\s+/,"")}};
   var p=new Proxy(function(){},{
     get:function(t,k){
       if(k==="then")return function(a,b){return Promise.resolve(res).then(a,b);};
@@ -214,7 +215,7 @@ function _installerGardeLectureSeule(){
     var q=orig(t);
     if(_RO_TABLES_LIBRES.indexOf(t)<0&&_estLectureSeule()){
       ["insert","update","upsert","delete"].forEach(function(m){
-        q[m]=function(){toastWarn("🔍 Lecture seule — en tant que commissaire aux comptes, vous pouvez tout consulter mais rien modifier.");return _fauxBuilderLectureSeule();};
+        q[m]=function(){toastWarn(_msgLectureSeule());return _fauxBuilderLectureSeule();};
       });
     }
     return q;

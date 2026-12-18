@@ -71,37 +71,45 @@ async function rSuperAdmin() {
   }
 
   var total    = SA_ALL_ASSOC.length;
-  var gratuits = SA_ALL_ASSOC.filter(function(a){return !a.plan||a.plan==='gratuit'||a.plan==='essai';}).length;
-  var starters = SA_ALL_ASSOC.filter(function(a){return a.plan==='starter'||a.plan==='abonnement';}).length;
-  var pros     = SA_ALL_ASSOC.filter(function(a){return a.plan==='pro';}).length;
-  var lifetimes= SA_ALL_ASSOC.filter(function(a){return a.plan==='lifetime';}).length;
+  var nbPlan = function(p){return SA_ALL_ASSOC.filter(function(a){return (a.plan||'gratuit')===p;}).length;};
+  // Revenu récurrent : seulement les abonnements Stripe en cours (actif ou résilié en fin de période)
+  var stripeOk = function(a){return a.stripe_statut==='actif'||a.stripe_statut==='annule_fin';};
+  var mensuels = SA_ALL_ASSOC.filter(function(a){return a.plan==='mensuel'&&stripeOk(a);}).length;
+  var annuels  = SA_ALL_ASSOC.filter(function(a){return a.plan==='annuel'&&stripeOk(a);}).length;
+  var lifetimes= nbPlan('a_vie');
+  var essais   = nbPlan('essai'), offerts = nbPlan('offert');
+  var anciens  = SA_ALL_ASSOC.filter(function(a){return ['gratuit','abonnement','pro','starter','lifetime'].indexOf(a.plan||'gratuit')>=0;}).length;
   var totalMembres = Object.values(mCount).reduce(function(s,n){return s+n;},0);
-  var revMensuel = starters * 5 + pros * 15;
+  var revMensuel = mensuels * NK_OFFRES.mensuel.prix + annuels * NK_OFFRES.annuel.prix / 12;
+  var bientot = SA_ALL_ASSOC.filter(function(a){var e=nkAboEtat(a);return e.statut==='bientot'||e.statut==='grace';}).length;
 
   // ── Stats cards ──────────────────────────────────────────────────
   sH('sa-stats',
     '<div class="stat-card yellow"><div class="stat-label">Associations totales</div><div class="stat-val">'+total+'</div></div>'+
     '<div class="stat-card green"><div class="stat-label">Membres totaux</div><div class="stat-val">'+totalMembres+'</div></div>'+
-    '<div class="stat-card blue"><div class="stat-label">Plans payants</div><div class="stat-val">'+(starters+pros+lifetimes)+'</div></div>'+
-    '<div class="stat-card green"><div class="stat-label">Revenu mensuel</div><div class="stat-val">'+fmt(revMensuel)+' €</div></div>'
+    '<div class="stat-card blue"><div class="stat-label">Clients payants</div><div class="stat-val">'+(mensuels+annuels+lifetimes)+'</div></div>'+
+    '<div class="stat-card green"><div class="stat-label">Revenu mensuel récurrent</div><div class="stat-val">'+fmt(revMensuel)+' €</div></div>'+
+    '<div class="stat-card yellow"><div class="stat-label">Fin dans 7 j / en grâce</div><div class="stat-val">'+bientot+'</div></div>'
   );
 
   // ── Détail revenus ────────────────────────────────────────────────
   sH('sa-rev-detail',
     '<div style="display:flex;flex-direction:column;gap:8px;font-size:13px">'+
-    '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span>Plan Starter × '+starters+'</span><span style="color:var(--green)">'+fmt(starters*5)+' €/mois</span></div>'+
-    '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span>Plan Pro × '+pros+'</span><span style="color:var(--green)">'+fmt(pros*15)+' €/mois</span></div>'+
-    '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span>Lifetime × '+lifetimes+'</span><span style="color:var(--text3)">Ponctuel</span></div>'+
+    '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span>Mensuel × '+mensuels+'</span><span style="color:var(--green)">'+fmt(mensuels*NK_OFFRES.mensuel.prix)+' €/mois</span></div>'+
+    '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span>Annuel × '+annuels+'</span><span style="color:var(--green)">'+fmt(annuels*NK_OFFRES.annuel.prix/12)+' €/mois</span></div>'+
+    '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span>À vie × '+lifetimes+'</span><span style="color:var(--text3)">Ponctuel</span></div>'+
     '<div style="display:flex;justify-content:space-between;padding:10px 0;font-weight:700"><span>Total mensuel</span><span style="color:var(--accent-ink);font-size:18px">'+fmt(revMensuel)+' €</span></div>'+
     '</div>'
   );
 
   // ── Répartition plans ─────────────────────────────────────────────
   var plans = [
-    {label:'Gratuit/Essai', count:gratuits, color:'var(--text3)'},
-    {label:'Starter', count:starters, color:'var(--yellow)'},
-    {label:'Pro', count:pros, color:'var(--accent)'},
-    {label:'Lifetime', count:lifetimes, color:'#9b72e8'}
+    {label:'Essai', count:essais, color:'var(--yellow)'},
+    {label:'Mensuel', count:nbPlan('mensuel'), color:'var(--accent)'},
+    {label:'Annuel', count:nbPlan('annuel'), color:'var(--green)'},
+    {label:'À vie', count:lifetimes, color:'#9b72e8'},
+    {label:'Offert', count:offerts, color:'var(--blue)'},
+    {label:'Anciens plans (sans limite)', count:anciens, color:'var(--text3)'}
   ];
   var chartHtml = plans.map(function(p){
     var pct = total > 0 ? Math.round(p.count/total*100) : 0;
@@ -119,7 +127,7 @@ async function rSuperAdmin() {
     return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">'+
       '<div><div style="font-weight:500">'+esc(a.nom||'Sans nom')+'</div>'+
       '<div style="font-size:11px;color:var(--text3)">'+fdD(a.created_at)+'</div></div>'+
-      '<span class="badge '+(a.plan==='pro'?'badge-blue':a.plan==='starter'||a.plan==='abonnement'?'badge-yellow':a.plan==='lifetime'?'badge-purple':'badge-gray')+'">'+(a.plan||'gratuit')+'</span>'+
+      saPlanBadge(a)+
       '</div>';
   }).join('') : '<div class="empty">Aucune association</div>');
 
@@ -170,7 +178,7 @@ function renderSAAssocList(assocs, mCount){
       (a.devise?' · '+a.devise:'')+
       '</div></div>'+
       '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+
-      '<span class="badge '+planBadge+'">'+plan+'</span>'+
+      saPlanBadge(a)+
       '<button onclick="saOuvrirModifier(\''+a.id+'\')" style="background:var(--bg3);border:1px solid var(--border);color:var(--text2);border-radius:6px;padding:5px 12px;font-size:12px;cursor:pointer">✏️ Modifier</button>'+
       '<button onclick="saImpersonner(\''+a.id+'\')" style="background:rgba(45,122,79,.1);border:1px solid rgba(45,122,79,.2);color:var(--green);border-radius:6px;padding:5px 12px;font-size:12px;cursor:pointer">👁 Voir</button>'+
       '<button onclick="saConfirmerSuppression(\''+a.id+'\',\''+escJs(a.nom||'Association')+'\')" style="background:rgba(244,100,95,.08);border:1px solid rgba(244,100,95,.2);color:var(--red);border-radius:6px;padding:5px 12px;font-size:12px;cursor:pointer">🗑</button>'+
@@ -231,13 +239,17 @@ function loadSAAssoc() {
   if (!a) return;
   var plan = E('sa-plan'); if (plan) plan.value = a.plan || 'gratuit';
   var limit = E('sa-limit'); if (limit) limit.value = a.membre_limit || 0;
+  var fin = E('sa-plan-fin'); if (fin) fin.value = a.plan_expire_at ? new Date(a.plan_expire_at).toLocaleDateString('sv-SE') : '';
+  var et = nkAboEtat(a);
   // Afficher les infos de l'association
   sH('sa-assoc-info',
     '<div style="background:var(--bg3);border-radius:8px;padding:12px;font-size:13px;color:var(--text2)">'+
     '<strong style="color:var(--text)">'+esc(a.nom||'Sans nom')+'</strong><br>'+
     'Devise : '+(a.devise||'EUR')+' · '+
     'Créée le : '+fdD(a.created_at)+
-    (a.slug?'<br>Slug : '+a.slug:'')+
+    (a.slug?'<br>Slug : '+esc(a.slug):'')+
+    '<br>Abonnement : '+esc(NK_PLAN_LIB[a.plan]||a.plan||'gratuit')+(a.plan_expire_at?' · fin le '+_aboDate(new Date(a.plan_expire_at)):' · sans date de fin')+
+    (a.stripe_statut?' · Stripe : '+esc(a.stripe_statut):'')+(et.statut==='lecture'?' · <b style="color:var(--red)">lecture seule</b>':et.statut==='grace'?' · <b style="color:var(--orange)">période de grâce</b>':'')+
     '</div>'
   );
 }
@@ -248,14 +260,17 @@ async function saveSAAssoc() {
   if (!id) { alert('Choisissez une association.'); return; }
   var plan = (E('sa-plan') || {}).value || 'gratuit';
   var limit = +(E('sa-limit') || {}).value || 0;
-  var r = await sb.from('associations').update({plan: plan, membre_limit: limit}).eq('id', id);
+  var finV = (E('sa-plan-fin') || {}).value || '';
+  var finIso = finV ? new Date(finV + 'T23:59:59').toISOString() : null;
+  if (plan === 'a_vie') finIso = null;
+  var r = await sb.from('associations').update({plan: plan, membre_limit: limit, plan_expire_at: finIso}).eq('id', id);
   var msg = E('sa-msg');
   if (r.error) {
     if(msg){msg.className='alert alert-error';msg.textContent='Erreur: '+r.error.message;msg.classList.remove('hidden');}
   } else {
     if(msg){msg.className='alert alert-success';msg.textContent='✅ Association mise à jour !';msg.classList.remove('hidden');}
     var idx = SA_ALL_ASSOC.findIndex(function(x) { return x.id === id; });
-    if (idx >= 0) { SA_ALL_ASSOC[idx].plan = plan; SA_ALL_ASSOC[idx].membre_limit = limit; }
+    if (idx >= 0) { SA_ALL_ASSOC[idx].plan = plan; SA_ALL_ASSOC[idx].membre_limit = limit; SA_ALL_ASSOC[idx].plan_expire_at = finIso; }
     rSuperAdmin();
   }
   if(msg)setTimeout(function(){msg.classList.add('hidden');}, 3000);
@@ -263,3 +278,20 @@ async function saveSAAssoc() {
 
 
 
+
+// Badge d'abonnement (liste des associations) : offre + état de la date de fin
+function saPlanBadge(a){
+  var p=a.plan||'gratuit',e=nkAboEtat(a);
+  var cl=p==='a_vie'||p==='lifetime'?'badge-purple':p==='mensuel'||p==='annuel'?'badge-blue':p==='essai'?'badge-yellow':p==='offert'?'badge-green':'badge-gray';
+  var suite=e.statut==='lecture'?' · lecture seule':e.statut==='grace'?' · grâce':e.statut==='bientot'?' · '+e.jours+' j':'';
+  return '<span class="badge '+cl+'">'+esc(NK_PLAN_LIB[p]||p)+suite+'</span>';
+}
+// « Offrir du temps » : ajoute n mois à la date de fin (ou à aujourd'hui si elle est passée / vide)
+function saAboAjouter(n){
+  var c=E('sa-plan-fin');if(!c)return;
+  var base=c.value?new Date(c.value+'T12:00:00'):new Date();
+  if(base<new Date())base=new Date();
+  base.setMonth(base.getMonth()+n);
+  c.value=base.toLocaleDateString('sv-SE');
+  var p=E('sa-plan');if(p&&['essai','gratuit'].indexOf(p.value)>=0)p.value='offert';
+}

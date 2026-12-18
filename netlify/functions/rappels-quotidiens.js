@@ -610,6 +610,42 @@ async function traiterDeclarationsEnAttente(assoc) {
   await sbUpsert("notif_daily_state", { association_id: assoc.id, type: "declarations", last_date: td() });
 }
 
+// ── Abonnement : rappels aux admins (J-7, J-1, fin + 1 jour, début de la lecture seule)
+// Pas de date de fin = aucune limite. Renouvellement Stripe automatique (stripe_statut actif) = pas de rappel.
+const OFFRE_LIB = { essai: "Essai gratuit", mensuel: "Abonnement mensuel", annuel: "Abonnement annuel", offert: "Accès offert" };
+const GRACE_JOURS = 7;
+function etapeAbonnement(assoc, jour = td()) {
+  if (!assoc.plan_expire_at || assoc.plan === "a_vie" || assoc.stripe_statut === "actif") return null;
+  const fin = new Date(assoc.plan_expire_at);
+  const jourFin = fin.toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" });
+  const reste = Math.round((Date.parse(jourFin) - Date.parse(jour)) / 86400000);
+  const lecture = new Date(fin.getTime() + GRACE_JOURS * 86400000);
+  const f = (d) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Brussels" });
+  const lib = OFFRE_LIB[assoc.plan] || "Abonnement";
+  const base = { offre: lib, date_fin: f(fin), lecture_seule: f(lecture) };
+  if (reste === 7) return Object.assign(base, { cle: "j7", icone: "⏳", titre: lib + " : fin dans 7 jours", texte: "L'accès complet de " + assoc.nom + " à Nkap. se termine le " + f(fin) + "." });
+  if (reste === 1) return Object.assign(base, { cle: "j1", icone: "⏰", titre: lib + " : fin demain", texte: "L'accès complet de " + assoc.nom + " se termine demain (" + f(fin) + ")." });
+  if (reste === -1) return Object.assign(base, { cle: "grace", icone: "⚠️", titre: lib + " terminé", texte: "Il vous reste " + (GRACE_JOURS - 1) + " jours pour renouveler. Ensuite, l'application passe en lecture seule pour le bureau (les membres gardent leur espace)." });
+  if (reste === -GRACE_JOURS) return Object.assign(base, { cle: "lecture", icone: "🔒", titre: "Nkap. est en lecture seule", texte: "Sans renouvellement, le bureau de " + assoc.nom + " peut consulter et exporter, mais plus rien saisir. Tout redevient normal dès le paiement." });
+  return null;
+}
+async function traiterAbonnement(assoc, jour = td()) {
+  const e = etapeAbonnement(assoc, jour);
+  if (!e) return;
+  const etat = await sbGet("notif_daily_state", `association_id=eq.${assoc.id}&type=eq.abonnement&select=last_date`);
+  if (etat.length && etat[0].last_date === jour) return;
+  await sbUpsert("notif_daily_state", { association_id: assoc.id, type: "abonnement", last_date: jour });
+  const admins = await sbGet("utilisateurs", `association_id=eq.${assoc.id}&role=eq.admin&support_jusqu_a=is.null&select=email,auth_user_id`);
+  const comptes = [...new Set(admins.map((a) => a.auth_user_id).filter(Boolean))];
+  if (comptes.length) await sansRisque("abonnement", async () => {
+    const subs = await PUSH.abonnements({ comptes });
+    await PUSH.envoyer(subs, { title: e.icone + " " + e.titre, body: PUSH.court(e.texte, 160), url: PUSH.APP + "/?onglet=abonnement#app", tag: "abonnement-" + assoc.id });
+  });
+  for (const em of [...new Set(admins.map((a) => (a.email || "").trim().toLowerCase()).filter(Boolean))]) {
+    await envoyerEmail(em, e.icone + " " + e.titre + " — " + assoc.nom, "rappel_abonnement", Object.assign({ assoc: assoc.nom }, e));
+  }
+}
+
 // Battement de cœur pour la Sentinelle (table sentinelle_etat, service_role) : jamais bloquant
 async function battementSentinelle(nom) {
   try {
@@ -621,7 +657,7 @@ async function battementSentinelle(nom) {
   } catch (e) { console.warn("[" + nom + "] battement :", e.message); }
 }
 
-exports._test = { traiterAdhesionAnnuelle, cycleAdhesion, echeanceAdhesion, traiterConfirmationsTontine, pretsARappeler };
+exports._test = { etapeAbonnement, traiterAdhesionAnnuelle, cycleAdhesion, echeanceAdhesion, traiterConfirmationsTontine, pretsARappeler };
 exports.handler = async function () {
   if (process.env.PRIMARY_SITE !== "true") {
     console.log("[rappels] Site non-principal — envoi desactive ici pour eviter les doublons avec le site principal.");
@@ -634,7 +670,7 @@ exports.handler = async function () {
   }
 
   // L'association de démonstration (slug « demo-nkap… ») ne reçoit aucun rappel
-  const associations = await sbGet("associations", "select=id,nom,devise,config_recurrence,regle_adhesion&slug=not.like.demo-nkap*");
+  const associations = await sbGet("associations", "select=id,nom,devise,config_recurrence,regle_adhesion,plan,plan_expire_at,stripe_statut&slug=not.like.demo-nkap*");
 
   for (const assoc of associations) {
     try {
@@ -648,6 +684,7 @@ exports.handler = async function () {
       await sansRisque("adhésion annuelle", () => traiterAdhesionAnnuelle(assoc));
       await sansRisque("confirmation tontine", () => traiterConfirmationsTontine(assoc));
       await sansRisque("prêts tontine", () => traiterPretsTontine(assoc));
+      await sansRisque("abonnement", () => traiterAbonnement(assoc));
     } catch (e) {
       console.error("[rappels] erreur association", assoc.id, e.message);
     }

@@ -153,12 +153,12 @@
     <div class="lp-plan"><h3>Essai</h3><div class="lp-price">0 €</div><small>30 jours offerts, sans engagement</small>
       <ul><li>Tous les modules</li><li>Membres illimités</li><li>Tontine, cotisations, enveloppes</li><li>Guide vidéo</li></ul>
       <button onclick="lpVersApp(function(){aTab(1);})">Démarrer gratuitement</button></div>
-    <div class="lp-plan lp-best"><h3>Abonnement <span style="font-size:12px;background:var(--lp-ochre-s);border-radius:20px;padding:2px 8px;margin-left:4px">⭐ le plus choisi</span></h3><div class="lp-price" id="price-display">5 <span style="font-size:14px">€ / mois</span></div><small id="price-sub">facturation mensuelle</small>
+    <div class="lp-plan lp-best"><h3>Abonnement <span style="font-size:12px;background:var(--lp-ochre-s);border-radius:20px;padding:2px 8px;margin-left:4px">⭐ le plus choisi</span></h3><div class="lp-price" id="price-display">10 <span style="font-size:14px">€ / mois</span></div><small id="price-sub">facturation mensuelle</small>
       <ul><li>Tous les modules inclus</li><li>Membres illimités</li><li>Tontine, prêts, Vente Argent</li><li>Rappels email automatiques</li><li>Mises à jour incluses</li></ul>
       <button onclick="payerStripe('sub')">💳 S'abonner</button></div>
-    <div class="lp-plan"><h3>Licence à vie</h3><div class="lp-price">80 €</div><small>paiement unique, accès à vie</small>
-      <ul><li>Tout l'abonnement</li><li>Aucun renouvellement</li><li>Mises à jour à vie</li><li>Rentable dès 16 mois</li></ul>
-      <button onclick="payerStripe('lifetime')">🔑 Payer 80 € une fois</button></div>
+    <div class="lp-plan"><h3>Licence à vie</h3><div class="lp-price">200 €</div><small>paiement unique, accès à vie</small>
+      <ul><li>Tout l'abonnement</li><li>Aucun renouvellement</li><li>Mises à jour à vie</li><li>Rentable dès 20 mois</li></ul>
+      <button onclick="payerStripe('lifetime')">🔑 Payer 200 € une fois</button></div>
   </div>
   <p style="margin-top:16px;font-size:13px;color:var(--lp-muted)">🔒 Paiement sécurisé par Stripe · carte, Apple Pay, Google Pay</p>
 </div></section>
@@ -170,7 +170,7 @@
   <details><summary>Les membres doivent-ils installer quelque chose ?</summary><p>Non. Nkap s'ouvre dans le navigateur du téléphone ou de l'ordinateur. On peut aussi l'ajouter à l'écran d'accueil du téléphone, comme une application.</p></details>
   <details><summary>Puis-je adapter les règles de mon association ?</summary><p>Oui : l'heure de réunion, les tranches de retard et leurs montants, l'amende d'absence, le nombre d'absences avant amende, la durée de remboursement des enveloppes, le logo et les couleurs.</p></details>
   <details><summary>Comment fonctionne la tontine dans Nkap ?</summary><p>Vous indiquez le montant d'une part et les parts de chaque membre ; Nkap fait le tirage, crée le calendrier et les cotisations de chacun. Deux méthodes de calcul sont proposées : gain fixe ou pot mensuel.</p></details>
-  <details><summary>Comment se passe la facturation ?</summary><p>Paiement sécurisé par carte via Stripe, annulable à tout moment. En cas d'annulation, l'accès reste ouvert jusqu'à la fin de la période payée. Les plans annuels offrent 2 mois mais ne sont pas remboursables partiellement.</p></details>
+  <details><summary>Comment se passe la facturation ?</summary><p>Après les 30 jours d'essai, le président choisit l'offre depuis Configuration → Abonnement : 10 € par mois, 100 € par an (2 mois offerts) ou 200 € une fois pour un accès à vie. Paiement sécurisé par carte via Stripe ; s'abonner pendant l'essai ne fait pas perdre les jours restants. Résiliable à tout moment : l'accès reste ouvert jusqu'à la fin de la période payée, et l'annuel n'est pas remboursé partiellement. Sans renouvellement, vos données restent consultables et exportables.</p></details>
   <details><summary>Besoin d'aide ?</summary><p>Écrivez-nous sur <a href="https://wa.me/32489979562?text=Bonjour%2C%20j%27ai%20besoin%20d%27aide%20avec%20Nkap." target="_blank" rel="noopener">WhatsApp</a> ou par <a href="mailto:fangseu@gmail.com">email</a>. Et le guide vidéo explique chaque tâche en une minute.</p></details>
 </div></section>
 
@@ -1187,7 +1187,7 @@
         </div>
         <div class="cfg-save"><button type="button" class="btn btn-primary" onclick="saveConf(this)">💾 Enregistrer</button><span class="cfg-save-msg" id="cfg-msg-asso"></span></div>
       </div>
-      <div class="card">
+      <div class="card" id="cfg-abonnement">
         <div class="card-title">💳 Abonnement</div>
         <div id="cf-plan"></div>
       </div>
@@ -1794,8 +1794,11 @@
           <div class="form-group"><label>Plan initial</label>
             <select id="sa-new-plan">
               <option value="essai">Essai 30 jours</option>
-              <option value="abonnement">Abonnement (2€/mois)</option>
-              <option value="lifetime">Licence à vie (40€)</option>
+              <option value="mensuel">Mensuel (10 €/mois)</option>
+              <option value="annuel">Annuel (100 €/an)</option>
+              <option value="a_vie">Licence à vie (200 €)</option>
+              <option value="offert">Offert</option>
+              <optgroup label="Anciens plans"><option value="gratuit">gratuit</option><option value="abonnement">abonnement</option><option value="pro">pro</option><option value="starter">starter</option><option value="lifetime">lifetime</option></optgroup>
             </select>
           </div>
           <div class="form-group"><label>Limite membres (0 = illimité)</label><input type="number" id="sa-new-limit" value="0" min="0"></div>
@@ -1821,12 +1824,19 @@
           <div class="form-group"><label>Plan</label>
             <select id="sa-plan">
               <option value="essai">Essai 30 jours</option>
-              <option value="abonnement">Abonnement (2€/mois)</option>
-              <option value="lifetime">Licence à vie (40€)</option>
+              <option value="mensuel">Mensuel (10 €/mois)</option>
+              <option value="annuel">Annuel (100 €/an)</option>
+              <option value="a_vie">Licence à vie (200 €)</option>
+              <option value="offert">Offert</option>
+              <optgroup label="Anciens plans"><option value="gratuit">gratuit</option><option value="abonnement">abonnement</option><option value="pro">pro</option><option value="starter">starter</option><option value="lifetime">lifetime</option></optgroup>
             </select>
           </div>
           <div class="form-group"><label>Limite membres (0 = illimité)</label><input type="number" id="sa-limit" value="0" min="0"></div>
+          <div class="form-group"><label>Fin d'accès (vide = sans limite)</label><input type="date" id="sa-plan-fin"></div>
+          <div class="form-group"><label>Offrir du temps</label><div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn btn-sm" onclick="saAboAjouter(1)">+1 mois</button><button type="button" class="btn btn-sm" onclick="saAboAjouter(3)">+3</button><button type="button" class="btn btn-sm" onclick="saAboAjouter(6)">+6</button><button type="button" class="btn btn-sm" onclick="saAboAjouter(12)">+12</button><button type="button" class="btn btn-sm" onclick="E('sa-plan-fin').value=''">Sans limite</button></div></div>
         </div>
+        <div style="font-size:12px;color:var(--text3);margin:-4px 0 12px">Après la date de fin : 7 jours de grâce, puis lecture seule pour le bureau. Un abonnement Stripe actif repousse la date tout seul à chaque paiement.</div>
         <div id="sa-assoc-info" style="margin-bottom:14px"></div>
         <div id="sa-msg" class="hidden" style="margin-bottom:12px"></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -2115,5 +2125,5 @@
 </div>
 
 </body>
-<script>@@INCLUDE js/50-mobile-raccourcis.js js/51-assistant-ia.js js/52-notifications-push.js js/53-fetes.js js/54-demarrage.js js/55-configuration-onglets.js js/56-historique.js js/57-acces-support.js@@</script>
+<script>@@INCLUDE js/50-mobile-raccourcis.js js/51-assistant-ia.js js/52-notifications-push.js js/53-fetes.js js/54-demarrage.js js/55-configuration-onglets.js js/56-historique.js js/57-acces-support.js js/58-abonnement.js@@</script>
 </html>
