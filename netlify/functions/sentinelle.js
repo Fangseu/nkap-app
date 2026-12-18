@@ -2,6 +2,8 @@
 // Nkap. — Sentinelle (fonction PROGRAMMÉE, tous les jours, voir netlify.toml)
 // Surveille l'application et prévient l'administrateur de la plateforme.
 // Elle LIT seulement : elle n'écrit jamais d'argent et ne contacte aucun membre.
+// Vie privée (Dany, 18/12/2026) : les emails et push ne contiennent JAMAIS de montant
+// ni de nom de membre/caisse : seulement le type de problème et l'association.
 //
 //  🔴 alerte immédiate (push + email), une fois par problème, rappel après 3 jours :
 //     - gain tontine versé deux fois ou au-delà du gain prévu
@@ -10,7 +12,7 @@
 //     - suppressions / modifications de montants ≥ seuil en 24 h (journal d'audit)
 //     - fonction planifiée qui ne tourne plus, appels serveur en erreur
 //  🟠 à surveiller (email) : abonnement qui arrive à échéance (J-7, J-1, dépassé)
-//  📊 lundi : rapport complet (soldes et leur évolution sur la semaine, accès membres,
+//  📊 lundi : rapport complet SANS aucun montant ni nom de membre (accès membres,
 //     abonnements, chiffres de la semaine)
 //
 // Variables : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, BREVO_API_KEY, EMAIL_FROM,
@@ -100,26 +102,26 @@ function analyser({ assocs, corrections, appels, memoire, maintenant }) {
     (a.versements_anormaux || []).forEach((v) => rouges.push({
       cle: "versement:" + v.tirage, assoc: a.nom,
       titre: "Gain tontine versé " + (v.nb > 1 ? v.nb + " fois" : "au-delà du gain prévu"),
-      detail: esc(v.membre || "membre ?") + " — " + esc(v.mois || "") + " : versé " + mt(v.verse, dev) + " pour un gain de " + mt(v.gain, dev),
+      detail: "Tirage du mois " + esc(v.mois || "?") + ". " + "Montants et noms non communiqués (vie privée de l'association). On regarde le détail ensemble.",
     }));
     // Soldes négatifs
     [["principale", "Caisse principale"], ["cotisations", "Fonds cotisations"], ["tontine", "Fonds tontine"]].forEach(([k, lib]) => {
-      if (Number(a[k]) < -0.005) rouges.push({ cle: "negatif:" + a.id + ":" + k, assoc: a.nom, titre: lib + " négatif", detail: "Solde : " + mt(a[k], dev) });
+      if (Number(a[k]) < -0.005) rouges.push({ cle: "negatif:" + a.id + ":" + k, assoc: a.nom, titre: lib + " négatif", detail: "Montants et noms non communiqués (vie privée de l'association). On regarde le détail ensemble." });
     });
     (a.caisses || []).forEach((c) => {
-      if (Number(c.solde) < -0.005) rouges.push({ cle: "negatif:" + a.id + ":caisse:" + c.id, assoc: a.nom, titre: "Caisse « " + c.nom + " » négative", detail: "Solde : " + mt(c.solde, dev) });
+      if (Number(c.solde) < -0.005) rouges.push({ cle: "negatif:" + a.id + ":caisse:" + c.id, assoc: a.nom, titre: "Une caisse perso. est négative", detail: "Montants et noms non communiqués (vie privée de l'association). On regarde le détail ensemble." });
     });
     if ((a.fonds_negatifs || []).length) rouges.push({
       cle: "negatif:" + a.id + ":fonds", assoc: a.nom, titre: "Fonds d'adhésion négatif (" + a.fonds_negatifs.length + " membre" + (a.fonds_negatifs.length > 1 ? "s" : "") + ")",
-      detail: a.fonds_negatifs.slice(0, 5).map((f) => esc(f.membre || "?") + " : " + mt(f.solde, dev)).join(" · "),
+      detail: "Montants et noms non communiqués (vie privée de l'association). On regarde le détail ensemble.",
     });
     // Suppressions / modifications de montants ≥ seuil en 24 h
     const corr = test ? [] : (parAssoc[a.id] || []);
     const total = corr.reduce((s, c) => s + Number(c.impact || 0), 0);
     if (corr.length && total >= seuil(dev)) rouges.push({
       cle: "corrections:" + a.id + ":" + jour, assoc: a.nom,
-      titre: corr.length + " suppression(s)/modification(s) d'argent en 24 h (" + mt(total, dev) + ")",
-      detail: corr.slice(0, 6).map((c) => heureFr(c.quand) + " · " + (MODULES[c.table_name] || c.table_name) + " · " + (OPS[c.operation] || c.operation) + " · " + mt(c.impact, dev) + " · par " + esc(c.auteur)).join("<br>"),
+      titre: corr.length + " suppression(s) ou modification(s) importante(s) de montants en 24 h",
+      detail: "Modules : " + [...new Set(corr.map((c) => MODULES[c.table_name] || c.table_name))].join(", ") + ". " + "Montants et noms non communiqués (vie privée de l'association). On regarde le détail ensemble.",
     });
     // Abonnement
     const ech = echeanceAbonnement(a);
@@ -177,16 +179,8 @@ function pageEmail(titre, corps) {
 
 function rapportLundi(assocs, memoire, rouges, oranges) {
   const lignes = assocs.filter((a) => !ASSOCS_TEST.includes(a.id)).map((a) => {
-    const avant = memoire["soldes:" + a.id];
-    const delta = (k) => avant && avant[k] != null ? Number(a[k]) - Number(avant[k]) : null;
-    const cell = (k) => {
-      const d = delta(k);
-      return '<td style="padding:5px 8px;text-align:right;white-space:nowrap">' + mt(a[k], a.devise) +
-        (d != null && Math.abs(d) > 0.005 ? '<br><span style="font-size:11px;color:' + (d < 0 ? COUL.rouge : COUL.vert) + '">' + (d > 0 ? "+" : "") + mt(d, a.devise) + "</span>" : "") + "</td>";
-    };
     const ac = a.acces || {};
     return "<tr style=\"border-top:1px solid #eee\"><td style=\"padding:5px 8px\"><b>" + esc(a.nom) + "</b><br><span style=\"font-size:11px;color:#888\">" + esc(a.plan) + "</span></td>" +
-      cell("principale") + cell("cotisations") + cell("tontine") +
       '<td style="padding:5px 8px;text-align:center">' + (ac.actives || 0) + " / " + (ac.actifs || 0) + "</td>" +
       '<td style="padding:5px 8px;text-align:center">' + (ac.invites_7j || 0) + "</td>" +
       '<td style="padding:5px 8px;text-align:center">' + (ac.jamais_invites || 0) + "</td>" +
@@ -206,9 +200,9 @@ function rapportLundi(assocs, memoire, rouges, oranges) {
     somme((a) => (a.semaine || {}).declarations_validees) + "</b> paiement(s) validé(s) · <b>" + somme((a) => (a.acces || {}).actives) + "</b> espace(s) membre activé(s) au total.</p>" +
     blocItems("🔴 À traiter", rouges, COUL.rouge) + blocItems("🟠 À surveiller", oranges, COUL.orange) +
     (verts.length ? '<h3 style="color:' + COUL.vert + ';margin:22px 0 8px;font-size:16px">🟢 Tout va bien</h3><ul style="margin:0;padding-left:20px;font-size:14px">' + verts.map((v) => "<li>" + v + "</li>").join("") + "</ul>" : "") +
-    '<h3 style="margin:24px 0 8px;font-size:16px">📊 Associations</h3>' +
-    '<p style="font-size:12px;color:#888;margin:0 0 6px">Soldes du jour et, en petit, leur évolution depuis lundi dernier. Accès : espaces activés / membres actifs · invités sans réponse depuis plus de 7 jours · jamais invités · sans email.</p>' +
-    '<table style="border-collapse:collapse;font-size:12px;width:100%"><tr style="background:#f3f3f3"><th style="padding:5px 8px;text-align:left">Association</th><th style="padding:5px 8px">Caisse princ.</th><th style="padding:5px 8px">Fonds cotis.</th><th style="padding:5px 8px">Fonds tontine</th><th style="padding:5px 8px">Activés</th><th style="padding:5px 8px">Invités &gt;7 j</th><th style="padding:5px 8px">Jamais invités</th><th style="padding:5px 8px">Sans email</th></tr>' + lignes + "</table>" +
+    '<h3 style="margin:24px 0 8px;font-size:16px">📊 Associations — accès des membres</h3>' +
+    '<p style="font-size:12px;color:#888;margin:0 0 6px">Aucun montant n\'est repris ici : l\'argent des associations reste privé. Accès : espaces activés / membres actifs · invités sans réponse depuis plus de 7 jours · jamais invités · sans email.</p>' +
+    '<table style="border-collapse:collapse;font-size:12px;width:100%"><tr style="background:#f3f3f3"><th style="padding:5px 8px;text-align:left">Association</th><th style="padding:5px 8px">Activés</th><th style="padding:5px 8px">Invités &gt;7 j</th><th style="padding:5px 8px">Jamais invités</th><th style="padding:5px 8px">Sans email</th></tr>' + lignes + "</table>" +
     (sansDate.length ? '<p style="font-size:13px;margin-top:14px">💳 Abonnements payants sans date d\'échéance saisie : ' + sansDate.map(esc).join(", ") + ".</p>" : "") +
     '<p style="font-size:13px">Pour inviter ou relancer des membres : page 🚀 Démarrage de l\'association.</p>';
   return pageEmail("rapport du " + dateFr(Date.now()), corps);
@@ -278,7 +272,6 @@ async function executer({ dry } = {}) {
     ecrire.push({ cle: "alerte:" + it.cle, valeur: { premiere: m ? m.premiere : maintenant, dernier_envoi: maintenant, titre: it.titre, assoc: it.assoc } });
   });
   if (lundi && envoye) oranges.forEach((it) => { if (!memoire["alerte:" + it.cle]) ecrire.push({ cle: "alerte:" + it.cle, valeur: { premiere: maintenant, dernier_envoi: maintenant, titre: it.titre, assoc: it.assoc } }); });
-  if (lundi) assocs.forEach((a) => ecrire.push({ cle: "soldes:" + a.id, valeur: { principale: a.principale, cotisations: a.cotisations, tontine: a.tontine, date: maintenant } }));
   await memoriser(ecrire);
   const actives = new Set(rouges.concat(oranges).map((it) => "alerte:" + it.cle));
   await oublier(Object.keys(memoire).filter((c) => c.startsWith("alerte:") && !actives.has(c)));
