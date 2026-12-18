@@ -91,7 +91,11 @@ async function traiter(ev) {
       }
       const subId = idDe(o.subscription);
       const sub = await deps.stripe("GET", "subscriptions/" + subId);
-      await majAssoc(a.id, { plan: offre || a.plan, plan_expire_at: finPeriode(sub), stripe_customer_id: client, stripe_subscription_id: subId, stripe_statut: "actif" });
+      // État réel chez Stripe (l'avis peut être renvoyé après une résiliation)
+      const statut = ["canceled", "incomplete_expired"].includes(sub.status) ? "annule"
+        : (sub.cancel_at_period_end || sub.cancel_at) ? "annule_fin"
+        : ["past_due", "unpaid"].includes(sub.status) ? "impaye" : "actif";
+      await majAssoc(a.id, { plan: offre || a.plan, plan_expire_at: finPeriode(sub), stripe_customer_id: client, stripe_subscription_id: subId, stripe_statut: statut });
       await resilierAutres(client, a.id, subId);
       if (sub.status === "trialing") await deps.push("💳 Abonnement souscrit", a.nom + " — " + (LIB[offre] || offre) + ", premier prélèvement à la fin de l'essai");
       return "abonnement " + offre;
