@@ -84,6 +84,11 @@ exports.handler = async function () {
     return { statusCode: 500 };
   }
   await battementSentinelle("rappel-reunion-2h");
+  // Accès support arrivés à échéance : fermés et notifiés (la base les ignore déjà dès l'heure de fin)
+  try {
+    await fetch(SB_URL + "/rest/v1/rpc/nettoyer_acces_support", { method: "POST",
+      headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" }, body: "{}" });
+  } catch (e) { console.warn("[rappel-2h] nettoyage accès support :", e.message); }
 
   const now = maintenantBxl();
   const today = now.slice(0, 10);

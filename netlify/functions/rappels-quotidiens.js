@@ -593,7 +593,7 @@ async function traiterDeclarationsEnAttente(assoc) {
     if (joursDepuis < 2) return;
   }
 
-  const admins = await sbGet("utilisateurs", `association_id=eq.${assoc.id}&role=eq.admin&auth_user_id=not.is.null&select=email`);
+  const admins = await sbGet("utilisateurs", `association_id=eq.${assoc.id}&role=eq.admin&auth_user_id=not.is.null&support_jusqu_a=is.null&select=email`);
   if (!admins.length) return;
 
   const sym = { EUR: "€", USD: "$", GBP: "£", XAF: "FCFA", XOF: "CFA" }[assoc.devise] || assoc.devise || "€";

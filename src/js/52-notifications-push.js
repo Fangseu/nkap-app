@@ -214,6 +214,8 @@ function chargerRappelPushAdmin(){
   }
 
   function sauvegarderSub(sub){
+    // Accès support : l'appareil ne doit jamais être rattaché à l'association visitée
+    if(window._supportActif){console.log('[PUSH] accès support — abonnement non rattaché');return;}
     var s=sub.toJSON();
     console.log('[PUSH] sauvegarderSub — CA=', typeof CA!=='undefined'?JSON.stringify({id:CA&&CA.id}):null, 'CU=', typeof CU!=='undefined'?CU&&CU.id:null);
     if(typeof sb==='undefined'){console.log('[PUSH] sb non défini');return;}

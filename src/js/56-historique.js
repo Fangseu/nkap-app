@@ -21,7 +21,7 @@ var HIST_MODULES = {
   tontine_prets_primes: "Prêts tontine", va_depots: "Vente Argent — dépôts", va_prets: "Vente Argent — prêts",
   va_retraits: "Vente Argent — retraits", va_demandes_depot: "Vente Argent — demandes de dépôt",
   va_demandes_retrait: "Vente Argent — demandes de retrait", prets: "Prêts", prets_interets: "Prêts (intérêts)",
-  soldes_ouverture: "Soldes d'ouverture", membres: "Fiches membres"
+  soldes_ouverture: "Soldes d'ouverture", membres: "Fiches membres", acces_support: "Accès support"
 };
 // Libellés des champs les plus courants (les autres sont affichés tels quels)
 var HIST_CHAMPS = {

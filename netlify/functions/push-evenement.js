@@ -10,6 +10,8 @@
 //   reunions pv_valide                    → membres actifs (« le compte rendu est disponible »)
 //   tontines statut verrouille            → chaque bénéficiaire (son ou ses mois de gain)
 //   dons INSERT (« Enveloppes »)          → le bénéficiaire
+//   acces_support INSERT / fin            → le support (ouverture) ; le président qui l'a ouvert (fin)
+// Un accès support (utilisateurs.support_jusqu_a) ne reçoit JAMAIS les notifications de l'association.
 // Envoi : module commun netlify/lib/push.js.
 // ================================================================
 const P = require("../lib/push");
@@ -28,6 +30,23 @@ async function traiter(ev) {
   const devise = asso && asso.devise, nomAsso = (asso && asso.nom) || "Nkap.";
   const nomMembre = async id => { if (!id) return ""; const [m] = await sbGet("membres?select=prenom,nom&id=eq." + enc(id)); return m ? ((m.prenom || "") + " " + (m.nom || "")).trim() : ""; };
 
+  if (t === "acces_support") {
+    const MODE = { consultation: "consultation (lecture seule)", demarrage: "consultation + démarrage" };
+    const fin = new Date(r.fin).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Brussels" });
+    const sa = await sbGet("utilisateurs?select=auth_user_id&email=eq." + enc("superadmin@mboa.app") + "&auth_user_id=not.is.null");
+    const comptesSA = [...new Set(sa.map(x => x.auth_user_id))];
+    if (ev.op === "INSERT") {
+      return envoyer(await abonnements({ comptes: comptesSA }), { title: "🛟 Accès support ouvert — " + nomAsso,
+        body: "Mode " + (MODE[r.mode] || r.mode) + " jusqu'au " + fin + (r.motif ? ". Motif : " + court(r.motif, 90) : "."), url: APP + "/#app", tag: "support-" + r.id });
+    }
+    const par = String(r.termine_par || "");
+    const raison = par === "expiration" ? "L'accès est arrivé à échéance." : par === "support" ? "Le support a terminé son intervention." : "L'accès a été coupé par le président.";
+    const res = [];
+    if (r.ouvert_par) res.push(await envoyer(await abonnements({ comptes: [r.ouvert_par] }), { title: "🛟 Accès support terminé — " + nomAsso,
+      body: raison + " Le support ne voit plus rien de l'association.", url: APP + "/#app", tag: "support-" + r.id }));
+    if (par !== "support") res.push(await envoyer(await abonnements({ comptes: comptesSA }), { title: "🛟 Accès support terminé — " + nomAsso, body: raison, url: APP + "/#app", tag: "support-" + r.id }));
+    return res;
+  }
   if (t === "declarations_paiement" && ev.op === "INSERT") {
     if (r.statut && r.statut !== "en_attente") return { ignore: "statut " + r.statut };
     const [b] = await sbGet("bureau?select=tresorier_id,president_id,secretaire_id,commissaire_id,censeur_id&association_id=eq." + enc(r.association_id));
@@ -41,7 +60,7 @@ async function traiter(ev) {
     const autresRoles = [b && b.secretaire_id, b && b.commissaire_id, b && b.censeur_id]
       .concat(del.filter(d => !valideurs.includes(d.membre_id)).map(d => d.membre_id)).filter(Boolean);
     const exclus = await comptesDeMembres(autresRoles);
-    const admins = (await sbGet("utilisateurs?select=auth_user_id&role=eq.admin&association_id=eq." + enc(r.association_id)))
+    const admins = (await sbGet("utilisateurs?select=auth_user_id&role=eq.admin&support_jusqu_a=is.null&association_id=eq." + enc(r.association_id)))
       .map(x => x.auth_user_id).filter(a => a && !exclus.includes(a));
     const comptes = [...new Set((await comptesDeMembres(resp)).concat(admins))];
     const auteur = await comptesDeMembres(r.membre_id ? [r.membre_id] : []);
@@ -69,7 +88,7 @@ async function traiter(ev) {
       url: APP + "/?onglet=finances#app", tag: t + "-" + r.id });
   }
   if (t === "messages") {
-    const comptesAsso = (await sbGet("utilisateurs?select=auth_user_id&association_id=eq." + enc(r.association_id))).map(x => x.auth_user_id).filter(Boolean);
+    const comptesAsso = (await sbGet("utilisateurs?select=auth_user_id&support_jusqu_a=is.null&association_id=eq." + enc(r.association_id))).map(x => x.auth_user_id).filter(Boolean);
     const comptesMembres = await comptesDeMembres(await membresActifs(r.association_id));
     const subs = await abonnements({ comptes: [...new Set(comptesAsso.concat(comptesMembres))], association: r.association_id, saufCompte: r.auth_user_id });
     return envoyer(subs, { title: "💬 " + (r.auteur_nom || "Nouveau message") + " — " + nomAsso,

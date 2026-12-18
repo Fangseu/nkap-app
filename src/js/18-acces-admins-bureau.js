@@ -186,15 +186,16 @@ function chargeAdmins(){
       var nom=((a.prenom||"")+" "+(a.nom||"")).trim()||a.email||"—";
       var ini=nom.slice(0,2).toUpperCase();
       var isMe=a.auth_user_id===CU.id;
+      var support=!!a.support_jusqu_a; // accès support temporaire : se coupe depuis la carte « Accès support Nkap »
       var brd=i>0?"border-top:1px solid var(--border);":"";
       h+='<div style="display:flex;align-items:center;gap:12px;padding:12px 16px;'+brd+'background:var(--bg2)">'+
         '<div style="width:36px;height:36px;border-radius:50%;background:'+(isMe?"var(--accent)":"rgba(26,158,122,.15)")+';color:'+(isMe?"var(--on-accent)":"var(--accent-ink)")+';display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0">'+ini+'</div>'+
         '<div style="flex:1;min-width:0">'+
-        '<div style="font-size:14px;font-weight:600;color:var(--text)">'+nom+(isMe?' <span style="font-size:11px;color:var(--text3)">(vous)</span>':'')+'</div>'+
-        '<div style="font-size:12px;color:var(--text3)">'+(a.email||"—")+'</div>'+
+        '<div style="font-size:14px;font-weight:600;color:var(--text)">'+esc(nom)+(isMe?' <span style="font-size:11px;color:var(--text3)">(vous)</span>':'')+'</div>'+
+        '<div style="font-size:12px;color:var(--text3)">'+esc(support?"Accès temporaire jusqu'au "+new Date(a.support_jusqu_a).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):(a.email||"—"))+'</div>'+
         '</div>'+
-        '<span class="badge badge-green" style="font-size:11px">Admin</span>'+
-        (!isMe?'<button class="btn-suppr-admin" data-id="'+a.id+'" data-nom="'+nom+'" style="background:none;border:1px solid rgba(244,100,95,.4);color:var(--red);border-radius:6px;padding:5px 10px;font-size:11px;cursor:pointer">Retirer</button>':'')+
+        (support?'<span class="badge badge-blue" style="font-size:11px">🛟 Support</span>':'<span class="badge badge-green" style="font-size:11px">Admin</span>')+
+        (!isMe&&!support?'<button class="btn-suppr-admin" data-id="'+a.id+'" data-nom="'+esc(nom)+'" style="background:none;border:1px solid rgba(244,100,95,.4);color:var(--red);border-radius:6px;padding:5px 10px;font-size:11px;cursor:pointer">Retirer</button>':'')+
         '</div>';
     });
     h+='</div>';

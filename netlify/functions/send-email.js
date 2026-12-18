@@ -444,7 +444,7 @@ async function envoyerAnnexePV(user, data, apiKey, headers, fetchFn) {
   const h = { apikey: cle, Authorization: "Bearer " + cle };
   const lire = async (chemin) => { const r = await f(url + "/rest/v1/" + chemin, { headers: h }); if (!r.ok) throw new Error("lecture " + r.status); return r.json(); };
   try {
-    const us = await lire("utilisateurs?auth_user_id=eq." + user.id + "&association_id=eq." + aid + "&role=eq.admin&select=id");
+    const us = await lire("utilisateurs?auth_user_id=eq." + user.id + "&association_id=eq." + aid + "&role=eq.admin&support_jusqu_a=is.null&select=id");
     if (!us.length) return rep(403, { success: false, error: "Réservé aux administrateurs de l'association" });
     const bur = (await lire("bureau?association_id=eq." + aid + "&select=president_id,tresorier_id,commissaire_id"))[0] || {};
     const ids = [bur.president_id, bur.tresorier_id, bur.commissaire_id].filter((x) => UUID.test(String(x || "")));
