@@ -66,12 +66,24 @@ function minutes(hhmm) {
   return h * 60 + m;
 }
 
+// Battement de cœur pour la Sentinelle (table sentinelle_etat, service_role) : jamais bloquant
+async function battementSentinelle(nom) {
+  try {
+    await fetch(SB_URL + "/rest/v1/sentinelle_etat", {
+      method: "POST",
+      headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({ cle: "battement:" + nom, valeur: { quand: new Date().toISOString() }, maj: new Date().toISOString() }),
+    });
+  } catch (e) { console.warn("[" + nom + "] battement :", e.message); }
+}
+
 exports.handler = async function () {
   if (process.env.PRIMARY_SITE !== "true") return { statusCode: 200 };
   if (!SB_URL || !SB_KEY) {
     console.error("[rappel-2h] SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY manquantes");
     return { statusCode: 500 };
   }
+  await battementSentinelle("rappel-reunion-2h");
 
   const now = maintenantBxl();
   const today = now.slice(0, 10);

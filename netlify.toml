@@ -12,6 +12,10 @@
 [functions."rappel-reunion-2h"]
   schedule = "*/15 * * * *"
 
+# Sentinelle : contrôles quotidiens après les rappels de 07:00 UTC (≈ 8 h 30 à Bruxelles)
+[functions."sentinelle"]
+  schedule = "30 7 * * *"
+
 [[headers]]
   for = "/sw.js"
   [headers.values]

@@ -1,0 +1,30 @@
+# Nkap. — contrôle du code à chaque push sur main (gratuit : dépôt public)
+# 1. chaque fichier src/js/*.js et netlify/**/*.js se lit sans erreur de syntaxe
+# 2. l'assemblage de index.html fonctionne
+# 3. test de fumée : toutes les pages s'affichent sans erreur JavaScript (base simulée)
+# En cas d'échec, GitHub envoie un email au propriétaire du dépôt.
+name: Contrôle du code
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  controle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntaxe des fichiers JavaScript
+        run: |
+          for f in src/js/*.js netlify/functions/*.js netlify/lib/*.js; do node --check "$f" || exit 1; done
+      - name: Assemblage
+        run: node assemble.js
+      - name: Installation du navigateur de test
+        run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+      - name: Test de fumée
+        run: node tests/smoke.js
