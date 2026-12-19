@@ -302,12 +302,13 @@ function doRegister(){
   var emailN=email.toLowerCase().trim();
   var btn=E("btn-rg");btn.innerHTML='<span class="spin"></span> Création en cours…';btn.disabled=true;
 
-  // Vérifier d'abord si cet email est pré-enregistré comme membre invité
-  sb.from("utilisateurs").select("id,association_id,role,auth_user_id,prenom,nom")
-    .ilike("email",emailN).is("auth_user_id",null)
+  // Membre invité ? La personne n'est pas encore connectée : la base ne la laisse pas lire « utilisateurs »,
+  // d'où la fonction invitation_en_attente (oui/non seulement). Une invitation passe avant le champ « association » :
+  // sinon un membre qui le remplit crée une association vide au lieu de rejoindre la sienne (19/12/2026).
+  sb.rpc("invitation_en_attente",{p_email:emailN})
     .then(function(ck){
-      var pending=(ck.data||[]).find(function(u){return u.role==="membre";});
-      if(!pending&&!asso){btn.innerHTML="Créer mon espace gratuit";btn.disabled=false;showAM("Renseignez le nom de votre association.");return;}
+      var pending=!ck.error&&ck.data===true;
+      if(!pending&&!asso){btn.innerHTML="Créer mon espace gratuit";btn.disabled=false;showAM("Aucune invitation trouvée pour cet e-mail. Vérifiez qu'il s'agit bien de l'adresse donnée à votre association, ou renseignez le nom de l'association à créer.");return;}
 
       // Le nom de l'association voyage avec le compte : si l'e-mail doit d'abord être confirmé,
       // l'association est créée à la première connexion (creerAssoEnAttente dans chargeD).
@@ -316,37 +317,34 @@ function doRegister(){
         if(r.error){
           btn.innerHTML="Créer mon espace gratuit";btn.disabled=false;
           var msg=r.error.message.toLowerCase();
-          if(msg.indexOf("rate limit")>=0||msg.indexOf("email")>=0){
-            showAM("Limite d'emails atteinte. Désactivez la confirmation email dans Supabase ou réessayez dans 1 heure.");
+          if(msg.indexOf("already")>=0||msg.indexOf("registered")>=0){
+            aTab(0);var le=E("li-email");if(le)le.value=emailN;
+            showAM("Un compte existe déjà avec cet e-mail : connectez-vous (ou « Mot de passe oublié »).");
+          } else if(msg.indexOf("rate limit")>=0){
+            showAM("Trop de tentatives pour le moment. Réessayez dans une heure.");
           } else {showAM(r.error.message);}
           return;
         }
 
         if(pending){
-          // ── MEMBRE INVITÉ : lier auth_user_id sans créer de nouvelle asso ──
-          sb.from("utilisateurs").update({
-            auth_user_id:r.data.user.id,
-            prenom:pending.prenom||prenom,
-            nom:pending.nom||nom
-          }).eq("id",pending.id).then(function(){
-            btn.innerHTML="Créer mon espace gratuit";btn.disabled=false;
-            aTab(0);
-            var liEmail=E("li-email");if(liEmail)liEmail.value=emailN;
-            var authMsg=E("auth-msg");
-            authMsg.className="";
-            if(r.data&&r.data.session){
-              CU=r.data.session.user;
-              chargeD();
-              return;
-            }
-            authMsg.style.cssText="background:rgba(26,158,122,.1);border:1px solid rgba(62,207,142,.4);border-radius:10px;padding:16px;text-align:center;margin-bottom:16px;";
-            authMsg.innerHTML=
-              '<div style="font-size:22px;margin-bottom:8px">✅</div>'+
-              '<div style="font-weight:700;color:var(--green);font-size:15px;margin-bottom:6px">Compte activé !</div>'+
-              '<div style="font-size:13px;color:var(--text2);line-height:1.5">Connectez-vous avec<br><strong style="color:var(--text)">'+emailN+'</strong></div>'+
-              '<div style="font-size:12px;color:var(--text3);margin-top:10px">Vous accéderez directement à votre espace membre.</div>';
-            authMsg.classList.remove("hidden");
-          });
+          // ── MEMBRE INVITÉ : pas de nouvelle association ; chargeD rattache l'invitation (même e-mail) à la connexion ──
+          btn.innerHTML="Créer mon espace gratuit";btn.disabled=false;
+          if(r.data&&r.data.session){
+            CU=r.data.session.user;
+            chargeD();
+            return;
+          }
+          aTab(0);
+          var liEmail=E("li-email");if(liEmail)liEmail.value=emailN;
+          var authMsg=E("auth-msg");
+          authMsg.className="";
+          authMsg.style.cssText="background:rgba(26,158,122,.1);border:1px solid rgba(62,207,142,.4);border-radius:10px;padding:16px;text-align:center;margin-bottom:16px;";
+          authMsg.innerHTML=
+            '<div style="font-size:22px;margin-bottom:8px">✅</div>'+
+            '<div style="font-weight:700;color:var(--green);font-size:15px;margin-bottom:6px">Compte activé !</div>'+
+            '<div style="font-size:13px;color:var(--text2);line-height:1.5">Connectez-vous avec<br><strong style="color:var(--text)">'+esc(emailN)+'</strong></div>'+
+            '<div style="font-size:12px;color:var(--text3);margin-top:10px">Vous accéderez directement à votre espace membre.</div>';
+          authMsg.classList.remove("hidden");
           return;
         }
 
