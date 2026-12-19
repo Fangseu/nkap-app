@@ -295,6 +295,19 @@ function contenuTemplate(template, data) {
         cloture: "Pour continuer : Configuration → Abonnement. Mensuel 10 €, annuel 100 € (2 mois offerts) ou licence à vie 200 €. Vos données restent toujours consultables et exportables.",
         bouton: "Choisir une offre →",
       };
+    // Compte créé par le bureau avec un mot de passe provisoire (appel serveur uniquement)
+    case "acces_cree":
+      return {
+        icone: "🔑",
+        titre: "Votre espace membre est prêt",
+        souslitre: (data.prenom ? "Bonjour " + esc(data.prenom) + ", " : "") + "votre association " + esc(data.assoc) + " a créé votre accès à Nkap.",
+        lignes: ligneCard("Identifiant (votre e-mail)", data.email) + ligneCard("Mot de passe provisoire", data.mot_de_passe),
+        cloture: "1. Ouvrez Nkap. avec le bouton ci-dessous et connectez-vous avec ces informations. " +
+          "2. L'application vous demandera aussitôt de choisir votre propre mot de passe. " +
+          "3. Astuce : ajoutez Nkap. à l'écran d'accueil de votre téléphone et activez les notifications. " +
+          "Ce mot de passe provisoire est personnel : ne le transmettez à personne.",
+        bouton: "Me connecter →",
+      };
     // Rapport hebdomadaire Vente Argent (rappels-quotidiens, appel serveur uniquement)
     case "rapport_va": {
       const titreL = (t) => `<tr><td colspan="2" style="padding:16px 0 4px;color:${TEXT};font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #e5e7eb">${esc(t)}</td></tr>`;
@@ -542,7 +555,7 @@ exports.handler = async function (event) {
   const { to, subject, template, data } = payload;
 
   // Modèles réservés aux appels serveur (destinataire choisi par le serveur)
-  if (user && template === "rapport_va") {
+  if (user && (template === "rapport_va" || template === "acces_cree")) {
     return { statusCode: 403, headers, body: JSON.stringify({ success: false, error: "Modèle réservé au serveur" }) };
   }
   if (template === "annexe_pv") return envoyerAnnexePV(user, data || {}, apiKey, headers);

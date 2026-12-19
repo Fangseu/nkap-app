@@ -11,7 +11,7 @@ returns boolean language sql stable security definer set search_path = public as
     select 1 from utilisateurs u
     where lower(trim(u.email)) = lower(trim(coalesce(p_email, '')))
       and u.auth_user_id is null
-      and u.role = 'membre'
+      and u.role in ('membre','admin')   -- membres et bureau invités
       and (u.support_jusqu_a is null)
   );
 $$;
