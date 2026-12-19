@@ -1315,6 +1315,25 @@
         <div style="font-size:12px;color:var(--text3);margin-top:-4px">Délai laissé aux membres pour payer leur quote-part d'une enveloppe.</div>
       </div>
       <div class="card">
+        <div class="card-title">💸 Vente Argent : conditions des ventes</div>
+        <div class="alert alert-info" style="margin-bottom:14px;font-size:13px">Conditions appliquées aux ventes d'argent : celles demandées par les membres depuis leur espace, et proposées par défaut au trésorier. Les frais de garantie sont une part des intérêts gardée par l'association (intermédiaire de la transaction) : ils vont dans la caisse « Frais Vente Argent », le reste va au fonds partagé entre les déposants.</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Formule</label><select id="conf-va-type" onchange="majConfVA()">
+            <option value="">— Pas de conditions fixées —</option>
+            <option value="precompte">Intérêt précompté (déduit du montant remis)</option>
+            <option value="annuel">Taux annuel (%)</option>
+            <option value="mensuel">Taux mensuel (%)</option>
+            <option value="fixe">Montant fixe d'intérêts</option>
+          </select></div>
+          <div class="form-group"><label id="conf-va-taux-label">Taux (%)</label><input type="number" id="conf-va-taux" min="0" step="0.1" placeholder="10" oninput="majConfVA()"></div>
+          <div class="form-group"><label>Durée maximum (mois)</label><input type="number" id="conf-va-duree-max" min="1" max="120" value="12" oninput="majConfVA()"></div>
+          <div class="form-group"><label>Frais de garantie (% des intérêts)</label><input type="number" id="conf-va-frais" min="0" max="100" step="0.5" value="0" oninput="majConfVA()"></div>
+          <div class="form-group" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="conf-va-demandes" style="width:auto" onchange="majConfVA()"> Les membres peuvent demander une vente d'argent depuis leur espace</label></div>
+        </div>
+        <div id="conf-va-exemple" style="font-size:12.5px;color:var(--text2);margin-top:4px"></div>
+        <div class="cfg-save"><button type="button" class="btn btn-primary" onclick="saveConf(this)">💾 Enregistrer</button><span class="cfg-save-msg"></span></div>
+      </div>
+      <div class="card">
         <div class="card-title">💸 Vente Argent : intérêts de retard</div>
           <div class="alert alert-info" style="margin-bottom:12px;font-size:13px">Appliqués automatiquement aux prêts Vente Argent remboursés après leur échéance.</div>
           <div class="form-grid">
@@ -1881,13 +1900,14 @@
         </div></div>
     </div>
     <div class="page" id="page-vente-prets">
+      <div id="va-demandes-pret"></div>
       <div class="card"><div class="card-title">Prets Vente Argent <button class="btn btn-primary btn-sm" onclick="G('vente-pret-new')">+ Pret</button></div>
         <div class="table-wrap"><table><thead><tr><th>Emprunteur</th><th>Capital</th><th>Interets</th><th>Net recu</th><th>Echeance</th><th>Statut</th><th></th></tr></thead><tbody id="va-prets-tbody"></tbody></table></div></div>
       <div class="stat-grid" id="va-interets-stats" style="margin-top:18px"></div>
     </div>
     <div class="page" id="page-vente-pret-new">
       <div class="card" style="max-width:700px"><div class="card-title">Nouveau pret Vente Argent</div>
-        <div class="alert alert-info" style="margin-bottom:16px">Choisissez la formule. Les interets sont verses au fond interets immediatement.</div>
+        <div class="alert alert-info" style="margin-bottom:16px">Choisissez la formule (les conditions de Configuration sont proposées par défaut). Les intérêts vont au fonds des déposants, moins les frais de garantie de l'association s'il y en a.</div>
         <div class="form-grid">
           <div class="form-group"><label>Emprunteur *</label><select id="va-p-benef"></select></div>
           <div class="form-group"><label>Capital *</label><input type="number" id="va-p-cap" placeholder="500" min="0" oninput="prvVAPret()"></div>
@@ -2125,5 +2145,5 @@
 </div>
 
 </body>
-<script>@@INCLUDE js/50-mobile-raccourcis.js js/51-assistant-ia.js js/52-notifications-push.js js/53-fetes.js js/54-demarrage.js js/55-configuration-onglets.js js/56-historique.js js/57-acces-support.js js/58-abonnement.js@@</script>
+<script>@@INCLUDE js/50-mobile-raccourcis.js js/51-assistant-ia.js js/52-notifications-push.js js/53-fetes.js js/54-demarrage.js js/55-configuration-onglets.js js/56-historique.js js/57-acces-support.js js/58-abonnement.js js/59-vente-argent-membres.js@@</script>
 </html>

@@ -295,6 +295,23 @@ function contenuTemplate(template, data) {
         cloture: "Pour continuer : Configuration → Abonnement. Mensuel 10 €, annuel 100 € (2 mois offerts) ou licence à vie 200 €. Vos données restent toujours consultables et exportables.",
         bouton: "Choisir une offre →",
       };
+    // Rapport hebdomadaire Vente Argent (rappels-quotidiens, appel serveur uniquement)
+    case "rapport_va": {
+      const titreL = (t) => `<tr><td colspan="2" style="padding:16px 0 4px;color:${TEXT};font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #e5e7eb">${esc(t)}</td></tr>`;
+      const lignes = (a) => (Array.isArray(a) ? a : []).map((x) => ligneCard(x[0], x[1])).join("");
+      const corr = Array.isArray(data.corrections) ? data.corrections : [];
+      return {
+        icone: corr.length ? "⚠️" : "🧾",
+        titre: "Rapport Vente Argent",
+        souslitre: esc(data.assoc) + " — opérations " + esc(data.periode),
+        lignes: titreL("Résumé") + lignes(data.resume) +
+          (corr.length ? titreL("⚠️ Corrections et suppressions (" + corr.length + ")") + lignes(corr) : "") +
+          titreL("Détail des opérations") + lignes(data.operations) +
+          (data.reste ? ligneCard("… et " + data.reste + " autre(s) opération(s)", "voir l'application") : ""),
+        cloture: "Vous recevez ce rapport chaque lundi en tant que " + (data.role === "commissaire" ? "commissaire aux comptes" : "président (pas de commissaire aux comptes désigné)") +
+          ". Montants signés : + entrée dans la caisse, − sortie. Vérifiez le détail dans l'application (Vente Argent, Historique des opérations).",
+      };
+    }
     default:
       return {
         icone: "🔔",
@@ -524,6 +541,10 @@ exports.handler = async function (event) {
 
   const { to, subject, template, data } = payload;
 
+  // Modèles réservés aux appels serveur (destinataire choisi par le serveur)
+  if (user && template === "rapport_va") {
+    return { statusCode: 403, headers, body: JSON.stringify({ success: false, error: "Modèle réservé au serveur" }) };
+  }
   if (template === "annexe_pv") return envoyerAnnexePV(user, data || {}, apiKey, headers);
   if (!to || !subject) {
     return { statusCode: 400, headers, body: JSON.stringify({ success: false, error: "Champs 'to' et 'subject' requis" }) };
@@ -569,4 +590,4 @@ exports.handler = async function (event) {
   }
 };
 
-exports._test = { emailRemplaceParPush, aDesNotifications, envoyerAnnexePV };
+exports._test = { emailRemplaceParPush, aDesNotifications, envoyerAnnexePV, buildHtml };

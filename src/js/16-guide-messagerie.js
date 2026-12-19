@@ -233,6 +233,7 @@ function chargeVAZoneMembre(mid,aid,sym){
       '<div style="display:flex;align-items:center;gap:10px;margin-bottom:16px"><div style="font-size:24px">💰</div>'+
       '<div><div style="font-weight:700;font-size:16px;color:#9b72e8">Vente Argent</div>'+
       '<div style="font-size:12px;color:var(--text3)">Fond commun · votre mise est reconduite chaque cycle automatiquement</div></div></div>'+
+      '<div id="mb-va-caisse"></div><div style="font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">👤 Ma part</div>'+
       '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px">'+
       '<div style="background:rgba(155,114,232,.08);border-radius:10px;padding:12px;text-align:center"><div style="font-size:10px;color:var(--text3);text-transform:uppercase">Dépôts</div><div style="font-size:17px;font-weight:700;color:#9b72e8;margin-top:3px">'+fmt(totDep)+' '+sym+'</div></div>'+
       '<div style="background:rgba(26,158,122,.08);border-radius:10px;padding:12px;text-align:center"><div style="font-size:10px;color:var(--text3);text-transform:uppercase">Intérêts gagnés</div><div style="font-size:17px;font-weight:700;color:var(--green);margin-top:3px">'+fmt(totInt)+' '+sym+'</div></div>'+
@@ -259,6 +260,7 @@ function chargeVAZoneMembre(mid,aid,sym){
       });
       h+='</div>';
     }
+    h+='<div id="mb-va-vente"></div>';
     h+='<div style="border-top:1px solid var(--border);padding-top:14px;margin-bottom:20px">'+SEC('📤 Demander un dépôt')+
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">'+
       '<div>'+LBL('Montant *')+INP('mb-va-mt','number','','500','min="1" step="0.01"')+'</div>'+
@@ -292,6 +294,7 @@ function chargeVAZoneMembre(mid,aid,sym){
     }
     h+='</div></div>';
     zone.innerHTML=h;
+    if(typeof vaZoneMembreExtra==="function")vaZoneMembreExtra(mid,aid,sym);
     var db=E('mb-va-btn');if(db)db.onclick=function(){soumettreVADepot(mid,aid);};
     var rb=E('mb-va-ret-btn');if(rb)rb.onclick=function(){soumettreVARetrait(mid,aid,solde);};
   }).catch(function(){

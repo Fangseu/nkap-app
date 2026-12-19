@@ -47,8 +47,8 @@ async function traiter(ev) {
     if (par !== "support") res.push(await envoyer(await abonnements({ comptes: comptesSA }), { title: "🛟 Accès support terminé — " + nomAsso, body: raison, url: APP + "/#app", tag: "support-" + r.id }));
     return res;
   }
-  if (t === "declarations_paiement" && ev.op === "INSERT") {
-    if (r.statut && r.statut !== "en_attente") return { ignore: "statut " + r.statut };
+  // Abonnements des personnes qui valident l'argent (trésorier, président, délégués, admins sans rôle), sauf l'auteur
+  const valideursArgent = async () => {
     const [b] = await sbGet("bureau?select=tresorier_id,president_id,secretaire_id,commissaire_id,censeur_id&association_id=eq." + enc(r.association_id));
     const auj = new Date().toISOString().slice(0, 10);
     const del = await sbGet("delegations_bureau?select=membre_id,role_delegue&association_id=eq." + enc(r.association_id) +
@@ -65,9 +65,29 @@ async function traiter(ev) {
     const comptes = [...new Set((await comptesDeMembres(resp)).concat(admins))];
     const auteur = await comptesDeMembres(r.membre_id ? [r.membre_id] : []);
     const subs = (await abonnements({ comptes })).filter(s => !auteur.includes(s.auth_user_id));
+    return subs;
+  };
+  if (t === "declarations_paiement" && ev.op === "INSERT") {
+    if (r.statut && r.statut !== "en_attente") return { ignore: "statut " + r.statut };
+    const subs = await valideursArgent();
     return envoyer(subs, { title: "💶 Paiement à valider — " + nomAsso,
       body: (await nomMembre(r.membre_id) || "Un membre") + " déclare " + montant(r.montant, devise) + " (" + (LIBELLES[r.type] || r.type || "paiement") + ").",
       url: APP + "/#app", tag: "decl-" + r.id });
+  }
+  if (t === "va_demandes_pret" && ev.op === "INSERT") {
+    const subs = await valideursArgent();
+    return envoyer(subs, { title: "💸 Demande de vente d'argent — " + nomAsso,
+      body: (await nomMembre(r.membre_id) || "Un membre") + " demande " + montant(r.montant, devise) + " sur " + r.duree_mois + " mois" + (r.motif ? " · " + court(r.motif, 70) : "") + ".",
+      url: APP + "/#app", tag: "va-dp-" + r.id });
+  }
+  if (t === "va_demandes_pret" && ev.op === "UPDATE") {
+    if (r.statut !== "accepte" && r.statut !== "refuse") return { ignore: "statut " + r.statut };
+    const comptes = await comptesDeMembres([r.membre_id]);
+    const subs = await abonnements({ comptes, membres: [r.membre_id] });
+    const ok = r.statut === "accepte";
+    return envoyer(subs, { title: ok ? "✅ Vente d'argent accordée" : "❌ Vente d'argent refusée",
+      body: "Votre demande de " + montant(r.montant, devise) + (ok ? " est accordée. Le trésorier vous remet l'argent ; le détail est dans votre espace." : " n'a pas été accordée" + (r.reponse ? " : " + court(r.reponse, 100) : ".")),
+      url: APP + "/?onglet=va#app", tag: "va-dp-" + r.id });
   }
   if (t === "declarations_paiement" && ev.op === "UPDATE") {
     if (r.statut !== "validee" && r.statut !== "refusee") return { ignore: "statut " + r.statut };

@@ -355,6 +355,16 @@ async function sbGet(path, query) {
   return r.json();
 }
 
+async function sbRpc(nom, args) {
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${nom}`, {
+    method: "POST",
+    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify(args),
+  });
+  if (!r.ok) throw new Error(`RPC ${nom} → ${r.status} ${await r.text()}`);
+  return r.json();
+}
+
 async function sbPatch(path, query, body) {
   const url = `${SB_URL}/rest/v1/${path}?${query}`;
   const r = await fetch(url, {
@@ -646,6 +656,56 @@ async function traiterAbonnement(assoc, jour = td()) {
   }
 }
 
+// ── Rapport hebdomadaire Vente Argent (contrôle) ─────────────────────────────
+// Chaque lundi : toutes les opérations Vente Argent de la semaine écoulée (lundi→dimanche)
+// et les corrections/suppressions repérées dans audit_log, envoyées au commissaire aux
+// comptes, sinon au président (rôle direct, sinon délégation active). Calcul en SQL :
+// va_rapport_hebdo (service_role). Rien à signaler → pas d'e-mail.
+const RAPPORT_VA_MAX = 150;
+const TABLES_VA = { va_depots: "Dépôt", va_retraits: "Retrait", va_prets: "Vente", va_fond_interets: "Fond des intérêts", va_interets_membres: "Intérêts distribués" };
+function semainePrecedente(jour) {
+  const d = new Date(jour + "T12:00:00Z");
+  if (d.getUTCDay() !== 1) return null;
+  const j = (n) => { const x = new Date(d); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  return { debut: j(-7), fin: j(-1) };
+}
+function contenuRapportVA(r, assoc, debut, fin) {
+  const ops = r.operations || [], corr = r.corrections || [];
+  if (!ops.length && !corr.length) return null;
+  const dv = (assoc.devise || "EUR").toUpperCase();
+  const sym = dv === "EUR" ? "€" : dv === "XAF" || dv === "XOF" ? "FCFA" : dv;
+  const m = (x) => (Number(x) < 0 ? "−" : "") + Math.abs(Number(x) || 0).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/[\u202f ]/g, "\u00a0") + "\u00a0" + sym;
+  const ms = (x) => (Number(x) > 0 ? "+" : "") + m(x);
+  const f = (d) => String(d || "").slice(0, 10).split("-").reverse().join("/");
+  const somme = (t) => ops.filter((o) => o.type === t).reduce((a, o) => a + Math.abs(Number(o.montant) || 0), 0);
+  const resume = [];
+  [["Dépôt", "Dépôts"], ["Retrait", "Retraits"], ["Vente accordée", "Ventes accordées (remis)"], ["Remboursement", "Remboursements"], ["Frais de garantie", "Frais de garantie"], ["Intérêts distribués", "Intérêts distribués"]]
+    .forEach(([t, l]) => { const n = ops.filter((o) => o.type === t).length; if (n) resume.push([l + " (" + n + ")", m(somme(t))]); });
+  resume.push(["Épargne des membres", m(r.epargne)], ["Ventes en cours (" + (r.nb_en_cours || 0) + ")", m(r.en_cours)], ["Disponible en caisse", m(r.disponible)], ["Fond des intérêts du cycle", m(r.fond_interets)]);
+  if (r.nb_retard) resume.push(["⚠️ Ventes en retard d'échéance", String(r.nb_retard)]);
+  const operations = ops.slice(0, RAPPORT_VA_MAX).map((o) => [f(o.date) + " · " + o.type + " · " + (o.membre || "—") + (o.detail ? " (" + o.detail + ")" : ""), ms(o.montant)]);
+  const corrections = corr.map((c) => [f(c.quand) + " · " + (c.operation === "DELETE" ? "Suppression" : "Modification") + " · " + (TABLES_VA[c.table] || c.table) + " · par " + (c.par || "?"),
+    c.operation === "DELETE" ? (c.avant != null ? m(c.avant) : "—") : (c.avant != null || c.apres != null ? m(c.avant) + " → " + m(c.apres) : "détail modifié")]);
+  return {
+    sujet: (corr.length ? "⚠️ " : "") + "Rapport Vente Argent du " + f(debut) + " au " + f(fin) + " — " + assoc.nom,
+    data: { assoc: assoc.nom, periode: "du " + f(debut) + " au " + f(fin), resume, operations, corrections, reste: Math.max(0, ops.length - RAPPORT_VA_MAX) },
+  };
+}
+async function traiterRapportVA(assoc, jour = td()) {
+  const sem = semainePrecedente(jour);
+  if (!sem) return;
+  const etat = await sbGet("notif_daily_state", `association_id=eq.${assoc.id}&type=eq.rapport_va&select=last_date`);
+  if (etat.length && etat[0].last_date === jour) return;
+  await sbUpsert("notif_daily_state", { association_id: assoc.id, type: "rapport_va", last_date: jour });
+  const r = await sbRpc("va_rapport_hebdo", { p_assoc: assoc.id, p_debut: sem.debut, p_fin: sem.fin });
+  const c = contenuRapportVA(r || {}, assoc, sem.debut, sem.fin);
+  if (!c) return;
+  const dest = r.destinataire;
+  if (!dest || !dest.email) { console.warn("[rappels] rapport VA : ni commissaire ni président avec e-mail", assoc.id); return; }
+  c.data.role = dest.role;
+  await envoyerEmail(dest.email, c.sujet, "rapport_va", c.data);
+}
+
 // Battement de cœur pour la Sentinelle (table sentinelle_etat, service_role) : jamais bloquant
 async function battementSentinelle(nom) {
   try {
@@ -657,7 +717,7 @@ async function battementSentinelle(nom) {
   } catch (e) { console.warn("[" + nom + "] battement :", e.message); }
 }
 
-exports._test = { etapeAbonnement, traiterAdhesionAnnuelle, cycleAdhesion, echeanceAdhesion, traiterConfirmationsTontine, pretsARappeler };
+exports._test = { contenuRapportVA, semainePrecedente, etapeAbonnement, traiterAdhesionAnnuelle, cycleAdhesion, echeanceAdhesion, traiterConfirmationsTontine, pretsARappeler };
 exports.handler = async function () {
   if (process.env.PRIMARY_SITE !== "true") {
     console.log("[rappels] Site non-principal — envoi desactive ici pour eviter les doublons avec le site principal.");
@@ -685,6 +745,7 @@ exports.handler = async function () {
       await sansRisque("confirmation tontine", () => traiterConfirmationsTontine(assoc));
       await sansRisque("prêts tontine", () => traiterPretsTontine(assoc));
       await sansRisque("abonnement", () => traiterAbonnement(assoc));
+      await sansRisque("rapport Vente Argent", () => traiterRapportVA(assoc));
     } catch (e) {
       console.error("[rappels] erreur association", assoc.id, e.message);
     }

@@ -23,6 +23,7 @@ function chargerTaches(force){
     decl:n(sb.from("declarations_paiement").select("id",{count:"exact",head:true}).eq("association_id",aid).eq("statut","en_attente")),
     vaDep:n(sb.from("va_demandes_depot").select("id",{count:"exact",head:true}).eq("association_id",aid).eq("statut","en_attente")),
     vaRet:n(sb.from("va_demandes_retrait").select("id",{count:"exact",head:true}).eq("association_id",aid).eq("statut","en_attente")),
+    vaPret:n(sb.from("va_demandes_pret").select("id",{count:"exact",head:true}).eq("association_id",aid).eq("statut","en_attente")),
     ret:n(sb.from("retards").select("id",{count:"exact",head:true}).eq("association_id",aid).eq("statut","impaye")),
     am:n(sb.from("amendes").select("id",{count:"exact",head:true}).eq("association_id",aid).eq("statut","impaye")),
     reuns:rows(sb.from("reunions").select("id,date_reunion,presents,absents,pv_valide").eq("association_id",aid).gte("date_reunion",deb)),
@@ -48,6 +49,7 @@ function chargerTaches(force){
     if(role!=='secretaire'){ // la validation est réservée au trésorier/président (contrôlé aussi par la base)
       add(v.decl,'💳','Paiement(s) déclaré(s) par des membres à valider','mon-compte','urgent');
       add(v.vaDep+v.vaRet,'💰','Demande(s) Vente Argent (dépôt / retrait) à traiter','mon-compte','urgent');
+      add(v.vaPret,'💸',"Demande(s) de vente d'argent à accorder",'vente-prets','urgent');
       add(v.pretsRetard.length,'🏦','Prêt(s) tontine (caisse des primes) en retard de remboursement','tontine-calendrier','urgent',function(){window._tontineId=v.pretsRetard[0].tontine_id;});
     }
     add(gains,'🎰','Gain(s) de tontine du mois à verser','tontine-cotisations','urgent',function(){window._tCotMois=curYM;});
@@ -227,6 +229,7 @@ function loadConf(){
   if(E("conf-base-retard"))E("conf-base-retard").value=c.base_retard||"restant";
   if(E("conf-grace-retard"))E("conf-grace-retard").value=c.grace_retard||7;
   chargerConfAdhesion(c.regle_adhesion);
+  if(typeof chargerConfVA==="function")chargerConfVA(c.regle_va);
   updCycleInfo();
   if(typeof nkAboRendu==="function")nkAboRendu();
 }
@@ -304,6 +307,9 @@ function saveConf(btn){
   var _regleAdh=lireConfAdhesion();
   if(_regleAdh===false){_sc_fin(false,"Vérifiez la règle d'augmentation du fonds d'adhésion (onglet Règles d'argent).");if(typeof cfgOnglet==="function")cfgOnglet("argent");return;}
   if(_regleAdh!==undefined)data.regle_adhesion=_regleAdh;
+  var _regleVA=typeof lireConfVA==="function"?lireConfVA():undefined;
+  if(_regleVA===false){_sc_fin(false,"Vérifiez les conditions de vente d'argent (onglet Règles d'argent).");if(typeof cfgOnglet==="function")cfgOnglet("argent");return;}
+  if(_regleVA!==undefined)data.regle_va=_regleVA;
   var logoEl=E("conf-logo-preview-data");if(logoEl&&logoEl.value)data.logo_url=logoEl.value;
   sb.from("associations").update(data).eq("id",CA.id).then(function(r){
     if(r.error){_sc_fin(false,"Erreur : "+r.error.message);return;}
