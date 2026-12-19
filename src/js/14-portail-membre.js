@@ -204,7 +204,7 @@ function _mbChargerMesDeclarations(aid,mid){
       var L=(r&&!r.error&&r.data)||[];
       if(!L.length){el2.innerHTML="";return;}
       var ST={en_attente:['⏳ En attente de validation','badge-yellow'],validee:['✅ Validée','badge-green'],refusee:['❌ Refusée — contactez le trésorier','badge-red']};
-      var TY={cotisation:'Cotisation',tontine_cotisation:'Tontine',projet:'Projet',retard:'Retard',amende:'Amende',remboursement:'Remboursement',pret_tontine:'Prêt tontine'};
+      var TY={cotisation:'Cotisation',tontine_cotisation:'Tontine',projet:'Projet',retard:'Retard',amende:'Amende',remboursement:'Remboursement',pret_tontine:'Prêt tontine',va_remboursement:'Vente Argent'};
       el2.innerHTML='<div class="card" style="margin-bottom:14px"><div class="card-title">🧾 Mes dernières déclarations de paiement</div>'+
         L.map(function(x){
           var s=ST[x.statut]||[esc(x.statut||'—'),'badge-gray'];

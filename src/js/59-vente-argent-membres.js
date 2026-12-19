@@ -62,116 +62,250 @@ function majConfVA(){
     ". Le membre reçoit <b>"+fmt(c.net)+" "+sym+"</b> et rend <b>"+fmt(c.aRendre)+" "+sym+"</b>.";
 }
 
-// ── Espace membre : caisse (totaux seulement), ma vente d'argent, mes demandes
-function vaZoneMembreExtra(mid,aid,sym){
-  var zc=E("mb-va-caisse"),zv=E("mb-va-vente");if(!zc&&!zv)return;
+// ── Espace membre : onglet Vente Argent (réorganisé le 19/12/2026) ─────────────────
+// 1. En-tête : mon épargne + ce que je dois · 2. À faire (sommes à confirmer)
+// 3. Quatre actions (Déposer · Retirer · Emprunter · Rembourser) : un seul formulaire ouvert à la fois
+// 4. Mes ventes en cours · 5. Mon activité (toutes les demandes et opérations, par date)
+// 6. Caisse de l'association (totaux seulement, jamais qui a emprunté combien)
+var VA_VIOLET="#9b72e8";
+function _vaBadge(lib,coul){return '<span style="display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--bg3);background:color-mix(in srgb,'+coul+' 14%,transparent);color:'+coul+';white-space:nowrap">'+lib+'</span>';}
+function _vaTitre(t,extra){return '<div style="display:flex;justify-content:space-between;align-items:center;margin:22px 0 10px"><div style="font-size:12px;font-weight:800;color:var(--text2);text-transform:uppercase;letter-spacing:.6px">'+t+'</div>'+(extra||'')+'</div>';}
+var _VA_ST='width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);font-size:13.5px;margin-top:3px;box-sizing:border-box';
+function _vaChamp(lib,html,large){return '<div'+(large?' style="grid-column:1/-1"':'')+'><label style="font-size:11px;color:var(--text3);font-weight:600">'+lib+'</label>'+html+'</div>';}
+
+function chargeVAZoneMembre(mid,aid,sym){
+  var zone=E("mb-va-zone");if(!zone)return;
+  window._vaZoneCtx={mid:mid,aid:aid,sym:sym};
+  if(!zone.innerHTML)zone.innerHTML='<div style="text-align:center;padding:16px;color:var(--text3);font-size:13px">Chargement Vente Argent…</div>';
   var regleP=(typeof CA!=="undefined"&&CA&&CA.id===aid&&("regle_va" in CA))?Promise.resolve(CA.regle_va):
     sb.from("associations").select("regle_va").eq("id",aid).maybeSingle().then(function(r){return r&&r.data?r.data.regle_va:null;});
+  var L=function(r){return r&&!r.error&&r.data?r.data:[];};
   Promise.all([
-    sb.from("va_depots").select("montant").eq("association_id",aid),
-    sb.from("va_retraits").select("montant").eq("association_id",aid),
-    sb.from("va_prets").select("id,capital,statut,emprunteur_id,interets,net_recu,mensualite,date_octroi,date_echeance,type_taux,confirme_par_beneficiaire,date_confirmation").eq("association_id",aid),
-    sb.from("va_fond_interets").select("montant,cloture").eq("association_id",aid),
-    sb.from("va_demandes_pret").select("*").eq("association_id",aid).eq("membre_id",mid).order("created_at",{ascending:false}).limit(10),
-    sb.from("va_retraits").select("id,montant,date_retrait,confirme_par_beneficiaire").eq("association_id",aid).eq("membre_id",mid).eq("confirme_par_beneficiaire",false),
-    regleP
+    sb.from("va_depots").select("membre_id,montant,date_depot,mois").eq("association_id",aid),                       //0
+    sb.from("va_retraits").select("id,membre_id,montant,date_retrait,confirme_par_beneficiaire").eq("association_id",aid), //1
+    sb.from("va_prets").select("id,capital,statut,emprunteur_id,interets,net_recu,mensualite,duree_mois,date_octroi,date_echeance,date_remboursement,type_taux,precompte,confirme_par_beneficiaire,date_confirmation").eq("association_id",aid), //2
+    sb.from("va_fond_interets").select("montant,cloture").eq("association_id",aid),                                    //3
+    sb.from("va_demandes_depot").select("*").eq("association_id",aid).eq("membre_id",mid),                             //4
+    sb.from("va_demandes_retrait").select("*").eq("association_id",aid).eq("membre_id",mid),                           //5
+    sb.from("va_interets_membres").select("*").eq("association_id",aid).eq("membre_id",mid),                           //6
+    sb.from("va_demandes_pret").select("*").eq("association_id",aid).eq("membre_id",mid),                              //7
+    sb.from("declarations_paiement").select("id,va_pret_id,statut,date_paiement,montant,created_at").eq("association_id",aid).eq("membre_id",mid).eq("type","va_remboursement"), //8
+    regleP                                                                                                             //9
   ]).then(function(rs){
-    window._vaZoneCtx={mid:mid,aid:aid,sym:sym};
-    var som=function(l,k){return (l||[]).reduce(function(s,x){return s+(+x[k]||0);},0);};
-    var dep=som(rs[0].data,"montant"),ret=som(rs[1].data,"montant"),prets=rs[2].data||[];
-    var enCours=prets.filter(function(p){return p.statut==="en cours";});
-    var encours=som(enCours,"capital"),dispo=Math.round((dep-ret-encours)*100)/100;
-    var intCycle=som((rs[3].data||[]).filter(function(f){return !f.cloture;}),"montant");
-    var demandes=rs[4].error?[]:(rs[4].data||[]);
-    var regle=rs[6]||null;
-    var retAConf=rs[5].error?[]:(rs[5].data||[]);
-    var mesPrets=prets.filter(function(p){return p.emprunteur_id===mid;}).sort(function(a,b){return (b.date_octroi||"").localeCompare(a.date_octroi||"");});
-    var BOX=function(lib,val,coul,fond){return '<div style="background:'+fond+';border-radius:10px;padding:11px;text-align:center"><div style="font-size:10px;color:var(--text3);text-transform:uppercase">'+lib+'</div><div style="font-size:16px;font-weight:700;color:'+coul+';margin-top:3px">'+val+'</div></div>';};
-    // Sommes remises à confirmer (ventes accordées + retraits)
-    var aConf=mesPrets.filter(function(p){return p.confirme_par_beneficiaire===false;}).map(function(p){return {t:"va_prets",id:p.id,m:(p.net_recu!=null?p.net_recu:p.capital),d:p.date_octroi,lib:"Vente d'argent accordée"};})
-      .concat(retAConf.map(function(r){return {t:"va_retraits",id:r.id,m:r.montant,d:r.date_retrait,lib:"Retrait de votre épargne"};}));
-    var confH="";
+    var som=function(l,k){return Math.round((l||[]).reduce(function(s,x){return s+(+x[k]||0);},0)*100)/100;};
+    var deps=L(rs[0]),rets=L(rs[1]),prets=L(rs[2]),fond=L(rs[3]);
+    var dDep=L(rs[4]),dRet=L(rs[5]),intMb=L(rs[6]),dVente=L(rs[7]),dRemb=L(rs[8]),regle=rs[9]||null;
+    var mien=function(l,k){return l.filter(function(x){return x[k]===mid;});};
+    // Ma situation
+    var monDep=som(mien(deps,"membre_id"),"montant"),monRet=som(mien(rets,"membre_id"),"montant");
+    var monSolde=Math.round((monDep-monRet)*100)/100,mesInt=som(intMb,"montant_interets");
+    var mesPrets=mien(prets,"emprunteur_id"),mesEnCours=mesPrets.filter(function(p){return p.statut==="en cours";});
+    var jeDois=Math.round(mesEnCours.reduce(function(s,p){return s+vaMontantDu(p);},0)*100)/100;
+    var prochaine=mesEnCours.map(function(p){return p.date_echeance;}).filter(Boolean).sort()[0];
+    // Caisse
+    var epargne=Math.round((som(deps,"montant")-som(rets,"montant"))*100)/100;
+    var enCoursAll=prets.filter(function(p){return p.statut==="en cours";});
+    var encours=som(enCoursAll,"capital"),dispo=Math.round((epargne-encours)*100)/100;
+    var intCycle=som(fond.filter(function(f){return !f.cloture;}),"montant");
+    // Remboursements déclarés en attente, par vente
+    var rembAtt={};dRemb.forEach(function(d){if(d.statut==="en_attente"&&d.va_pret_id)rembAtt[d.va_pret_id]=d;});
+    var aRembourser=mesEnCours.filter(function(p){return !rembAtt[p.id];});
+    var venteAtt=dVente.some(function(d){return d.statut==="en_attente";});
+    var ouvert=!!(regle&&regle.demandes_membres&&vaRegleOk(regle));
+    // Sommes à confirmer
+    var aConf=mesPrets.filter(function(p){return p.confirme_par_beneficiaire===false;}).map(function(p){return {t:"va_prets",id:p.id,m:(p.net_recu!=null?p.net_recu:p.capital),d:p.date_octroi,lib:"Vente d'argent remise"};})
+      .concat(mien(rets,"membre_id").filter(function(r){return r.confirme_par_beneficiaire===false;}).map(function(r){return {t:"va_retraits",id:r.id,m:r.montant,d:r.date_retrait,lib:"Retrait de votre épargne"};}));
+    window._vaEtat={mid:mid,aid:aid,sym:sym,solde:monSolde,dispo:dispo,regle:regle,ouvert:ouvert,venteAtt:venteAtt,aRembourser:aRembourser};
+
+    var h='';
+    // 1. En-tête
+    h+='<div style="background:linear-gradient(135deg,'+VA_VIOLET+',#6d4bc4);color:#fff;border-radius:16px;padding:18px 18px 16px;box-shadow:0 6px 18px rgba(109,75,196,.25)">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:13px;font-weight:700;opacity:.92">💰 Vente Argent</div>'+
+      '<div style="font-size:10.5px;opacity:.8">Mise reconduite chaque cycle</div></div>'+
+      '<div style="font-size:11.5px;opacity:.85;margin-top:12px">Mon épargne</div>'+
+      '<div style="font-size:30px;font-weight:800;line-height:1.15;letter-spacing:-.5px">'+fmt(monSolde)+' '+sym+'</div>'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">'+
+        '<div style="background:rgba(255,255,255,.15);border-radius:10px;padding:8px 10px"><div style="font-size:10.5px;opacity:.85">Intérêts gagnés</div><div style="font-size:15px;font-weight:800">+ '+fmt(mesInt)+' '+sym+'</div></div>'+
+        '<div style="background:rgba(255,255,255,.15);border-radius:10px;padding:8px 10px"><div style="font-size:10.5px;opacity:.85">Je dois</div><div style="font-size:15px;font-weight:800">'+fmt(jeDois)+' '+sym+'</div>'+
+          (prochaine?'<div style="font-size:10px;opacity:.85">échéance '+fdD(prochaine)+'</div>':'')+'</div>'+
+      '</div></div>';
+
+    // 2. À faire
     if(aConf.length){
-      confH='<div style="border:2px solid rgba(244,100,95,.45);border-radius:12px;padding:12px 14px;margin-bottom:16px;background:rgba(244,100,95,.04)">'+
-        '<div style="font-size:13px;font-weight:700;color:var(--red);margin-bottom:4px">✍️ Somme(s) à confirmer ('+aConf.length+')</div>'+
+      h+='<div style="border:2px solid rgba(244,100,95,.45);border-radius:14px;padding:12px 14px;margin-top:14px;background:rgba(244,100,95,.04)">'+
+        '<div style="font-size:13px;font-weight:800;color:var(--red);margin-bottom:3px">✍️ À confirmer ('+aConf.length+')</div>'+
         '<div style="font-size:11.5px;color:var(--text2);margin-bottom:10px">Le trésorier a enregistré vous avoir remis ces montants. Confirmez seulement si vous les avez bien reçus ; sinon, signalez-le au bureau.</div>'+
         aConf.map(function(x){
-          return '<div style="display:flex;align-items:center;gap:10px;padding:9px 10px;background:var(--bg3);border-radius:8px;margin-bottom:6px">'+
-            '<div style="flex:1"><div style="font-size:14px;font-weight:700">'+fmt(x.m)+' '+sym+'</div><div style="font-size:11px;color:var(--text3)">'+x.lib+' · '+fdD(x.d)+'</div></div>'+
-            '<button type="button" onclick="vaConfirmerReception(\''+x.t+'\',\''+escJs(x.id)+'\',\''+escJs(fmt(x.m)+' '+sym)+'\')" style="background:var(--green);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">✅ Je confirme avoir reçu</button></div>';
+          return '<div style="display:flex;align-items:center;gap:10px;padding:9px 10px;background:var(--bg3);border-radius:10px;margin-bottom:6px">'+
+            '<div style="flex:1"><div style="font-size:15px;font-weight:800">'+fmt(x.m)+' '+sym+'</div><div style="font-size:11px;color:var(--text3)">'+x.lib+' · '+fdD(x.d)+'</div></div>'+
+            '<button type="button" onclick="vaConfirmerReception(\''+x.t+'\',\''+escJs(x.id)+'\',\''+escJs(fmt(x.m)+' '+sym)+'\')" style="background:var(--green);color:#fff;border:none;border-radius:9px;padding:9px 12px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">✅ J\'ai reçu</button></div>';
         }).join("")+'</div>';
     }
-    if(zc){
-      zc.innerHTML=confH+'<div style="font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">🏦 Caisse de l\'association</div>'+
-        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:6px">'+
-        BOX("Épargne des membres",fmt(dep-ret)+" "+sym,"#9b72e8","rgba(155,114,232,.08)")+
-        BOX("Ventes en cours",fmt(encours)+" "+sym,"var(--orange)","rgba(245,158,11,.08)")+
-        BOX("Disponible",fmt(dispo)+" "+sym,dispo>=0?"var(--green)":"var(--red)","rgba(26,158,122,.08)")+
-        BOX("Intérêts du cycle",fmt(intCycle)+" "+sym,"var(--blue)","rgba(59,130,246,.08)")+
-        '</div><div style="font-size:11px;color:var(--text3);margin-bottom:18px">Totaux de l\'association. Les intérêts du cycle seront partagés entre les déposants à la clôture.</div>';
-    }
-    if(!zc&&zv&&confH)zv.insertAdjacentHTML("beforebegin",confH);
-    if(!zv)return;
-    var h="";
-    // Mes ventes d'argent
-    if(mesPrets.length){
-      h+='<div style="border-top:1px solid var(--border);padding-top:14px;margin-bottom:18px"><div style="font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">💸 Mes ventes d\'argent</div>';
-      mesPrets.slice(0,6).forEach(function(p){
-        var aRendre=p.type_taux==="precompte"?+p.capital:(+p.capital)+(+p.interets||0);
-        var retard=p.statut==="en cours"&&p.date_echeance&&p.date_echeance<td();
-        var lb=p.statut==="rembourse"?'<span style="color:var(--green)">✅ Remboursée</span>':retard?'<span style="color:var(--red)">⚠️ Échéance dépassée</span>':'<span style="color:var(--orange)">⏳ En cours</span>';
-        var recu=p.confirme_par_beneficiaire===true?'<br><span style="color:var(--green);font-size:11px">✍️ Réception confirmée le '+fdD(String(p.date_confirmation||"").slice(0,10))+'</span>':p.confirme_par_beneficiaire===false?'<br><span style="color:var(--red);font-size:11px">✍️ Réception à confirmer (ci-dessus)</span>':'';
-        h+='<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px"><span><strong>'+fmt(p.capital)+' '+sym+'</strong> · reçu '+fmt(p.net_recu)+' '+sym+' · à rendre '+fmt(aRendre)+' '+sym+(p.mensualite?' ('+fmt(p.mensualite)+' '+sym+'/mois)':'')+' · échéance '+fdD(p.date_echeance)+recu+'</span><span style="font-weight:600;font-size:11.5px;white-space:nowrap">'+lb+'</span></div>';
+
+    // 3. Actions
+    var ACT=function(id,ico,lib,sous,coul,actif){
+      return '<button type="button" class="va-act" data-va-act="'+id+'" onclick="vaOuvrirAction(\''+id+'\')" style="text-align:left;border:1.5px solid var(--border);background:var(--bg2);border-radius:14px;padding:12px;cursor:pointer;'+(actif?'':'opacity:.55;')+'display:flex;flex-direction:column;gap:2px;min-height:74px">'+
+        '<span style="font-size:20px;line-height:1">'+ico+'</span><span style="font-size:13.5px;font-weight:800;color:'+coul+';margin-top:4px">'+lib+'</span><span style="font-size:10.5px;color:var(--text3)">'+sous+'</span></button>';
+    };
+    h+=_vaTitre("Que voulez-vous faire ?")+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
+      ACT("depot","➕","Déposer","Ajouter à mon épargne",VA_VIOLET,true)+
+      ACT("retrait","➖","Retirer","Récupérer mon épargne","var(--red)",monSolde>0)+
+      ACT("vente","💸","Emprunter",ouvert?(venteAtt?"Demande en attente":"Demander une vente d'argent"):"Non ouvert aux membres","var(--orange)",ouvert&&!venteAtt&&dispo>0)+
+      ACT("rembourser","💳","Rembourser",aRembourser.length?"Déclarer mon remboursement":mesEnCours.length?"Déjà déclaré":"Aucune vente à rembourser","var(--green)",aRembourser.length>0)+
+      '</div><div id="mb-va-panel"></div>';
+
+    // 4. Mes ventes en cours
+    if(mesEnCours.length){
+      h+=_vaTitre("💸 Mes ventes en cours");
+      var auj=td();
+      mesEnCours.sort(function(a,b){return (a.date_echeance||"").localeCompare(b.date_echeance||"");}).forEach(function(p){
+        var du=vaMontantDu(p),t0=Date.parse(p.date_octroi),t1=Date.parse(p.date_echeance),tn=Date.parse(auj);
+        var pct=(t1>t0)?Math.max(0,Math.min(100,Math.round((tn-t0)/(t1-t0)*100))):0;
+        var retard=p.date_echeance&&p.date_echeance<auj;
+        var jours=p.date_echeance?Math.round((t1-tn)/86400000):null;
+        var etat=rembAtt[p.id]?_vaBadge("⏳ Remboursement déclaré","var(--orange)"):retard?_vaBadge("⚠️ Échéance dépassée","var(--red)"):_vaBadge(jours!=null?(jours<=30?"Échéance dans "+jours+" j":"En cours"):"En cours",jours!=null&&jours<=30?"var(--orange)":VA_VIOLET);
+        var recu=p.confirme_par_beneficiaire===true?_vaBadge("✍️ Reçu confirmé","var(--green)"):p.confirme_par_beneficiaire===false?_vaBadge("✍️ À confirmer","var(--red)"):"";
+        h+='<div style="border:1.5px solid var(--border);border-radius:14px;padding:13px 14px;margin-bottom:8px;background:var(--bg2)">'+
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">'+
+            '<div><div style="font-size:11px;color:var(--text3)">À rendre</div><div style="font-size:20px;font-weight:800">'+fmt(du)+' '+sym+'</div></div>'+
+            '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">'+etat+recu+'</div></div>'+
+          '<div style="height:6px;background:var(--bg3);border-radius:4px;margin:10px 0 4px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+(retard?'var(--red)':VA_VIOLET)+';border-radius:4px"></div></div>'+
+          '<div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--text3)"><span>Reçue le '+fdD(p.date_octroi)+'</span><span>Échéance '+fdD(p.date_echeance)+'</span></div>'+
+          '<div style="font-size:12px;color:var(--text2);margin-top:8px">Reçu '+fmt(p.net_recu!=null?p.net_recu:p.capital)+' '+sym+' · intérêts '+fmt(p.interets)+' '+sym+(p.mensualite?' · '+fmt(p.mensualite)+' '+sym+'/mois conseillé':'')+'</div>'+
+          (rembAtt[p.id]?'<div style="font-size:11.5px;color:var(--orange);margin-top:6px">Déclaré le '+fdD(rembAtt[p.id].date_paiement)+' : le trésorier doit le valider.</div>':
+            '<button type="button" onclick="vaOuvrirAction(\'rembourser\',\''+escJs(p.id)+'\')" style="margin-top:10px;width:100%;background:var(--green);color:#fff;border:none;border-radius:9px;padding:9px;font-size:12.5px;font-weight:700;cursor:pointer">💳 Déclarer mon remboursement</button>')+
+          '</div>';
       });
-      h+='</div>';
     }
-    // Mes demandes
-    if(demandes.length){
-      h+='<div style="border-top:1px solid var(--border);padding-top:14px;margin-bottom:18px"><div style="font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">📨 Mes demandes de vente</div>';
-      demandes.slice(0,5).forEach(function(d){
-        var st={en_attente:['⏳ En attente','#f59e0b'],accepte:['✅ Accordée','var(--green)'],refuse:['❌ Refusée','var(--red)'],annule:['Annulée','var(--text3)']}[d.statut]||[d.statut,'var(--text3)'];
-        h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12.5px"><span><strong>'+fmt(d.montant)+' '+sym+'</strong> · '+d.duree_mois+' mois · '+fdD((d.created_at||"").slice(0,10))+(d.motif?' · <em>'+esc(d.motif)+'</em>':'')+(d.statut==="refuse"&&d.reponse?'<br><span style="color:var(--red);font-size:11.5px">'+esc(d.reponse)+'</span>':'')+'</span>'+
-          '<span style="display:flex;align-items:center;gap:8px;white-space:nowrap"><span style="color:'+st[1]+';font-weight:600;font-size:11.5px">'+st[0]+'</span>'+
-          (d.statut==="en_attente"?'<button type="button" onclick="vaAnnulerDemande(\''+escJs(d.id)+'\')" style="background:none;border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer">Annuler</button>':'')+'</span></div>';
-      });
-      h+='</div>';
+
+    // 5. Mon activité
+    var act=[];
+    var STD={en_attente:["⏳ En attente","var(--orange)"],confirme:["✅ Fait","var(--green)"],rejete:["❌ Refusé","var(--red)"],accepte:["✅ Accordée","var(--green)"],refuse:["❌ Refusée","var(--red)"],annule:["Annulée","var(--text3)"],validee:["✅ Validé","var(--green)"],refusee:["❌ Refusé","var(--red)"]};
+    var dat=function(x){return String(x||"").slice(0,10);};
+    dDep.forEach(function(d){act.push({d:dat(d.created_at)||d.date_depot,ico:"➕",lib:"Dépôt"+(d.mois?" · "+esc(d.mois):""),m:"+ "+fmt(d.montant),coul:VA_VIOLET,st:STD[d.statut],sub:d.note?esc(d.note):""});});
+    dRet.forEach(function(d){act.push({d:dat(d.created_at)||d.date_retrait,ico:"➖",lib:"Retrait",m:"− "+fmt(d.montant),coul:"var(--red)",st:STD[d.statut],sub:d.note?esc(d.note):""});});
+    dVente.forEach(function(d){act.push({d:dat(d.created_at),ico:"📨",lib:"Demande de vente · "+d.duree_mois+" mois",m:fmt(d.montant),coul:"var(--orange)",st:STD[d.statut],
+      sub:(d.motif?esc(d.motif):"")+(d.statut==="refuse"&&d.reponse?(d.motif?" · ":"")+'<span style="color:var(--red)">'+esc(d.reponse)+'</span>':""),
+      btn:d.statut==="en_attente"?'<button type="button" onclick="vaAnnulerDemande(\''+escJs(d.id)+'\')" style="background:none;border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-size:10.5px;cursor:pointer;margin-top:4px">Annuler</button>':""});});
+    dRemb.forEach(function(d){act.push({d:d.date_paiement||dat(d.created_at),ico:"💳",lib:"Remboursement déclaré",m:fmt(d.montant),coul:"var(--green)",st:STD[d.statut]||["",""],sub:""});});
+    mesPrets.filter(function(p){return p.statut==="rembourse";}).forEach(function(p){act.push({d:p.date_remboursement||p.date_echeance,ico:"✔️",lib:"Vente soldée",m:fmt(vaMontantDu(p)),coul:"var(--green)",st:["Remboursée","var(--green)"],sub:"Reçue le "+fdD(p.date_octroi)});});
+    intMb.forEach(function(f){act.push({d:f.date_distribution,ico:"📈",lib:"Intérêts du cycle "+esc(String(f.annee||"")),m:"+ "+fmt(f.montant_interets),coul:"var(--green)",st:null,sub:f.pct_points!=null?f.pct_points+" % des points":""});});
+    act.sort(function(a,b){return String(b.d||"").localeCompare(String(a.d||""));});
+    if(act.length){
+      h+=_vaTitre("🕘 Mon activité",act.length>6?'<button type="button" id="mb-va-act-tout" onclick="vaToutActivite()" style="background:none;border:none;color:var(--accent-ink);font-size:12px;font-weight:700;cursor:pointer">Tout afficher ('+act.length+')</button>':"");
+      h+='<div style="border:1.5px solid var(--border);border-radius:14px;overflow:hidden;background:var(--bg2)">'+act.map(function(a,i){
+        return '<div class="va-act-ligne" style="display:'+(i<6?"flex":"none")+';gap:10px;align-items:center;padding:10px 12px;'+(i?'border-top:1px solid var(--border)':'')+'">'+
+          '<div style="width:32px;height:32px;border-radius:50%;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0">'+a.ico+'</div>'+
+          '<div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:700">'+a.lib+'</div><div style="font-size:10.5px;color:var(--text3)">'+fdD(a.d)+(a.sub?' · '+a.sub:'')+'</div>'+(a.btn||'')+'</div>'+
+          '<div style="text-align:right;flex-shrink:0"><div style="font-size:13px;font-weight:800;color:'+a.coul+'">'+a.m+' '+sym+'</div>'+(a.st&&a.st[0]?'<div style="margin-top:3px">'+_vaBadge(a.st[0],a.st[1])+'</div>':'')+'</div></div>';
+      }).join("")+'</div>';
     }
-    // Formulaire
-    h+='<div style="border-top:1px solid var(--border);padding-top:14px;margin-bottom:20px"><div style="font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">💸 Demander une vente d\'argent</div>';
-    if(!regle||!regle.demandes_membres||!vaRegleOk(regle)){
-      h+='<div style="font-size:12px;color:var(--text3);padding:10px;background:var(--bg3);border-radius:8px">Les demandes depuis l\'espace membre ne sont pas ouvertes dans votre association. Adressez-vous au trésorier.</div>';
-    }else if(demandes.some(function(d){return d.statut==="en_attente";})){
-      h+='<div style="font-size:12px;color:var(--text2);padding:10px;background:var(--bg3);border-radius:8px">Vous avez déjà une demande en attente. Le trésorier va y répondre ; vous pouvez l\'annuler pour en faire une autre.</div>';
-    }else if(dispo<=0){
-      h+='<div style="font-size:12px;color:var(--text3);padding:10px;background:var(--bg3);border-radius:8px">La caisse n\'a pas de disponible pour le moment.</div>';
-    }else{
-      var dmax=+regle.duree_max||12,opts="";
+
+    // 6. Caisse de l'association
+    var BOX=function(lib,val,coul){return '<div style="background:var(--bg3);border-radius:10px;padding:9px 10px"><div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.3px">'+lib+'</div><div style="font-size:14px;font-weight:800;color:'+coul+';margin-top:2px">'+val+'</div></div>';};
+    h+=_vaTitre("🏦 Caisse de l'association")+
+      '<div style="border:1.5px solid var(--border);border-radius:14px;padding:12px;background:var(--bg2)">'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
+      BOX("Épargne des membres",fmt(epargne)+" "+sym,VA_VIOLET)+BOX("Ventes en cours",fmt(encours)+" "+sym,"var(--orange)")+
+      BOX("Disponible",fmt(dispo)+" "+sym,dispo>=0?"var(--green)":"var(--red)")+BOX("Intérêts du cycle",fmt(intCycle)+" "+sym,"var(--blue)")+
+      '</div><div style="font-size:11px;color:var(--text3);margin-top:8px">Totaux de l\'association. Les intérêts du cycle sont partagés entre les déposants à la clôture.</div>'+
+      (ouvert?'<div style="font-size:11px;color:var(--text2);margin-top:6px">Conditions des ventes : <strong>'+esc(VA_FORMULES[regle.type])+'</strong>, '+esc(_vaLibTaux(regle,sym))+', jusqu\'à '+(+regle.duree_max||12)+' mois.</div>':'')+
+      '</div>';
+
+    // Après un envoi ou une confirmation, on recharge : le formulaire se referme et la demande apparaît dans « Mon activité »
+    window._vaActionOuverte=null;
+    zone.innerHTML=h;
+  }).catch(function(e){
+    console.warn("[VA membre]",e);
+    zone.innerHTML='<div class="alert alert-warning" style="font-size:12px">Module Vente Argent non disponible.</div>';
+  });
+}
+
+function vaToutActivite(){
+  document.querySelectorAll(".va-act-ligne").forEach(function(x){x.style.display="flex";});
+  var b=E("mb-va-act-tout");if(b)b.remove();
+}
+
+// Ouvre le formulaire d'une action sous les boutons (un seul à la fois ; recliquer referme)
+function vaOuvrirAction(id,pretId){
+  var p=E("mb-va-panel"),s=window._vaEtat;if(!p||!s)return;
+  var deja=window._vaActionOuverte&&window._vaActionOuverte.id===id&&(window._vaActionOuverte.pret||null)===(pretId||null);
+  document.querySelectorAll(".va-act").forEach(function(b){b.style.borderColor="var(--border)";b.style.boxShadow="none";});
+  if(deja){window._vaActionOuverte=null;p.innerHTML="";return;}
+  window._vaActionOuverte={id:id,pret:pretId||null};
+  var btn=document.querySelector('.va-act[data-va-act="'+id+'"]');
+  if(btn){btn.style.borderColor=VA_VIOLET;btn.style.boxShadow="0 0 0 3px rgba(155,114,232,.15)";}
+  var sym=s.sym,h="",INFO=function(t){return '<div style="font-size:12.5px;color:var(--text2);padding:12px;background:var(--bg3);border-radius:10px">'+t+'</div>';};
+  var BTN=function(idb,lib,coul){return '<button type="button" id="'+idb+'" style="margin-top:10px;width:100%;background:'+coul+';color:#fff;border:none;border-radius:10px;padding:11px;font-size:13.5px;font-weight:800;cursor:pointer">'+lib+'</button>';};
+  if(id==="depot"){
+    h='<div style="font-size:12px;color:var(--text2);margin-bottom:8px">Faites votre versement (virement, Mobile Money…), puis déclarez-le : le trésorier le confirmera.</div>'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
+      _vaChamp("Montant *",'<input type="number" id="mb-va-mt" min="1" step="0.01" placeholder="500" style="'+_VA_ST+'">')+
+      _vaChamp("Mois *",'<input type="month" id="mb-va-mois" value="'+new Date().toISOString().slice(0,7)+'" style="'+_VA_ST+'">')+
+      _vaChamp("Date du versement *",'<input type="date" id="mb-va-date" value="'+td()+'" style="'+_VA_ST+'">')+
+      _vaChamp("Note",'<input type="text" id="mb-va-note" placeholder="Mobile Money, virement…" style="'+_VA_ST+'">')+
+      '</div><div id="mb-va-msg" style="margin-top:8px"></div>'+BTN("mb-va-btn","➕ Envoyer ma demande de dépôt",VA_VIOLET);
+  }else if(id==="retrait"){
+    if(s.solde<=0)h=INFO("Vous n'avez pas d'épargne à retirer pour le moment. Votre mise est reconduite automatiquement au prochain cycle tant que vous ne retirez pas.");
+    else h='<div style="font-size:12px;color:var(--text2);margin-bottom:8px">Vous pouvez retirer jusqu\'à <strong style="color:'+VA_VIOLET+'">'+fmt(s.solde)+' '+sym+'</strong>. Sans retrait, votre mise est reconduite au prochain cycle.</div>'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
+      _vaChamp("Montant à retirer *",'<input type="number" id="mb-va-ret-mt" min="1" max="'+s.solde+'" step="0.01" placeholder="'+s.solde+'" style="'+_VA_ST+'">')+
+      _vaChamp("Date souhaitée *",'<input type="date" id="mb-va-ret-date" value="'+td()+'" style="'+_VA_ST+'">')+
+      _vaChamp("Motif",'<input type="text" id="mb-va-ret-note" placeholder="Ex : besoin urgent, fin de cycle…" style="'+_VA_ST+'">',true)+
+      '</div><div id="mb-va-ret-msg" style="margin-top:8px"></div>'+BTN("mb-va-ret-btn","➖ Envoyer ma demande de retrait","var(--red)");
+  }else if(id==="vente"){
+    var r=s.regle;
+    if(!s.ouvert)h=INFO("Les demandes de vente d'argent depuis l'espace membre ne sont pas ouvertes dans votre association. Adressez-vous au trésorier.");
+    else if(s.venteAtt)h=INFO("Vous avez déjà une demande en attente (voir « Mon activité »). Le trésorier va y répondre ; vous pouvez l'annuler pour en faire une autre.");
+    else if(s.dispo<=0)h=INFO("La caisse n'a pas de disponible pour le moment.");
+    else{
+      var dmax=+r.duree_max||12,opts="";
       for(var m=1;m<=dmax;m++)opts+='<option value="'+m+'"'+(m===Math.min(6,dmax)?' selected':'')+'>'+m+' mois</option>';
-      var ST='width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);font-size:13px;margin-top:3px';
-      h+='<div style="font-size:12px;color:var(--text2);margin-bottom:8px">Conditions : <strong>'+esc(VA_FORMULES[regle.type])+'</strong>, '+esc(_vaLibTaux(regle,sym))+', jusqu\'à '+dmax+' mois. Disponible : <strong style="color:var(--green)">'+fmt(dispo)+' '+sym+'</strong>.</div>'+
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">'+
-        '<div><label style="font-size:11px;color:var(--text3)">Montant *</label><input type="number" id="mb-vap-mt" min="1" max="'+dispo+'" step="0.01" placeholder="1000" style="'+ST+'"></div>'+
-        '<div><label style="font-size:11px;color:var(--text3)">Durée *</label><select id="mb-vap-dur" style="'+ST+'">'+opts+'</select></div>'+
-        '<div style="grid-column:1/-1"><label style="font-size:11px;color:var(--text3)">Motif</label><input type="text" id="mb-vap-motif" maxlength="300" placeholder="Ex : scolarité, commerce, santé…" style="'+ST+'"></div>'+
-        '</div><div id="mb-vap-simu" style="margin-bottom:8px"></div><div id="mb-vap-msg" style="margin-bottom:6px"></div>'+
-        '<button type="button" id="mb-vap-btn" style="background:#9b72e8;color:#fff;border:none;border-radius:8px;padding:9px 18px;font-size:13px;font-weight:700;cursor:pointer;width:100%">📨 Envoyer la demande au trésorier</button>';
+      h='<div style="font-size:12px;color:var(--text2);margin-bottom:8px">Conditions : <strong>'+esc(VA_FORMULES[r.type])+'</strong>, '+esc(_vaLibTaux(r,sym))+', jusqu\'à '+dmax+' mois. Disponible : <strong style="color:var(--green)">'+fmt(s.dispo)+' '+sym+'</strong>.</div>'+
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
+        _vaChamp("Montant *",'<input type="number" id="mb-vap-mt" min="1" max="'+s.dispo+'" step="0.01" placeholder="1000" style="'+_VA_ST+'">')+
+        _vaChamp("Durée *",'<select id="mb-vap-dur" style="'+_VA_ST+'">'+opts+'</select>')+
+        _vaChamp("Motif",'<input type="text" id="mb-vap-motif" maxlength="300" placeholder="Ex : scolarité, commerce, santé…" style="'+_VA_ST+'">',true)+
+        '</div><div id="mb-vap-simu" style="margin-top:8px"></div><div id="mb-vap-msg" style="margin-top:6px"></div>'+BTN("mb-vap-btn","📨 Envoyer la demande au trésorier","var(--orange)");
     }
-    h+='</div>';
-    zv.innerHTML=h;
+  }else if(id==="rembourser"){
+    var l=s.aRembourser;
+    if(pretId)l=l.filter(function(p){return p.id===pretId;});
+    if(!l.length)h=INFO(s.aRembourser.length?"Ce remboursement est déjà déclaré.":"Vous n'avez aucune vente d'argent à rembourser, ou votre remboursement est déjà déclaré et attend la validation du trésorier.");
+    else h=l.map(function(p){
+      var du=vaMontantDu(p);
+      return '<div style="padding:10px;border-radius:10px;background:var(--bg3);margin-bottom:8px"><div style="font-size:13px"><strong>'+fmt(du)+' '+sym+'</strong> à rendre · échéance '+fdD(p.date_echeance)+'</div>'+
+        '<div id="va-remb-'+esc(p.id)+'"></div></div>';
+    }).join("");
+  }
+  p.innerHTML='<div style="margin-top:10px;border:1.5px solid '+VA_VIOLET+';border-radius:14px;padding:14px;background:var(--bg2)">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div style="font-size:14px;font-weight:800">'+
+    ({depot:"➕ Déposer",retrait:"➖ Retirer",vente:"💸 Emprunter (vente d'argent)",rembourser:"💳 Rembourser ma vente"})[id]+'</div>'+
+    '<button type="button" onclick="vaOuvrirAction(\''+id+'\''+(pretId?',\''+escJs(pretId)+'\'':'')+')" aria-label="Fermer" style="background:none;border:none;font-size:18px;color:var(--text3);cursor:pointer;line-height:1">✕</button></div>'+h+'</div>';
+  // Branchements
+  var mid=s.mid,aid=s.aid;
+  var b1=E("mb-va-btn");if(b1)b1.onclick=function(){soumettreVADepot(mid,aid);};
+  var b2=E("mb-va-ret-btn");if(b2)b2.onclick=function(){soumettreVARetrait(mid,aid,s.solde);};
+  if(id==="vente"&&E("mb-vap-btn")){
+    var r2=s.regle;
     var maj=function(){
-      var s=E("mb-vap-simu");if(!s)return;
+      var x=E("mb-vap-simu");if(!x)return;
       var mt=+(E("mb-vap-mt")||{}).value||0,du=+(E("mb-vap-dur")||{}).value||1;
-      if(!mt){s.innerHTML="";return;}
-      var c=vaCalcul(mt,regle.type,regle.taux,du),f=vaFrais(c.interets,regle);
-      s.innerHTML='<div style="background:rgba(155,114,232,.08);border:1px solid rgba(155,114,232,.25);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.6">'+
+      if(!mt){x.innerHTML="";return;}
+      var c=vaCalcul(mt,r2.type,r2.taux,du),f=vaFrais(c.interets,r2);
+      x.innerHTML='<div style="background:rgba(155,114,232,.08);border:1px solid rgba(155,114,232,.25);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.6">'+
         'Vous recevez <strong>'+fmt(c.net)+' '+sym+'</strong> · vous rendez <strong>'+fmt(c.aRendre)+' '+sym+'</strong> ('+fmt(c.mensualite)+' '+sym+'/mois sur '+du+' mois)<br>'+
         'Intérêts : '+fmt(c.interets)+' '+sym+(f.frais>0?' — dont '+fmt(f.frais)+' '+sym+' de frais de garantie pour l\'association ('+f.pct+' %), le reste pour les déposants':' — pour les déposants')+
-        (mt>dispo?'<br><span style="color:var(--red)">Montant supérieur au disponible ('+fmt(dispo)+' '+sym+').</span>':'')+'</div>';
+        (mt>s.dispo?'<br><span style="color:var(--red)">Montant supérieur au disponible ('+fmt(s.dispo)+' '+sym+').</span>':'')+'</div>';
     };
-    ["mb-vap-mt","mb-vap-dur"].forEach(function(id){var x=E(id);if(x){x.oninput=maj;x.onchange=maj;}});
-    var b=E("mb-vap-btn");if(b)b.onclick=function(){vaEnvoyerDemande(mid,aid,dispo,regle);};
-  }).catch(function(e){console.warn("[VA membre]",e);});
+    ["mb-vap-mt","mb-vap-dur"].forEach(function(i){var x=E(i);if(x){x.oninput=maj;x.onchange=maj;}});
+    E("mb-vap-btn").onclick=function(){vaEnvoyerDemande(mid,aid,s.dispo,r2);};
+  }
+  if(id==="rembourser")(pretId?s.aRembourser.filter(function(p){return p.id===pretId;}):s.aRembourser).forEach(function(p){vaFormRemboursement(p.id,vaMontantDu(p));});
+  setTimeout(function(){try{p.scrollIntoView({behavior:"smooth",block:"nearest"});}catch(e){}},30);
 }
+
 function vaEnvoyerDemande(mid,aid,dispo,regle){
   var mt=+(E("mb-vap-mt")||{}).value||0,du=+(E("mb-vap-dur")||{}).value||0,motif=((E("mb-vap-motif")||{}).value||"").trim();
   var msg=E("mb-vap-msg"),show=function(t,ok){if(msg)msg.innerHTML='<div style="padding:8px 12px;border-radius:8px;font-size:13px;background:'+(ok?"rgba(26,158,122,.1)":"rgba(244,100,95,.1)")+';color:'+(ok?"var(--green)":"var(--red)")+'">'+t+'</div>';};
@@ -191,7 +325,7 @@ function vaAnnulerDemande(id){
   sb.from("va_demandes_pret").update({statut:"annule"}).eq("id",id).eq("statut","en_attente").select("id").then(function(r){
     if(r.error||!(r.data||[]).length){toastWarn("Impossible d'annuler : la demande a peut-être déjà été traitée.");}
     else toastOk("Demande annulée.");
-    chargeVAZoneMembre(window._mbMid,window._mbAid,getSym());
+    var c=window._vaZoneCtx;if(c)chargeVAZoneMembre(c.mid,c.aid,c.sym);
   });
 }
 
@@ -331,3 +465,39 @@ function rVAReceptions(){
   if(!_r0)return;
   rVAPrets=function(){var x=_r0.apply(this,arguments);try{rVAReceptions();}catch(e){}return x;};
 })();
+
+// ── Remboursement d'une vente d'argent depuis l'espace membre (en une fois) ─────────
+// Montant dû : capital, + intérêts s'ils n'ont pas été précomptés (même règle que valider_declaration).
+function vaMontantDu(p){
+  var pre=p.type_taux==="precompte"||p.precompte===true;
+  return Math.round(((+p.capital||0)+(pre?0:(+p.interets||0)))*100)/100;
+}
+function vaFormRemboursement(pretId,du){
+  var z=E("va-remb-"+pretId);if(!z)return;
+  if(z.innerHTML){z.innerHTML="";return;}
+  var c=window._vaZoneCtx||{},sym=c.sym||getSym();
+  var ST='width:100%;padding:7px 9px;border-radius:7px;border:1px solid var(--border);background:var(--bg3);font-size:12.5px;margin-top:3px';
+  z.innerHTML='<div style="margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg2)">'+
+    '<div style="font-size:12px;margin-bottom:8px">Faites d\'abord le virement (ou remettez l\'argent au trésorier) de <strong>'+fmt(du)+' '+sym+'</strong>, puis déclarez-le ici. Le trésorier validera et votre vente sera soldée.</div>'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
+    '<div><label style="font-size:11px;color:var(--text3)">Date du paiement *</label><input type="date" id="va-remb-dt-'+esc(pretId)+'" value="'+td()+'" max="'+td()+'" style="'+ST+'"></div>'+
+    '<div><label style="font-size:11px;color:var(--text3)">Référence (facultatif)</label><input type="text" id="va-remb-ref-'+esc(pretId)+'" maxlength="80" placeholder="ex. virement du 19/12" style="'+ST+'"></div></div>'+
+    '<div id="va-remb-msg-'+esc(pretId)+'" style="font-size:12px;margin-top:6px"></div>'+
+    '<button type="button" id="va-remb-btn-'+esc(pretId)+'" onclick="vaEnvoyerRemboursement(\''+escJs(pretId)+'\','+du+')" style="margin-top:8px;background:var(--green);color:#fff;border:none;border-radius:7px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer">✓ Envoyer la déclaration</button></div>';
+}
+function vaEnvoyerRemboursement(pretId,du){
+  var c=window._vaZoneCtx;if(!c)return;
+  var dt=(E("va-remb-dt-"+pretId)||{}).value,ref=((E("va-remb-ref-"+pretId)||{}).value||"").trim();
+  var msg=E("va-remb-msg-"+pretId),btn=E("va-remb-btn-"+pretId);
+  var err=function(t){if(msg){msg.style.color="var(--red)";msg.textContent=t;}};
+  if(!dt){err("Indiquez la date du paiement.");return;}
+  if(dt>td()){err("La date ne peut pas être dans le futur.");return;}
+  if(btn){btn.disabled=true;btn.textContent="Envoi…";}
+  sb.from("declarations_paiement").insert({association_id:c.aid,membre_id:c.mid,type:"va_remboursement",va_pret_id:pretId,montant:du,date_paiement:dt,reference:ref||null,statut:"en_attente"}).then(function(r){
+    if(btn){btn.disabled=false;btn.textContent="✓ Envoyer la déclaration";}
+    if(r.error&&r.error.code==="23505"){err("Ce remboursement est déjà déclaré et attend la validation du trésorier.");return;}
+    if(r.error){err("Erreur : "+r.error.message);return;}
+    toastOk("✅ Remboursement déclaré. Le trésorier va le valider.");
+    if(typeof chargeVAZoneMembre==="function")chargeVAZoneMembre(c.mid,c.aid,c.sym);
+  });
+}

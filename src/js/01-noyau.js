@@ -524,7 +524,7 @@ function chargeDeclarations(){
         '<div style="flex:1;min-width:160px">'+
         '<div style="font-size:14px;font-weight:600;color:var(--text)">'+nom+'</div>'+
         '<div style="font-size:12px;color:var(--text2);margin-top:2px">'+
-        '<span class="badge badge-yellow" style="margin-right:6px">'+(d.type==="tontine_cotisation"?"Tontine":d.type==="projet"?"Projet":d.type==="pret_tontine"?"Prêt tontine":d.type)+'</span>'+
+        '<span class="badge badge-yellow" style="margin-right:6px">'+(d.type==="tontine_cotisation"?"Tontine":d.type==="projet"?"Projet":d.type==="pret_tontine"?"Prêt tontine":d.type==="va_remboursement"?"Remboursement Vente Argent":d.type)+'</span>'+
         '<strong>'+d.montant+' '+sym+'</strong> · '+fdD(d.date_paiement)+
         (d.reference?' · <em style="color:var(--text3)">'+esc(d.reference)+'</em>':'')+
         '</div><div style="font-size:11px;color:var(--text3);margin-top:2px">Déclaré le '+fdD((d.created_at||"").slice(0,10))+'</div>'+

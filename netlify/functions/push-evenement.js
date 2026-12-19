@@ -18,7 +18,7 @@ const P = require("../lib/push");
 const { sbGet, enc, liste, montant, court, dateFr, moisFr, comptesDeMembres, abonnements, envoyer, envoyerAuxMembres, APP } = P;
 
 const LIBELLES = { cotisation: "cotisation", adhesion: "adhésion", retard: "retard", amende: "amende", tontine: "tontine", tontine_cotisation: "tontine", pret_tontine: "remboursement de prêt tontine",
-  remboursement: "remboursement", don: "enveloppe", projet: "projet", va_depot: "dépôt Vente Argent" };
+  remboursement: "remboursement", don: "enveloppe", projet: "projet", va_depot: "dépôt Vente Argent", va_remboursement: "remboursement Vente Argent" };
 
 const membresActifs = aid => sbGet("membres?select=id&association_id=eq." + enc(aid) + "&statut=eq.actif").then(l => l.map(x => x.id));
 

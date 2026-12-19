@@ -221,12 +221,17 @@ function buildDeclZone(mid, aid, sym, cots, tCots){
     sb.from("adhesions").select("id,annee,montant,note").eq("association_id",aid).eq("membre_id",mid).in("statut",["impaye","impayé"]).order("annee",{ascending:true}),
     // rs[6] Prêts sur la caisse des primes d'une tontine aux enchères, à rembourser
     sb.from("tontine_prets_primes").select("id,montant,interets,date_echeance,tontines(nom)").eq("association_id",aid).eq("membre_id",mid).eq("statut","en_cours"),
+    // rs[7] Ventes d'argent en cours (remboursement en une fois) ; rs[8] remboursements déjà déclarés en attente
+    sb.from("va_prets").select("id,capital,interets,type_taux,precompte,date_echeance").eq("association_id",aid).eq("emprunteur_id",mid).eq("statut","en cours"),
+    sb.from("declarations_paiement").select("va_pret_id").eq("association_id",aid).eq("membre_id",mid).eq("type","va_remboursement").eq("statut","en_attente"),
   ]).then(function(rs){
     var rets=rs[0].data||[], ams=rs[1].data||[], rembs=rs[2].data||[];
     var soldeAdh=(rs[3].data&&rs[3].data.solde)||0;
     var projsImp=(rs[4].data||[]).filter(function(pp){return pp.projets&&pp.projets.statut!=="cloture";});
     var adhImp=rs[5].data||[];
     var pretsEnch=(rs[6]&&rs[6].data)||[];
+    var vaDejaDecl={};((rs[8]&&rs[8].data)||[]).forEach(function(x){if(x.va_pret_id)vaDejaDecl[x.va_pret_id]=1;});
+    var ventesVA=((rs[7]&&rs[7].data)||[]).filter(function(p){return !vaDejaDecl[p.id];});
     var cotsImp=cots.filter(function(c){return c.statut==="impaye";});
 
     var opts='<option value="">— Choisir ce que vous payez —</option>';
@@ -301,6 +306,16 @@ function buildDeclZone(mid, aid, sym, cots, tCots){
       pretsEnch.forEach(function(p){
         var du=Math.round(((+p.montant||0)+(+p.interets||0))*100)/100;
         opts+='<option value="pret_tontine:'+p.id+':'+du+'">'+esc((p.tontines&&p.tontines.nom)||"Tontine")+' — prêt à rembourser avant le '+fdD(p.date_echeance)+' — '+du+' '+sym+'</option>';
+      });
+      opts+='</optgroup>';
+    }
+
+    // Ventes d'argent à rembourser (en une fois : capital, + intérêts s'ils n'ont pas été précomptés)
+    if(ventesVA.length){
+      opts+='<optgroup label="Vente Argent">';
+      ventesVA.forEach(function(p){
+        var du=vaMontantDu(p);
+        opts+='<option value="va_remboursement:'+p.id+':'+du+'">Remboursement de ma vente d\'argent (échéance '+fdD(p.date_echeance)+') — '+du+' '+sym+'</option>';
       });
       opts+='</optgroup>';
     }
@@ -388,8 +403,11 @@ function soumettreDeclaration(mid, aid){
   if(typeLabel==="adhesion"&&itemId)payload.adhesion_id=itemId;
   // Remboursement d'un prêt sur la caisse des primes : la validation clôture ce prêt
   if(typeLabel==="pret_tontine"&&itemId)payload.tontine_pret_id=itemId;
+  // Remboursement d'une vente d'argent : la validation solde la vente
+  if(typeLabel==="va_remboursement"&&itemId)payload.va_pret_id=itemId;
   sb.from("declarations_paiement").insert(payload).then(function(r){
     if(btn){btn.disabled=false;btn.textContent="✓ Envoyer la déclaration à l'admin";}
+    if(r.error&&r.error.code==="23505"&&typeLabel==="va_remboursement"){showDeclMsg("Ce remboursement est déjà déclaré et attend la validation du trésorier.","e");return;}
     if(r.error){showDeclMsg("Erreur : "+r.error.message,"e");return;}
     showDeclMsg("✅ Déclaration envoyée ! L'admin la validera prochainement.","s");
     if(E("decl-montant"))E("decl-montant").value="";
