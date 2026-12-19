@@ -842,9 +842,9 @@
 
     <!-- DONS - LISTE -->
     <div class="page" id="page-dons-liste">
-      <div class="alert alert-info">✉️ Une enveloppe est une somme remise à un membre (accueil de la réunion, décès, naissance, mariage…), prélevée sur le fonds d'adhésion des autres membres. Délai de remboursement : selon configuration.</div>
+      <div class="alert alert-info">✉️ Une enveloppe est une somme remise à un membre (accueil de la réunion, décès, naissance, mariage…), prélevée sur le fonds d'adhésion des autres membres. On l'enregistre d'abord (« À verser », rien n'est débité), puis le trésorier clique sur « Verser » le jour de la remise : les fonds d'adhésion sont alors débités et le délai de remboursement commence. Le bénéficiaire confirme ensuite la réception depuis son espace.</div>
       <div class="card" style="padding:0"><div class="table-wrap"><table>
-        <thead><tr><th>Bénéficiaire</th><th>Montant</th><th>Date</th><th>Motif</th><th>Remboursements</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Bénéficiaire</th><th>Montant</th><th>Date</th><th>Motif</th><th>Statut</th><th>Remboursements</th><th>Actions</th></tr></thead>
         <tbody id="don-tbody"></tbody>
       </table></div></div>
     </div>
@@ -883,11 +883,11 @@
         <div class="form-grid">
           <div class="form-group"><label>Bénéficiaire</label><select id="don-benef"></select></div>
           <div class="form-group"><label>Montant (€)</label><input type="number" id="don-mt" placeholder="200" min="0" oninput="previewDon()"></div>
-          <div class="form-group"><label>Date</label><input type="date" id="don-dt"></div>
+          <div class="form-group"><label>Date prévue de remise</label><input type="date" id="don-dt"></div>
           <div class="form-group" style="grid-column:1/-1"><label>Motif</label><input type="text" id="don-mo" placeholder="Ex : accueil réunion, décès, naissance..."></div>
         </div>
         <div id="don-preview" style="margin-top:12px"></div>
-        <button onclick="addDonP()" style="margin-top:14px;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Remettre l'enveloppe</button>
+        <button onclick="addDonP()" style="margin-top:14px;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:10px 24px;font-size:14px;font-weight:600;cursor:pointer">Enregistrer l'enveloppe</button>
       </div>
     </div>
 
@@ -2145,5 +2145,5 @@
 </div>
 
 </body>
-<script>@@INCLUDE js/50-mobile-raccourcis.js js/51-assistant-ia.js js/52-notifications-push.js js/53-fetes.js js/54-demarrage.js js/55-configuration-onglets.js js/56-historique.js js/57-acces-support.js js/58-abonnement.js js/59-vente-argent-membres.js js/60-mot-de-passe-provisoire.js@@</script>
+<script>@@INCLUDE js/50-mobile-raccourcis.js js/51-assistant-ia.js js/52-notifications-push.js js/53-fetes.js js/54-demarrage.js js/55-configuration-onglets.js js/56-historique.js js/57-acces-support.js js/58-abonnement.js js/59-vente-argent-membres.js js/60-mot-de-passe-provisoire.js js/61-enveloppes-versement.js@@</script>
 </html>

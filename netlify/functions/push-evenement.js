@@ -155,8 +155,9 @@ async function traiter(ev) {
   if (t === "dons") {
     if (!r.beneficiaire_id) return { ignore: "pas de bénéficiaire" };
     const subs = await abonnements({ comptes: await comptesDeMembres([r.beneficiaire_id]), membres: [r.beneficiaire_id] });
-    return envoyer(subs, { title: "✉️ Enveloppe — " + nomAsso,
-      body: "Une enveloppe de " + montant(r.montant, devise) + " vous est attribuée" + (r.motif ? " · " + court(r.motif, 80) : "") + ".",
+    if (r.statut === "a_verser") return { ignore: "pas encore versée" };
+    return envoyer(subs, { title: "✉️ Enveloppe remise — " + nomAsso,
+      body: "Une enveloppe de " + montant(r.montant, devise) + " vous a été remise" + (r.motif ? " · " + court(r.motif, 80) : "") + ". Confirmez la réception dans votre espace.",
       url: APP + "/?onglet=finances#app", tag: "don-" + r.id });
   }
   if (t === "tontine_distributions") {

@@ -270,7 +270,7 @@ function renderMembrePortal(m,mid,aid){
   var ams=d.ams.filter(function(a){return dInfr(a)&&dInfr(a)>=debSai&&dInfr(a)<finSai;});
   var reuns=d.reuns.filter(function(r){return r.date_reunion&&r.date_reunion>=debSai&&r.date_reunion<finSai&&r.date_reunion<=td();});
   var rembs=d.rembs; // remboursements : tous (pas de filtre saison)
-  var donsB=d.donsB.filter(function(x){return x.date_don&&x.date_don>=debSai&&x.date_don<finSai;});
+  var donsB=d.donsB.filter(function(x){return x.statut!=="a_verser"&&x.date_don&&x.date_don>=debSai&&x.date_don<finSai;});
   var pretsB=d.pretsB.filter(function(x){return x.date_pret&&x.date_pret>=debSai&&x.date_pret<finSai;});
 
   var totC=cots.filter(function(c){return c.statut==="paye";}).reduce(function(s,c){return s+(+c.montant);},0);

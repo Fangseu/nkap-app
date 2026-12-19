@@ -183,6 +183,26 @@ async function traiterConfirmationsVA(assoc, jour = td()) {
   });
 }
 
+// Enveloppes versées que le bénéficiaire n'a pas encore confirmées : rappel une fois par jour
+// (dès le lendemain du versement ; notif_daily_state push_env_conf).
+async function traiterConfirmationsEnveloppes(assoc, jour = td()) {
+  const dons = await sbGet("dons", `association_id=eq.${assoc.id}&statut=eq.verse&confirme_par_beneficiaire=eq.false&select=id,beneficiaire_id,montant,date_versement`);
+  const l = dons.filter((d) => d.beneficiaire_id && (!d.date_versement || d.date_versement < jour));
+  if (!l.length) return;
+  const etat = await sbGet("notif_daily_state", `association_id=eq.${assoc.id}&type=eq.push_env_conf&select=last_date`);
+  if (etat.length && etat[0].last_date === jour) return;
+  await sbUpsert("notif_daily_state", { association_id: assoc.id, type: "push_env_conf", last_date: jour });
+  const actifs = new Set((await sbGet("membres", `association_id=eq.${assoc.id}&statut=eq.actif&select=id`)).map((m) => m.id));
+  const parMembre = {};
+  l.filter((d) => actifs.has(d.beneficiaire_id)).forEach((d) => { (parMembre[d.beneficiaire_id] ||= []).push(d); });
+  await PUSH.envoyerAuxMembres(Object.keys(parMembre), (mid) => {
+    const total = parMembre[mid].reduce((a, d) => a + (+d.montant || 0), 0);
+    return { title: "✉️ Confirmez la réception — " + assoc.nom,
+      body: "L'enveloppe de " + PUSH.montant(total, assoc.devise) + " est enregistrée comme remise mais vous n'avez pas encore confirmé l'avoir reçue. Ouvrez votre espace.",
+      url: PUSH.APP + "/?onglet=finances#app", tag: "env-conf-" + mid };
+  });
+}
+
 // ── Tontine aux enchères : prêts sur la caisse des primes ─────────────────────────────
 // Rappel 3 jours avant l'échéance ; en retard : le lendemain de l'échéance puis chaque semaine.
 // Notification seulement (une fois par jour et par association : notif_daily_state push_pret_tontine).
@@ -743,7 +763,7 @@ async function battementSentinelle(nom) {
   } catch (e) { console.warn("[" + nom + "] battement :", e.message); }
 }
 
-exports._test = { traiterConfirmationsVA, contenuRapportVA, semainePrecedente, etapeAbonnement, traiterAdhesionAnnuelle, cycleAdhesion, echeanceAdhesion, traiterConfirmationsTontine, pretsARappeler };
+exports._test = { traiterConfirmationsVA, traiterConfirmationsEnveloppes, contenuRapportVA, semainePrecedente, etapeAbonnement, traiterAdhesionAnnuelle, cycleAdhesion, echeanceAdhesion, traiterConfirmationsTontine, pretsARappeler };
 exports.handler = async function () {
   if (process.env.PRIMARY_SITE !== "true") {
     console.log("[rappels] Site non-principal — envoi desactive ici pour eviter les doublons avec le site principal.");
@@ -770,6 +790,7 @@ exports.handler = async function () {
       await sansRisque("adhésion annuelle", () => traiterAdhesionAnnuelle(assoc));
       await sansRisque("confirmation tontine", () => traiterConfirmationsTontine(assoc));
       await sansRisque("confirmation Vente Argent", () => traiterConfirmationsVA(assoc));
+      await sansRisque("confirmation enveloppes", () => traiterConfirmationsEnveloppes(assoc));
       await sansRisque("prêts tontine", () => traiterPretsTontine(assoc));
       await sansRisque("abonnement", () => traiterAbonnement(assoc));
       await sansRisque("rapport Vente Argent", () => traiterRapportVA(assoc));

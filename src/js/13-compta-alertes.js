@@ -13,7 +13,7 @@ function rCompta(){
     sb.from("adhesions").select("*").eq("association_id",aid).eq("statut","paye").gte("date_paiement",st).lte("date_paiement",en),
     sb.from("retards").select("*").eq("association_id",aid).eq("statut","paye").gte("date_paiement",st).lte("date_paiement",en),
     sb.from("amendes").select("*").eq("association_id",aid).eq("statut","paye").gte("date_paiement",st).lte("date_paiement",en),
-    sb.from("dons").select("*").eq("association_id",aid).gte("date_don",st).lte("date_don",en),
+    sb.from("dons").select("*").eq("association_id",aid).eq("statut","verse").gte("date_don",st).lte("date_don",en),
     sb.from("prets").select("*").eq("association_id",aid).gte("date_pret",st).lte("date_pret",en),
     sb.from("remboursements").select("*").eq("association_id",aid).eq("statut","paye").eq("type","pret").gte("date_paiement",st).lte("date_paiement",en),
     sb.from("sorties_caisse").select("*").eq("association_id",aid).gte("date_sortie",st).lte("date_sortie",en),
@@ -82,7 +82,7 @@ function rMC(){
   if(!id){sH("mc-content",'<div class="empty">Selectionnez un membre</div>');return;}
   var m=MC.find(function(x){return x.id===id;});if(!m)return;
   var aid=CA.id,t=td();
-  Promise.all([sb.from("cotisations").select("*").eq("association_id",aid).eq("membre_id",id).order("mois",{ascending:false}),sb.from("retards").select("*").eq("association_id",aid).eq("membre_id",id),sb.from("amendes").select("*").eq("association_id",aid).eq("membre_id",id),sb.from("remboursements").select("*").eq("association_id",aid).eq("membre_id",id).eq("statut","en attente"),sb.from("reunions").select("id,titre,date_reunion,presents,absents,retards_list").eq("association_id",aid).order("date_reunion",{ascending:false}),sb.from("dons").select("*").eq("association_id",aid).eq("beneficiaire_id",id),sb.from("prets").select("*").eq("association_id",aid).eq("beneficiaire_id",id)]).then(function(rs){
+  Promise.all([sb.from("cotisations").select("*").eq("association_id",aid).eq("membre_id",id).order("mois",{ascending:false}),sb.from("retards").select("*").eq("association_id",aid).eq("membre_id",id),sb.from("amendes").select("*").eq("association_id",aid).eq("membre_id",id),sb.from("remboursements").select("*").eq("association_id",aid).eq("membre_id",id).eq("statut","en attente"),sb.from("reunions").select("id,titre,date_reunion,presents,absents,retards_list").eq("association_id",aid).order("date_reunion",{ascending:false}),sb.from("dons").select("*").eq("association_id",aid).eq("beneficiaire_id",id).eq("statut","verse"),sb.from("prets").select("*").eq("association_id",aid).eq("beneficiaire_id",id)]).then(function(rs){
     var cots=rs[0].data||[],rets=rs[1].data||[],ams=rs[2].data||[],rembs=rs[3].data||[],reuns=rs[4].data||[],donsB=rs[5].data||[],pretsB=rs[6].data||[];
     var totC=cots.filter(function(c){return c.statut==="paye";}).reduce(function(s,c){return s+(+c.montant);},0);
     var retImp=rets.filter(function(r){return r.statut==="impaye";}).reduce(function(s,r){return s+(+r.montant);},0);

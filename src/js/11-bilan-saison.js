@@ -59,7 +59,7 @@ function cloturerSaison(){
     Promise.all([
       sb.from('reunions').select('id,titre,date_reunion,presents,absents').eq('association_id',aid).gte('date_reunion',deb).lte('date_reunion',fin),
       sb.from('projets').select('id,nom,montant_total,nb_participants,statut,date').eq('association_id',aid).gte('date',deb).lte('date',fin),
-      sb.from('dons').select('motif,montant,date_don,beneficiaire_id').eq('association_id',aid).gte('date_don',deb).lte('date_don',fin),
+      sb.from('dons').select('motif,montant,date_don,beneficiaire_id').eq('association_id',aid).eq('statut','verse').gte('date_don',deb).lte('date_don',fin),
       sb.from('retards').select('montant').eq('association_id',aid).eq('statut','paye').gte('date_paiement',deb).lte('date_paiement',fin),
       sb.from('amendes').select('montant').eq('association_id',aid).eq('statut','paye').gte('date_paiement',deb).lte('date_paiement',fin),
       sb.from('sorties_caisse').select('montant').eq('association_id',aid).gte('date_sortie',deb).lte('date_sortie',fin),
