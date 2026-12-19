@@ -158,6 +158,31 @@ async function traiterConfirmationsTontine(assoc, jour = td()) {
   });
 }
 
+// Vente Argent : chaque jour, rappel au membre tant qu'il n'a pas confirmé avoir reçu
+// une vente accordée ou un retrait (le jour même, la notification immédiate suffit)
+async function traiterConfirmationsVA(assoc, jour = td()) {
+  const [prets, rets] = await Promise.all([
+    sbGet("va_prets", `association_id=eq.${assoc.id}&confirme_par_beneficiaire=eq.false&select=id,emprunteur_id,net_recu,capital,date_octroi`),
+    sbGet("va_retraits", `association_id=eq.${assoc.id}&confirme_par_beneficiaire=eq.false&select=id,membre_id,montant,date_retrait`),
+  ]);
+  const l = prets.map((p) => ({ mid: p.emprunteur_id, m: p.net_recu != null ? p.net_recu : p.capital, d: p.date_octroi }))
+    .concat(rets.map((r) => ({ mid: r.membre_id, m: r.montant, d: r.date_retrait })))
+    .filter((x) => x.mid && (!x.d || x.d < jour));
+  if (!l.length) return;
+  const etat = await sbGet("notif_daily_state", `association_id=eq.${assoc.id}&type=eq.push_va_conf&select=last_date`);
+  if (etat.length && etat[0].last_date === jour) return;
+  await sbUpsert("notif_daily_state", { association_id: assoc.id, type: "push_va_conf", last_date: jour });
+  const actifs = new Set((await sbGet("membres", `association_id=eq.${assoc.id}&statut=eq.actif&select=id`)).map((m) => m.id));
+  const parMembre = {};
+  l.filter((x) => actifs.has(x.mid)).forEach((x) => { (parMembre[x.mid] ||= []).push(x); });
+  await PUSH.envoyerAuxMembres(Object.keys(parMembre), (mid) => {
+    const v = parMembre[mid], total = v.reduce((a, x) => a + (+x.m || 0), 0);
+    return { title: "💸 Confirmez la réception — " + assoc.nom,
+      body: "La remise de " + PUSH.montant(total, assoc.devise) + " (Vente Argent) est enregistrée mais vous n'avez pas encore confirmé l'avoir reçue. Ouvrez votre espace, onglet Vente Argent.",
+      url: PUSH.APP + "/?onglet=va#app", tag: "va-conf-" + mid };
+  });
+}
+
 // ── Tontine aux enchères : prêts sur la caisse des primes ─────────────────────────────
 // Rappel 3 jours avant l'échéance ; en retard : le lendemain de l'échéance puis chaque semaine.
 // Notification seulement (une fois par jour et par association : notif_daily_state push_pret_tontine).
@@ -683,6 +708,7 @@ function contenuRapportVA(r, assoc, debut, fin) {
     .forEach(([t, l]) => { const n = ops.filter((o) => o.type === t).length; if (n) resume.push([l + " (" + n + ")", m(somme(t))]); });
   resume.push(["Épargne des membres", m(r.epargne)], ["Ventes en cours (" + (r.nb_en_cours || 0) + ")", m(r.en_cours)], ["Disponible en caisse", m(r.disponible)], ["Fond des intérêts du cycle", m(r.fond_interets)]);
   if (r.nb_retard) resume.push(["⚠️ Ventes en retard d'échéance", String(r.nb_retard)]);
+  if (r.nb_non_confirmes) resume.push(["⚠️ Remises non confirmées par le membre", String(r.nb_non_confirmes)]);
   const operations = ops.slice(0, RAPPORT_VA_MAX).map((o) => [f(o.date) + " · " + o.type + " · " + (o.membre || "—") + (o.detail ? " (" + o.detail + ")" : ""), ms(o.montant)]);
   const corrections = corr.map((c) => [f(c.quand) + " · " + (c.operation === "DELETE" ? "Suppression" : "Modification") + " · " + (TABLES_VA[c.table] || c.table) + " · par " + (c.par || "?"),
     c.operation === "DELETE" ? (c.avant != null ? m(c.avant) : "—") : (c.avant != null || c.apres != null ? m(c.avant) + " → " + m(c.apres) : "détail modifié")]);
@@ -717,7 +743,7 @@ async function battementSentinelle(nom) {
   } catch (e) { console.warn("[" + nom + "] battement :", e.message); }
 }
 
-exports._test = { contenuRapportVA, semainePrecedente, etapeAbonnement, traiterAdhesionAnnuelle, cycleAdhesion, echeanceAdhesion, traiterConfirmationsTontine, pretsARappeler };
+exports._test = { traiterConfirmationsVA, contenuRapportVA, semainePrecedente, etapeAbonnement, traiterAdhesionAnnuelle, cycleAdhesion, echeanceAdhesion, traiterConfirmationsTontine, pretsARappeler };
 exports.handler = async function () {
   if (process.env.PRIMARY_SITE !== "true") {
     console.log("[rappels] Site non-principal — envoi desactive ici pour eviter les doublons avec le site principal.");
@@ -743,6 +769,7 @@ exports.handler = async function () {
       await sansRisque("votes", () => traiterVotesRelance(assoc));
       await sansRisque("adhésion annuelle", () => traiterAdhesionAnnuelle(assoc));
       await sansRisque("confirmation tontine", () => traiterConfirmationsTontine(assoc));
+      await sansRisque("confirmation Vente Argent", () => traiterConfirmationsVA(assoc));
       await sansRisque("prêts tontine", () => traiterPretsTontine(assoc));
       await sansRisque("abonnement", () => traiterAbonnement(assoc));
       await sansRisque("rapport Vente Argent", () => traiterRapportVA(assoc));

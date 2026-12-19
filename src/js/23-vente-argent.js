@@ -136,7 +136,7 @@ function rVAPrets(){
         +'<td style="color:#9b72e8">'+fmt(p.interets)+' '+sym+'</td>'
         +'<td style="color:var(--green);font-weight:600">'+fmt(p.net_recu)+' '+sym+'</td>'
         +'<td style="color:'+(riVA.retard&&p.statut==="en cours"?"var(--red)":"var(--text)")+'">'+fdD(p.date_echeance)+'</td>'
-        +'<td><span class="badge '+bc+'">'+(p.statut==="rembourse"?"Rembourse":riVA.retard?"En retard":"En cours")+retardLbl+'</span></td>'
+        +'<td><span class="badge '+bc+'">'+(p.statut==="rembourse"?"Rembourse":riVA.retard?"En retard":"En cours")+retardLbl+'</span>'+(p.confirme_par_beneficiaire===false?'<div style="font-size:10.5px;color:var(--orange);margin-top:3px">✍️ Réception non confirmée</div>':p.confirme_par_beneficiaire===true?'<div style="font-size:10.5px;color:var(--green);margin-top:3px">✍️ Reçu confirmé</div>':'')+'</td>'
         +'<td style="display:flex;gap:5px"></td>';
       var td=tr.cells[6];
       if(p.statut==='en cours'){var b1=document.createElement('button');b1.className='btn btn-secondary btn-sm';b1.style.color='var(--green)';b1.textContent='Rembourse';(function(pid){b1.onclick=function(){mrkVAPret(pid);};})(p.id);td.appendChild(b1);}

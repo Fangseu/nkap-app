@@ -360,7 +360,7 @@ function _pvAnnexe(aid,sym){
     q("projets_participants","projet_id,membre_id,quote_part,solde_restant"),                 //14
     q("va_depots","membre_id,montant"),                                                       //15
     q("va_retraits","membre_id,montant"),                                                     //16
-    q("va_prets","emprunteur_id,capital,interets,date_octroi,date_echeance,statut"),          //17
+    q("va_prets","emprunteur_id,capital,interets,date_octroi,date_echeance,statut,confirme_par_beneficiaire"), //17
     q("tontine_primes_repartition","tontine_id,membre_id,montant,statut,date_versement"),  //18 primes d'enchère réparties
     q("tontine_prets_primes","tontine_id,membre_id,montant,interets,date_pret,date_echeance,statut,date_remboursement")  //19 prêts sur la caisse des primes
   ]).then(function(rs){
@@ -447,8 +447,8 @@ function _pvAnnexe(aid,sym){
     var totDep=rs[15].reduce(function(s,d){return s+(+d.montant||0);},0),totRet=rs[16].reduce(function(s,d){return s+(+d.montant||0);},0);
     h+='<h4 style="margin:18px 0 6px">4. Vente Argent</h4>'+
       '<div style="font-size:11px;margin-bottom:6px">Total déposé : <strong>'+M(totDep)+'</strong> · retiré : <strong>'+M(totRet)+'</strong> · solde des membres : <strong>'+M(totDep-totRet)+'</strong> · prêts en cours : <strong>'+M(pretsEC.reduce(function(s,p){return s+(+p.capital||0);},0))+'</strong> (le solde par membre figure au tableau 1)</div>'+
-      (pretsEC.length?'<table style="font-size:10px"><thead><tr><th>Emprunteur</th><th>Capital</th><th>Intérêts</th><th>Octroyé le</th><th>Échéance</th></tr></thead><tbody>'+
-        pretsEC.map(function(p){return '<tr><td>'+nm(p.emprunteur_id)+'</td><td style="text-align:right">'+M(p.capital)+'</td><td style="text-align:right">'+M(p.interets||0)+'</td><td>'+fdD(p.date_octroi)+'</td><td>'+fdD(p.date_echeance)+'</td></tr>';}).join("")+
+      (pretsEC.length?'<table style="font-size:10px"><thead><tr><th>Emprunteur</th><th>Capital</th><th>Intérêts</th><th>Octroyé le</th><th>Échéance</th><th>Réception</th></tr></thead><tbody>'+
+        pretsEC.map(function(p){return '<tr><td>'+nm(p.emprunteur_id)+'</td><td style="text-align:right">'+M(p.capital)+'</td><td style="text-align:right">'+M(p.interets||0)+'</td><td>'+fdD(p.date_octroi)+'</td><td>'+fdD(p.date_echeance)+'</td><td>'+(p.confirme_par_beneficiaire===true?'confirmée':p.confirme_par_beneficiaire===false?'<strong>non confirmée</strong>':'—')+'</td></tr>';}).join("")+
         '</tbody></table>':'<div style="font-size:11px;color:#999">Aucun prêt en cours.</div>');
     // 5) Membres (coordonnées)
     h+='<h4 style="margin:18px 0 6px">5. Membres</h4><table style="font-size:10px"><thead><tr><th>Membre</th><th>E-mail</th><th>Téléphone</th><th>Membre depuis</th><th>Statut</th></tr></thead><tbody>'+

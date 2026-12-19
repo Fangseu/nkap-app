@@ -166,6 +166,16 @@ async function traiter(ev) {
       body: "Le versement de " + montant(r.montant, devise) + " a été enregistré. Confirmez la réception dans votre espace (onglet Tontine).",
       url: APP + "/?onglet=tontine#app", tag: "tont-conf-" + r.id });
   }
+  // Vente Argent : somme remise au membre (vente accordée ou retrait) → il confirme l'avoir reçue
+  if ((t === "va_prets" || t === "va_retraits") && ev.op === "INSERT") {
+    const mid = t === "va_prets" ? r.emprunteur_id : r.membre_id;
+    if (r.confirme_par_beneficiaire !== false || !mid) return { ignore: "rien à confirmer" };
+    const somme = t === "va_prets" ? (r.net_recu != null ? r.net_recu : r.capital) : r.montant;
+    const subs = await abonnements({ comptes: await comptesDeMembres([mid]), membres: [mid] });
+    return envoyer(subs, { title: (t === "va_prets" ? "💸 Vente d'argent remise — " : "💸 Retrait Vente Argent — ") + nomAsso,
+      body: montant(somme, devise) + " vous " + (t === "va_prets" ? "a été remis" : "a été versé") + ". Confirmez la réception dans votre espace (onglet Vente Argent).",
+      url: APP + "/?onglet=va#app", tag: "va-conf-" + r.id });
+  }
   return { ignore: "événement non géré " + t + " " + ev.op };
 }
 

@@ -70,22 +70,39 @@ function vaZoneMembreExtra(mid,aid,sym){
   Promise.all([
     sb.from("va_depots").select("montant").eq("association_id",aid),
     sb.from("va_retraits").select("montant").eq("association_id",aid),
-    sb.from("va_prets").select("id,capital,statut,emprunteur_id,interets,net_recu,mensualite,date_octroi,date_echeance,type_taux").eq("association_id",aid),
+    sb.from("va_prets").select("id,capital,statut,emprunteur_id,interets,net_recu,mensualite,date_octroi,date_echeance,type_taux,confirme_par_beneficiaire,date_confirmation").eq("association_id",aid),
     sb.from("va_fond_interets").select("montant,cloture").eq("association_id",aid),
     sb.from("va_demandes_pret").select("*").eq("association_id",aid).eq("membre_id",mid).order("created_at",{ascending:false}).limit(10),
+    sb.from("va_retraits").select("id,montant,date_retrait,confirme_par_beneficiaire").eq("association_id",aid).eq("membre_id",mid).eq("confirme_par_beneficiaire",false),
     regleP
   ]).then(function(rs){
+    window._vaZoneCtx={mid:mid,aid:aid,sym:sym};
     var som=function(l,k){return (l||[]).reduce(function(s,x){return s+(+x[k]||0);},0);};
     var dep=som(rs[0].data,"montant"),ret=som(rs[1].data,"montant"),prets=rs[2].data||[];
     var enCours=prets.filter(function(p){return p.statut==="en cours";});
     var encours=som(enCours,"capital"),dispo=Math.round((dep-ret-encours)*100)/100;
     var intCycle=som((rs[3].data||[]).filter(function(f){return !f.cloture;}),"montant");
     var demandes=rs[4].error?[]:(rs[4].data||[]);
-    var regle=rs[5]||null;
+    var regle=rs[6]||null;
+    var retAConf=rs[5].error?[]:(rs[5].data||[]);
     var mesPrets=prets.filter(function(p){return p.emprunteur_id===mid;}).sort(function(a,b){return (b.date_octroi||"").localeCompare(a.date_octroi||"");});
     var BOX=function(lib,val,coul,fond){return '<div style="background:'+fond+';border-radius:10px;padding:11px;text-align:center"><div style="font-size:10px;color:var(--text3);text-transform:uppercase">'+lib+'</div><div style="font-size:16px;font-weight:700;color:'+coul+';margin-top:3px">'+val+'</div></div>';};
+    // Sommes remises à confirmer (ventes accordées + retraits)
+    var aConf=mesPrets.filter(function(p){return p.confirme_par_beneficiaire===false;}).map(function(p){return {t:"va_prets",id:p.id,m:(p.net_recu!=null?p.net_recu:p.capital),d:p.date_octroi,lib:"Vente d'argent accordée"};})
+      .concat(retAConf.map(function(r){return {t:"va_retraits",id:r.id,m:r.montant,d:r.date_retrait,lib:"Retrait de votre épargne"};}));
+    var confH="";
+    if(aConf.length){
+      confH='<div style="border:2px solid rgba(244,100,95,.45);border-radius:12px;padding:12px 14px;margin-bottom:16px;background:rgba(244,100,95,.04)">'+
+        '<div style="font-size:13px;font-weight:700;color:var(--red);margin-bottom:4px">✍️ Somme(s) à confirmer ('+aConf.length+')</div>'+
+        '<div style="font-size:11.5px;color:var(--text2);margin-bottom:10px">Le trésorier a enregistré vous avoir remis ces montants. Confirmez seulement si vous les avez bien reçus ; sinon, signalez-le au bureau.</div>'+
+        aConf.map(function(x){
+          return '<div style="display:flex;align-items:center;gap:10px;padding:9px 10px;background:var(--bg3);border-radius:8px;margin-bottom:6px">'+
+            '<div style="flex:1"><div style="font-size:14px;font-weight:700">'+fmt(x.m)+' '+sym+'</div><div style="font-size:11px;color:var(--text3)">'+x.lib+' · '+fdD(x.d)+'</div></div>'+
+            '<button type="button" onclick="vaConfirmerReception(\''+x.t+'\',\''+escJs(x.id)+'\',\''+escJs(fmt(x.m)+' '+sym)+'\')" style="background:var(--green);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">✅ Je confirme avoir reçu</button></div>';
+        }).join("")+'</div>';
+    }
     if(zc){
-      zc.innerHTML='<div style="font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">🏦 Caisse de l\'association</div>'+
+      zc.innerHTML=confH+'<div style="font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">🏦 Caisse de l\'association</div>'+
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:6px">'+
         BOX("Épargne des membres",fmt(dep-ret)+" "+sym,"#9b72e8","rgba(155,114,232,.08)")+
         BOX("Ventes en cours",fmt(encours)+" "+sym,"var(--orange)","rgba(245,158,11,.08)")+
@@ -93,6 +110,7 @@ function vaZoneMembreExtra(mid,aid,sym){
         BOX("Intérêts du cycle",fmt(intCycle)+" "+sym,"var(--blue)","rgba(59,130,246,.08)")+
         '</div><div style="font-size:11px;color:var(--text3);margin-bottom:18px">Totaux de l\'association. Les intérêts du cycle seront partagés entre les déposants à la clôture.</div>';
     }
+    if(!zc&&zv&&confH)zv.insertAdjacentHTML("beforebegin",confH);
     if(!zv)return;
     var h="";
     // Mes ventes d'argent
@@ -102,7 +120,8 @@ function vaZoneMembreExtra(mid,aid,sym){
         var aRendre=p.type_taux==="precompte"?+p.capital:(+p.capital)+(+p.interets||0);
         var retard=p.statut==="en cours"&&p.date_echeance&&p.date_echeance<td();
         var lb=p.statut==="rembourse"?'<span style="color:var(--green)">✅ Remboursée</span>':retard?'<span style="color:var(--red)">⚠️ Échéance dépassée</span>':'<span style="color:var(--orange)">⏳ En cours</span>';
-        h+='<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px"><span><strong>'+fmt(p.capital)+' '+sym+'</strong> · reçu '+fmt(p.net_recu)+' '+sym+' · à rendre '+fmt(aRendre)+' '+sym+(p.mensualite?' ('+fmt(p.mensualite)+' '+sym+'/mois)':'')+' · échéance '+fdD(p.date_echeance)+'</span><span style="font-weight:600;font-size:11.5px;white-space:nowrap">'+lb+'</span></div>';
+        var recu=p.confirme_par_beneficiaire===true?'<br><span style="color:var(--green);font-size:11px">✍️ Réception confirmée le '+fdD(String(p.date_confirmation||"").slice(0,10))+'</span>':p.confirme_par_beneficiaire===false?'<br><span style="color:var(--red);font-size:11px">✍️ Réception à confirmer (ci-dessus)</span>':'';
+        h+='<div style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px"><span><strong>'+fmt(p.capital)+' '+sym+'</strong> · reçu '+fmt(p.net_recu)+' '+sym+' · à rendre '+fmt(aRendre)+' '+sym+(p.mensualite?' ('+fmt(p.mensualite)+' '+sym+'/mois)':'')+' · échéance '+fdD(p.date_echeance)+recu+'</span><span style="font-weight:600;font-size:11.5px;white-space:nowrap">'+lb+'</span></div>';
       });
       h+='</div>';
     }
@@ -270,4 +289,45 @@ function addVAPret(){
       return x;
     };
   }
+})();
+
+// ── Confirmation de réception par le membre (comme les gains de tontine) ─────────
+// Seul le membre concerné peut confirmer (fonction SQL va_confirmer_reception) ; le bureau voit l'état.
+function vaConfirmerReception(table,id,libMontant){
+  if(!confirm("Confirmer avoir reçu "+libMontant+" ?\n\nConfirmez seulement si l'argent vous a bien été remis. Cette confirmation est enregistrée et visible par le bureau."))return;
+  sb.rpc("va_confirmer_reception",{p_table:table,p_id:id}).then(function(r){
+    if(r.error){toastErr("Erreur : "+r.error.message);return;}
+    toastOk(r.data&&r.data.deja?"Déjà confirmé.":"✅ Réception confirmée, merci.");
+    var c=window._vaZoneCtx;
+    if(c&&typeof chargeVAZoneMembre==="function")chargeVAZoneMembre(c.mid,c.aid,c.sym);
+  });
+}
+
+// Bureau : remises pas encore confirmées par les membres (page des ventes)
+function rVAReceptions(){
+  var z=E("va-receptions");if(!z||!CA)return;
+  var sym=getDevSymbol();
+  Promise.all([
+    sb.from("va_prets").select("id,emprunteur_id,net_recu,capital,date_octroi").eq("association_id",CA.id).eq("confirme_par_beneficiaire",false),
+    sb.from("va_retraits").select("id,membre_id,montant,date_retrait").eq("association_id",CA.id).eq("confirme_par_beneficiaire",false)
+  ]).then(function(rs){
+    if(rs[0].error||rs[1].error){z.innerHTML="";return;}
+    var l=(rs[0].data||[]).map(function(p){return {mid:p.emprunteur_id,m:(p.net_recu!=null?p.net_recu:p.capital),d:p.date_octroi,lib:"Vente accordée"};})
+      .concat((rs[1].data||[]).map(function(r){return {mid:r.membre_id,m:r.montant,d:r.date_retrait,lib:"Retrait"};}))
+      .sort(function(a,b){return (a.d||"").localeCompare(b.d||"");});
+    if(!l.length){z.innerHTML="";return;}
+    var auj=td();
+    z.innerHTML='<div class="card" style="margin-bottom:16px;border-color:rgba(245,158,11,.45)"><div class="card-title">✍️ Remises en attente de confirmation du membre ('+l.length+')</div>'+
+      '<div style="font-size:12px;color:var(--text3);margin-bottom:10px">Le membre reçoit une notification chaque jour jusqu\'à ce qu\'il confirme depuis son espace. Une remise non confirmée depuis longtemps mérite une vérification.</div>'+
+      l.map(function(x){
+        var j=x.d?Math.max(0,Math.round((Date.parse(auj)-Date.parse(x.d))/86400000)):0;
+        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12.5px"><span>'+mChip(x.mid)+' · '+x.lib+' du '+fdD(x.d)+'</span>'+
+          '<span style="white-space:nowrap"><strong>'+fmt(x.m)+' '+sym+'</strong> <span style="color:'+(j>7?'var(--red)':'var(--orange)')+';font-size:11.5px">· '+(j?'depuis '+j+' j':'aujourd\'hui')+'</span></span></div>';
+      }).join("")+'</div>';
+  });
+}
+(function(){
+  var _r0=typeof rVAPrets==="function"?rVAPrets:null;
+  if(!_r0)return;
+  rVAPrets=function(){var x=_r0.apply(this,arguments);try{rVAReceptions();}catch(e){}return x;};
 })();
