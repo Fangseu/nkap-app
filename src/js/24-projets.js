@@ -528,7 +528,7 @@ function exportData(){
   var btn=E("backup-export-btn");
   if(btn){btn.disabled=true;btn.textContent="⏳ Export en cours…";}
   var result={
-    _mboa_backup:true,
+    _nkap_backup:true,
     _version:"2.0",
     _date:new Date().toISOString(),
     _association_nom:CA.nom||"",
@@ -544,7 +544,7 @@ function exportData(){
     var a=document.createElement("a");
     a.href="data:application/json;charset=utf-8,"+encodeURIComponent(json);
     var dateStr=new Date().toISOString().slice(0,10);
-    a.download="mboa-backup-"+(CA.nom||"assoc").replace(/\s+/g,"-").toLowerCase()+"-"+dateStr+".json";
+    a.download="nkap-sauvegarde-"+(CA.nom||"assoc").replace(/\s+/g,"-").toLowerCase()+"-"+dateStr+".json";
     a.click();
     if(btn){btn.disabled=false;btn.textContent="📤 Exporter la sauvegarde";}
     // Log dans l'UI
@@ -568,7 +568,7 @@ function importData(){
       var data;
       try{data=JSON.parse(txt);}
       catch(err){alert("❌ Fichier JSON invalide.");return;}
-      if(!data._mboa_backup){
+      if(!data._nkap_backup&&!data._mboa_backup){
         if(!confirm("⚠️ Ce fichier ne semble pas être une sauvegarde Nkap. standard.\nContinuer quand même ?"))return;
       }
       // Aperçu avant import

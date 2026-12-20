@@ -47,6 +47,8 @@ fs.writeFileSync(path.join(DIST, "index.html"), html);
 fs.copyFileSync(path.join(SRC, "manifest.json"), path.join(DIST, "manifest.json"));
 // Service worker des notifications push : doit être servi à la racine du site (/sw.js)
 fs.copyFileSync(path.join(SRC, "sw.js"), path.join(DIST, "sw.js"));
+// Page publique « Confidentialité et mentions légales » (/confidentialite.html)
+fs.copyFileSync(path.join(SRC, "confidentialite.html"), path.join(DIST, "confidentialite.html"));
 
 fs.mkdirSync(path.join(DIST, "icons"), { recursive: true });
 for (const f of fs.readdirSync(path.join(SRC, "icons"))) {

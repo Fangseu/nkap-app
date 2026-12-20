@@ -48,7 +48,7 @@ function exportCSV(){
   var trs=document.querySelectorAll("#comtb tr");
   for(var i=0;i<trs.length;i++){var tds=trs[i].querySelectorAll("td");if(tds.length>=6)rows.push([tds[0].textContent.trim(),tds[1].textContent.trim(),tds[2].textContent.trim(),tds[3].textContent.trim(),tds[4].textContent.trim(),tds[5].textContent.trim()]);}
   var csv=rows.map(function(r){return r.map(function(v){return '"'+v.replace(/"/g,'""')+'"';}).join(",");}).join("\r\n");
-  var a=document.createElement("a");a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(csv);a.download="mboa-comptabilite-"+yr+".csv";a.click();
+  var a=document.createElement("a");a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(csv);a.download="nkap-comptabilite-"+yr+".csv";a.click();
 }
 function rAlertes(){
   if(!CA)return;
