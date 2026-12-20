@@ -190,8 +190,10 @@ function rDemarrage(){
       (sansEmail.length?'<div class="alert alert-warning" style="margin-bottom:10px">Sans email, pas d\'invitation possible : '+liste(sansEmail)+'. Complétez leur fiche (page Membres) ou réimportez la liste avec les emails.</div>':'')+
       (aInviter.length?'<div style="font-size:13px;margin-bottom:8px"><strong>À inviter :</strong> '+liste(aInviter)+'</div><button type="button" class="btn btn-primary" onclick="dmInviter(false)">✉️ Inviter les '+aInviter.length+' membre(s)</button>':'<div style="font-size:13px;color:var(--text3)">Aucun nouveau membre à inviter.</div>')+
       (enAttente.length?'<div style="font-size:13px;margin:12px 0 8px"><strong>Pas encore inscrits :</strong> '+liste(enAttente)+'</div><button type="button" class="btn btn-secondary" onclick="dmInviter(true)">🔁 Relancer les '+enAttente.length+' invitation(s)</button>':'')+
-      '<div id="dm-inv-msg" style="display:none;margin-top:10px"></div></div>';
+      '<div id="dm-inv-msg" style="display:none;margin-top:10px"></div>'+
+      '<div id="dm-acces-prov"></div></div>';
     z.innerHTML=h;
+    if(typeof dmAccesProvRendu==="function")dmAccesProvRendu();
   }).catch(function(e){z.innerHTML='<div class="alert alert-error">Chargement impossible : '+esc(e&&e.message||String(e))+'</div>';});
 }
 
