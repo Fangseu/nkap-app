@@ -43,6 +43,9 @@ function heureDe(r, conf) {
   return m ? m[1].padStart(5, "0") : (conf.heure || "17:00");
 }
 
+// Ajouté à chaque rappel de réunion (push) : payer à la réunion ne suffit pas, le membre déclare aussi dans son espace
+const RAPPEL_DECLARER = " 💳 Vous payez quelque chose ? Déclarez-le aussi dans votre espace pour que le trésorier le valide.";
+
 // Réunion : annonce avec « Je viens / Je ne viens pas » (mode "annonce"), ou veille (mode "veille") :
 // relance seulement ceux qui n'ont pas répondu + récapitulatif à l'hôte.
 async function pushReunion(assoc, r, mode) {
@@ -61,7 +64,7 @@ async function pushReunion(assoc, r, mode) {
     const msg = {
       title: "📅 Réunion " + quand + " — " + assoc.nom,
       body: lieu + (dejaRepondu ? (dejaRepondu === "oui" ? "Vous avez dit que vous venez." : "Vous avez dit que vous ne venez pas.")
-        : mid === r.hote_membre_id ? "C'est vous qui recevez !" : "Serez-vous présent(e) ?"),
+        : mid === r.hote_membre_id ? "C'est vous qui recevez !" : "Serez-vous présent(e) ?") + RAPPEL_DECLARER,
       url: PUSH.APP + "/?onglet=reunions#app", tag: "reu-" + r.id,
     };
     if (!dejaRepondu && mid !== r.hote_membre_id) {

@@ -1,6 +1,7 @@
 // ================================================================
 // Abonnement de l'association (depuis le 18/12/2026, sql/2026-12-18_abonnements.sql)
-// Offres : essai 30 jours · mensuel 10 € · annuel 100 € · à vie 200 € · offert (superadmin).
+// Offres : essai 30 jours · mensuel 10 € · annuel 100 € · 2 ans 168 € · 3 ans 200 € · offert (superadmin).
+// (« a_vie » 200 € une fois n'est plus vendu depuis le 21/12/2026 ; reste reconnu pour une association qui l'aurait.)
 // Pas de date de fin (plan_expire_at vide) = aucune limite (associations d'avant).
 // Date dépassée : 7 jours de grâce (bandeau), puis lecture seule pour le bureau
 // (la base refuse aussi les écritures : policies abo_ro_*) ; le portail des membres reste ouvert.
@@ -8,11 +9,13 @@
 // ================================================================
 var NK_OFFRES={
   mensuel:{prix:10,lib:"Mensuel",per:"/ mois",note:"Résiliable à tout moment",icone:"📅"},
-  annuel:{prix:100,lib:"Annuel",per:"/ an",note:"2 mois offerts · 8,33 € par mois",icone:"📆"},
-  a_vie:{prix:200,lib:"Licence à vie",per:" une fois",note:"Aucun renouvellement · rentable dès 20 mois",icone:"🔑"}
+  annuel:{prix:100,lib:"Annuel",per:"/ an",note:"8,33 € par mois · 2 mois offerts",icone:"📆"},
+  deux_ans:{prix:168,lib:"2 ans",per:"/ 2 ans",note:"7 € par mois · payé en une fois",icone:"🗓️"},
+  trois_ans:{prix:200,lib:"3 ans",per:"/ 3 ans",note:"5,56 € par mois · payé en une fois",icone:"🏆",badge:"Le moins cher"}
 };
 var NK_GRACE_JOURS=7;
-var NK_PLAN_LIB={essai:"Essai gratuit",mensuel:"Abonnement mensuel",annuel:"Abonnement annuel",a_vie:"Licence à vie",offert:"Accès offert"};
+var NK_PLAN_LIB={essai:"Essai gratuit",mensuel:"Abonnement mensuel",annuel:"Abonnement annuel",deux_ans:"Abonnement 2 ans",trois_ans:"Abonnement 3 ans",a_vie:"Licence à vie",offert:"Accès offert"};
+var NK_OFFRES_VENTE=["mensuel","annuel","deux_ans","trois_ans"];
 
 // État de l'abonnement : illimite | actif | bientot | grace | lecture
 function nkAboEtat(a){
@@ -88,42 +91,41 @@ function nkAboRendu(){
   }else if(e.statut==="lecture"){
     h+=badge("🔒 Lecture seule",rouge);
     phrase="L'abonnement s'est terminé le "+fin+". Le bureau peut tout consulter et exporter, mais plus rien saisir. Tout redevient normal dès le paiement.";
-    offres=["mensuel","annuel","a_vie"];
+    offres=NK_OFFRES_VENTE;
   }else if(e.statut==="grace"){
     h+=badge("⚠️ Terminé le "+fin,rouge);
     phrase="Encore "+e.joursGrace+" jour"+(e.joursGrace>1?"s":"")+" de saisie possible, puis lecture seule pour le bureau. Choisissez une offre pour continuer.";
-    offres=["mensuel","annuel","a_vie"];
+    offres=NK_OFFRES_VENTE;
   }else if(e.stripe==="impaye"){
     h+=badge("⚠️ Paiement refusé",rouge);
     phrase="Le dernier prélèvement a échoué. Mettez à jour votre carte via « Gérer mon abonnement ». Accès complet jusqu'au "+fin+".";
   }else if(e.auto){
     h+=badge("✅ "+esc(e.lib),vert);
     phrase="Renouvelé automatiquement le "+fin+". Merci pour votre confiance 🙏";
-    if(e.plan!=="a_vie")offres=["a_vie"];
   }else if(e.stripe==="annule_fin"||e.stripe==="annule"){
     h+=badge(esc(e.lib)+" résilié",'#d97706');
     phrase="Accès complet jusqu'au "+fin+", sans renouvellement. Vous pouvez reprendre une offre à tout moment.";
-    offres=["mensuel","annuel","a_vie"];
+    offres=NK_OFFRES_VENTE;
   }else if(e.plan==="essai"){
     h+=badge("🎁 Essai gratuit",e.statut==="bientot"?'#d97706':vert);
-    phrase="Jusqu'au "+fin+" ("+e.jours+" jour"+(e.jours>1?"s":"")+"). Abonnez-vous quand vous voulez : <b>vos jours d'essai restants sont conservés</b>, le premier prélèvement mensuel ou annuel a lieu à la fin de l'essai.";
-    offres=["mensuel","annuel","a_vie"];
+    phrase="Jusqu'au "+fin+" ("+e.jours+" jour"+(e.jours>1?"s":"")+"). Abonnez-vous quand vous voulez : <b>vos jours d'essai restants sont conservés</b>, le premier prélèvement a lieu à la fin de l'essai. Plus la durée choisie est longue, moins c'est cher.";
+    offres=NK_OFFRES_VENTE;
   }else{
     h+=badge(esc(e.lib),e.statut==="bientot"?'#d97706':vert);
     phrase="Accès complet jusqu'au "+fin+".";
-    offres=["mensuel","annuel","a_vie"];
+    offres=NK_OFFRES_VENTE;
   }
   h+='</div><div style="font-size:13.5px;color:var(--text2);margin-bottom:14px;line-height:1.5">'+phrase+'</div>';
   if(peutPayer&&offres.length){
-    h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">';
+    h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">';
     offres.forEach(function(k){
-      var o=NK_OFFRES[k],vie=k==="a_vie",c=vie?"#8b5cf6":"var(--accent)";
+      var o=NK_OFFRES[k],vie=k==="trois_ans",c=vie?"#8b5cf6":"var(--accent)";
       h+='<div style="border:2px solid '+c+';border-radius:12px;padding:15px;background:'+(vie?"rgba(139,92,246,.06)":"var(--accent-light)")+';position:relative">'+
-        (k==="annuel"?'<div style="position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:var(--accent);color:var(--on-accent);font-size:10px;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap">2 mois offerts</div>':'')+
+        (o.badge?'<div style="position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:#8b5cf6;color:#fff;font-size:10px;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap">'+o.badge+'</div>':'')+
         '<div style="font-weight:700;font-size:15px;color:'+(vie?"#8b5cf6":"var(--accent-ink)")+';margin-bottom:4px">'+o.icone+' '+o.lib+'</div>'+
         '<div style="font-size:26px;font-weight:800;font-family:\'Sora\',sans-serif;margin-bottom:2px">'+o.prix+' €<span style="font-size:13px;font-weight:400;color:var(--text2)"> '+o.per+'</span></div>'+
         '<div style="font-size:12px;color:var(--text3);margin-bottom:12px">'+o.note+'</div>'+
-        '<button type="button" onclick="nkAboPayer(\''+k+'\',this)" style="width:100%;background:'+(vie?"linear-gradient(135deg,#8b5cf6,#6d28d9)":"var(--accent)")+';color:'+(vie?"#fff":"var(--on-accent)")+';border:none;border-radius:8px;padding:9px;font-size:13px;font-weight:700;cursor:pointer">'+(vie?"🔑 Payer "+o.prix+" € une fois":"💳 Choisir "+o.lib.toLowerCase())+'</button></div>';
+        '<button type="button" onclick="nkAboPayer(\''+k+'\',this)" style="width:100%;background:'+(vie?"linear-gradient(135deg,#8b5cf6,#6d28d9)":"var(--accent)")+';color:'+(vie?"#fff":"var(--on-accent)")+';border:none;border-radius:8px;padding:9px;font-size:13px;font-weight:700;cursor:pointer">'+"💳 Choisir "+(o.per.indexOf("ans")>0?"l'offre "+o.lib:o.lib.toLowerCase())+'</button></div>';
     });
     h+='</div>';
   }

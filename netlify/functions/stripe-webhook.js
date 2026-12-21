@@ -14,7 +14,7 @@ const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const SUPERADMIN = "superadmin@mboa.app";
 const H = (x) => Object.assign({ apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" }, x || {});
 const enc = encodeURIComponent;
-const LIB = { mensuel: "mensuel", annuel: "annuel", a_vie: "à vie" };
+const LIB = { mensuel: "mensuel", annuel: "annuel", deux_ans: "2 ans", trois_ans: "3 ans", a_vie: "à vie" };
 
 let deps = {
   async sbGet(chemin) {

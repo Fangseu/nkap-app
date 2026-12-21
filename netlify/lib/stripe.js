@@ -10,7 +10,9 @@ const crypto = require("crypto");
 const OFFRES = {
   mensuel: { centimes: 1000, nom: "Nkap. — Abonnement mensuel", intervalle: "month" },
   annuel: { centimes: 10000, nom: "Nkap. — Abonnement annuel", intervalle: "year" },
-  a_vie: { centimes: 20000, nom: "Nkap. — Licence à vie", intervalle: null },
+  deux_ans: { centimes: 16800, nom: "Nkap. — Abonnement 2 ans", intervalle: "year", nombre: 2 },
+  trois_ans: { centimes: 20000, nom: "Nkap. — Abonnement 3 ans", intervalle: "year", nombre: 3 },
+  // « a_vie » (200 € une fois) retiré le 21/12/2026 : plus vendu ; une association qui l'aurait garde son accès.
 };
 
 // Encodage « form » de Stripe : objets imbriqués → a[b][c]=…

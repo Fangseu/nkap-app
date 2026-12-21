@@ -156,9 +156,9 @@
     <div class="lp-plan lp-best"><h3>Abonnement <span style="font-size:12px;background:var(--lp-ochre-s);border-radius:20px;padding:2px 8px;margin-left:4px">⭐ le plus choisi</span></h3><div class="lp-price" id="price-display">10 <span style="font-size:14px">€ / mois</span></div><small id="price-sub">facturation mensuelle</small>
       <ul><li>Tous les modules inclus</li><li>Membres illimités</li><li>Tontine, prêts, Vente Argent</li><li>Rappels email automatiques</li><li>Mises à jour incluses</li></ul>
       <button onclick="payerStripe('sub')">💳 S'abonner</button></div>
-    <div class="lp-plan"><h3>Licence à vie</h3><div class="lp-price">200 €</div><small>paiement unique, accès à vie</small>
-      <ul><li>Tout l'abonnement</li><li>Aucun renouvellement</li><li>Mises à jour à vie</li><li>Rentable dès 20 mois</li></ul>
-      <button onclick="payerStripe('lifetime')">🔑 Payer 200 € une fois</button></div>
+    <div class="lp-plan"><h3>Longue durée <span style="font-size:12px;background:var(--lp-ochre-s);border-radius:20px;padding:2px 8px;margin-left:4px">💰 le moins cher</span></h3><div class="lp-price">200 <span style="font-size:14px">€ / 3 ans</span></div><small>soit 5,56 €/mois, payé en une fois</small>
+      <ul><li>Tout l'abonnement</li><li>Ou 168 € pour 2 ans (7 €/mois)</li><li>Plus la durée est longue, moins c'est cher</li><li>Mises à jour incluses</li></ul>
+      <button onclick="payerStripe('long')">💳 Choisir 2 ou 3 ans</button></div>
   </div>
   <p style="margin-top:16px;font-size:13px;color:var(--lp-muted)">🔒 Paiement sécurisé par Stripe · carte, Apple Pay, Google Pay</p>
 </div></section>
@@ -170,7 +170,7 @@
   <details><summary>Les membres doivent-ils installer quelque chose ?</summary><p>Non. Nkap s'ouvre dans le navigateur du téléphone ou de l'ordinateur. On peut aussi l'ajouter à l'écran d'accueil du téléphone, comme une application.</p></details>
   <details><summary>Puis-je adapter les règles de mon association ?</summary><p>Oui : l'heure de réunion, les tranches de retard et leurs montants, l'amende d'absence, le nombre d'absences avant amende, la durée de remboursement des enveloppes, le logo et les couleurs.</p></details>
   <details><summary>Comment fonctionne la tontine dans Nkap ?</summary><p>Vous indiquez le montant d'une part et les parts de chaque membre ; Nkap fait le tirage, crée le calendrier et les cotisations de chacun. Deux méthodes de calcul sont proposées : gain fixe ou pot mensuel.</p></details>
-  <details><summary>Comment se passe la facturation ?</summary><p>Après les 30 jours d'essai, le président choisit l'offre depuis Configuration → Abonnement : 10 € par mois, 100 € par an (2 mois offerts) ou 200 € une fois pour un accès à vie. Paiement sécurisé par carte via Stripe ; s'abonner pendant l'essai ne fait pas perdre les jours restants. Résiliable à tout moment : l'accès reste ouvert jusqu'à la fin de la période payée, et l'annuel n'est pas remboursé partiellement. Sans renouvellement, vos données restent consultables et exportables.</p></details>
+  <details><summary>Comment se passe la facturation ?</summary><p>Après les 30 jours d'essai, le président choisit l'offre depuis Configuration → Abonnement : 10 € par mois, 100 € par an, 168 € pour 2 ans ou 200 € pour 3 ans : plus la durée est longue, moins c'est cher. Paiement sécurisé par carte via Stripe ; s'abonner pendant l'essai ne fait pas perdre les jours restants. Résiliable à tout moment : l'accès reste ouvert jusqu'à la fin de la période payée, et les offres annuelle, 2 ans et 3 ans ne sont pas remboursées partiellement. Sans renouvellement, vos données restent consultables et exportables.</p></details>
   <details><summary>Besoin d'aide ?</summary><p>Écrivez-nous sur <a href="https://wa.me/32489979562?text=Bonjour%2C%20j%27ai%20besoin%20d%27aide%20avec%20Nkap." target="_blank" rel="noopener">WhatsApp</a> ou par <a href="mailto:nkap@nkap-app.be">email</a>. Et le guide vidéo explique chaque tâche en une minute.</p></details>
 </div></section>
 
@@ -1816,9 +1816,10 @@
               <option value="essai">Essai 30 jours</option>
               <option value="mensuel">Mensuel (10 €/mois)</option>
               <option value="annuel">Annuel (100 €/an)</option>
-              <option value="a_vie">Licence à vie (200 €)</option>
+              <option value="deux_ans">2 ans (168 €)</option>
+              <option value="trois_ans">3 ans (200 €)</option>
               <option value="offert">Offert</option>
-              <optgroup label="Anciens plans"><option value="gratuit">gratuit</option><option value="abonnement">abonnement</option><option value="pro">pro</option><option value="starter">starter</option><option value="lifetime">lifetime</option></optgroup>
+              <optgroup label="Anciens plans"><option value="a_vie">Licence à vie (plus vendue)</option><option value="gratuit">gratuit</option><option value="abonnement">abonnement</option><option value="pro">pro</option><option value="starter">starter</option><option value="lifetime">lifetime</option></optgroup>
             </select>
           </div>
           <div class="form-group"><label>Limite membres (0 = illimité)</label><input type="number" id="sa-new-limit" value="0" min="0"></div>
@@ -1846,9 +1847,10 @@
               <option value="essai">Essai 30 jours</option>
               <option value="mensuel">Mensuel (10 €/mois)</option>
               <option value="annuel">Annuel (100 €/an)</option>
-              <option value="a_vie">Licence à vie (200 €)</option>
+              <option value="deux_ans">2 ans (168 €)</option>
+              <option value="trois_ans">3 ans (200 €)</option>
               <option value="offert">Offert</option>
-              <optgroup label="Anciens plans"><option value="gratuit">gratuit</option><option value="abonnement">abonnement</option><option value="pro">pro</option><option value="starter">starter</option><option value="lifetime">lifetime</option></optgroup>
+              <optgroup label="Anciens plans"><option value="a_vie">Licence à vie (plus vendue)</option><option value="gratuit">gratuit</option><option value="abonnement">abonnement</option><option value="pro">pro</option><option value="starter">starter</option><option value="lifetime">lifetime</option></optgroup>
             </select>
           </div>
           <div class="form-group"><label>Limite membres (0 = illimité)</label><input type="number" id="sa-limit" value="0" min="0"></div>

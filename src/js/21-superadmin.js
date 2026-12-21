@@ -77,17 +77,19 @@ async function rSuperAdmin() {
   var mensuels = SA_ALL_ASSOC.filter(function(a){return a.plan==='mensuel'&&stripeOk(a);}).length;
   var annuels  = SA_ALL_ASSOC.filter(function(a){return a.plan==='annuel'&&stripeOk(a);}).length;
   var lifetimes= nbPlan('a_vie');
+  var deuxAns  = SA_ALL_ASSOC.filter(function(a){return a.plan==='deux_ans'&&stripeOk(a);}).length;
+  var troisAns = SA_ALL_ASSOC.filter(function(a){return a.plan==='trois_ans'&&stripeOk(a);}).length;
   var essais   = nbPlan('essai'), offerts = nbPlan('offert');
   var anciens  = SA_ALL_ASSOC.filter(function(a){return ['gratuit','abonnement','pro','starter','lifetime'].indexOf(a.plan||'gratuit')>=0;}).length;
   var totalMembres = Object.values(mCount).reduce(function(s,n){return s+n;},0);
-  var revMensuel = mensuels * NK_OFFRES.mensuel.prix + annuels * NK_OFFRES.annuel.prix / 12;
+  var revMensuel = mensuels * NK_OFFRES.mensuel.prix + annuels * NK_OFFRES.annuel.prix / 12 + deuxAns * NK_OFFRES.deux_ans.prix / 24 + troisAns * NK_OFFRES.trois_ans.prix / 36;
   var bientot = SA_ALL_ASSOC.filter(function(a){var e=nkAboEtat(a);return e.statut==='bientot'||e.statut==='grace';}).length;
 
   // ── Stats cards ──────────────────────────────────────────────────
   sH('sa-stats',
     '<div class="stat-card yellow"><div class="stat-label">Associations totales</div><div class="stat-val">'+total+'</div></div>'+
     '<div class="stat-card green"><div class="stat-label">Membres totaux</div><div class="stat-val">'+totalMembres+'</div></div>'+
-    '<div class="stat-card blue"><div class="stat-label">Clients payants</div><div class="stat-val">'+(mensuels+annuels+lifetimes)+'</div></div>'+
+    '<div class="stat-card blue"><div class="stat-label">Clients payants</div><div class="stat-val">'+(mensuels+annuels+deuxAns+troisAns+lifetimes)+'</div></div>'+
     '<div class="stat-card green"><div class="stat-label">Revenu mensuel récurrent</div><div class="stat-val">'+fmt(revMensuel)+' €</div></div>'+
     '<div class="stat-card yellow"><div class="stat-label">Fin dans 7 j / en grâce</div><div class="stat-val">'+bientot+'</div></div>'
   );
@@ -97,7 +99,9 @@ async function rSuperAdmin() {
     '<div style="display:flex;flex-direction:column;gap:8px;font-size:13px">'+
     '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span>Mensuel × '+mensuels+'</span><span style="color:var(--green)">'+fmt(mensuels*NK_OFFRES.mensuel.prix)+' €/mois</span></div>'+
     '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span>Annuel × '+annuels+'</span><span style="color:var(--green)">'+fmt(annuels*NK_OFFRES.annuel.prix/12)+' €/mois</span></div>'+
-    '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span>À vie × '+lifetimes+'</span><span style="color:var(--text3)">Ponctuel</span></div>'+
+    '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span>2 ans × '+deuxAns+'</span><span style="color:var(--green)">'+fmt(deuxAns*NK_OFFRES.deux_ans.prix/24)+' €/mois</span></div>'+
+    '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span>3 ans × '+troisAns+'</span><span style="color:var(--green)">'+fmt(troisAns*NK_OFFRES.trois_ans.prix/36)+' €/mois</span></div>'+
+    (lifetimes?'<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span>À vie (ancienne offre) × '+lifetimes+'</span><span style="color:var(--text3)">Ponctuel</span></div>':'')+
     '<div style="display:flex;justify-content:space-between;padding:10px 0;font-weight:700"><span>Total mensuel</span><span style="color:var(--accent-ink);font-size:18px">'+fmt(revMensuel)+' €</span></div>'+
     '</div>'
   );
@@ -107,7 +111,9 @@ async function rSuperAdmin() {
     {label:'Essai', count:essais, color:'var(--yellow)'},
     {label:'Mensuel', count:nbPlan('mensuel'), color:'var(--accent)'},
     {label:'Annuel', count:nbPlan('annuel'), color:'var(--green)'},
-    {label:'À vie', count:lifetimes, color:'#9b72e8'},
+    {label:'2 ans', count:nbPlan('deux_ans'), color:'#9b72e8'},
+    {label:'3 ans', count:nbPlan('trois_ans'), color:'#6d28d9'},
+    {label:'À vie (ancienne offre)', count:lifetimes, color:'var(--text2)'},
     {label:'Offert', count:offerts, color:'var(--blue)'},
     {label:'Anciens plans (sans limite)', count:anciens, color:'var(--text3)'}
   ];
@@ -282,7 +288,7 @@ async function saveSAAssoc() {
 // Badge d'abonnement (liste des associations) : offre + état de la date de fin
 function saPlanBadge(a){
   var p=a.plan||'gratuit',e=nkAboEtat(a);
-  var cl=p==='a_vie'||p==='lifetime'?'badge-purple':p==='mensuel'||p==='annuel'?'badge-blue':p==='essai'?'badge-yellow':p==='offert'?'badge-green':'badge-gray';
+  var cl=p==='a_vie'||p==='lifetime'?'badge-purple':p==='mensuel'||p==='annuel'||p==='deux_ans'||p==='trois_ans'?'badge-blue':p==='essai'?'badge-yellow':p==='offert'?'badge-green':'badge-gray';
   var suite=e.statut==='lecture'?' · lecture seule':e.statut==='grace'?' · grâce':e.statut==='bientot'?' · '+e.jours+' j':'';
   return '<span class="badge '+cl+'">'+esc(NK_PLAN_LIB[p]||p)+suite+'</span>';
 }

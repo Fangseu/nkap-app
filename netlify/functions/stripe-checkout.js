@@ -1,6 +1,6 @@
 // ================================================================
 // Nkap. — Page de paiement Stripe pour l'abonnement d'une association
-// POST { action:"payer", association_id, offre: mensuel|annuel|a_vie }
+// POST { action:"payer", association_id, offre: mensuel|annuel|deux_ans|trois_ans }
 //   → { url } de la page Stripe Checkout (prix fixés ici, jamais par le navigateur)
 // POST { action:"portail", association_id }
 //   → { url } de l'espace client Stripe (carte, factures, résiliation)
@@ -71,7 +71,7 @@ exports.handler = async function (event) {
       allow_promotion_codes: "true",
       success_url: APP + "/?abonnement=ok#app",
       cancel_url: APP + "/?abonnement=annule#app",
-      line_items: { 0: { quantity: 1, price_data: { currency: "eur", unit_amount: o.centimes, product_data: { name: o.nom, description: a.nom }, recurring: o.intervalle ? { interval: o.intervalle } : undefined } } },
+      line_items: { 0: { quantity: 1, price_data: { currency: "eur", unit_amount: o.centimes, product_data: { name: o.nom, description: a.nom }, recurring: o.intervalle ? { interval: o.intervalle, interval_count: o.nombre || 1 } : undefined } } },
     };
     if (a.stripe_customer_id) session.customer = a.stripe_customer_id;
     else {

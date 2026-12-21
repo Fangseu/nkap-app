@@ -133,7 +133,7 @@ function contenuTemplate(template, data) {
         titre: "Rappel de réunion",
         souslitre: "Une réunion est prévue prochainement",
         lignes: ligneCard("Date", data.date) + ligneCard("Heure", data.heure) + ligneLieu(data.lieu),
-        cloture: "Votre présence est importante. À bientôt !",
+        cloture: "Votre présence est importante. À bientôt !<br><br>💳 <b>Vous réglez une cotisation, une tontine ou un autre montant à la réunion ?</b> Déclarez aussi votre paiement dans votre espace Nkap. (onglet Finances) pour que le trésorier le valide : votre situation sera ainsi à jour.",
       };
     case "rappel_reunion_j1":
       return {
@@ -141,7 +141,7 @@ function contenuTemplate(template, data) {
         titre: "Réunion demain !",
         souslitre: "N'oubliez pas la réunion de demain",
         lignes: ligneCard("Date", data.date) + ligneCard("Heure", data.heure) + ligneLieu(data.lieu),
-        cloture: "Votre présence est importante. À bientôt !",
+        cloture: "Votre présence est importante. À bientôt !<br><br>💳 <b>Vous réglez une cotisation, une tontine ou un autre montant à la réunion ?</b> Déclarez aussi votre paiement dans votre espace Nkap. (onglet Finances) pour que le trésorier le valide : votre situation sera ainsi à jour.",
       };
     case "rappel_reunion_h2":
       return {
@@ -150,7 +150,7 @@ function contenuTemplate(template, data) {
         souslitre: "La famille, voici l'adresse de la maison pour ceux qui ne l'ont pas.",
         lignes: ligneCard("Heure", data.heure) + (data.hote ? ligneCard("Chez", data.hote) : "") + ligneLieu(data.lieu),
         itineraire: mapsUrl(data.lieu),
-        cloture: "À tout à l'heure !",
+        cloture: "À tout à l'heure !<br><br>💳 Un paiement à la réunion ? Pensez à le déclarer aussi dans votre espace Nkap. (onglet Finances) pour que le trésorier le valide.",
       };
     case "tour_tontine":
       return {
@@ -292,7 +292,7 @@ function contenuTemplate(template, data) {
         souslitre: esc(data.texte || ""),
         lignes: ligneCard("Association", data.assoc) + ligneCard("Offre actuelle", data.offre) + ligneCard("Date de fin", data.date_fin) +
           ligneCard("Lecture seule à partir du", data.lecture_seule),
-        cloture: "Pour continuer : Configuration → Abonnement. Mensuel 10 €, annuel 100 € (2 mois offerts) ou licence à vie 200 €. Vos données restent toujours consultables et exportables.",
+        cloture: "Pour continuer : Configuration → Abonnement. Mensuel 10 €, annuel 100 €, 2 ans 168 € ou 3 ans 200 € : plus la durée est longue, moins c'est cher. Vos données restent toujours consultables et exportables.",
         bouton: "Choisir une offre →",
       };
     // Compte créé par le bureau avec un mot de passe provisoire (appel serveur uniquement)

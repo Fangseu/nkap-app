@@ -135,7 +135,8 @@ exports.handler = async function () {
         const excuses = new Set((await sbGet("reunion_reponses", `reunion_id=eq.${r.id}&reponse=eq.non&select=membre_id`)).map((x) => x.membre_id));
         await PUSH.envoyerAuxMembres(membres.map((m) => m.id).filter((id) => !excuses.has(id)), (mid) => ({
           title: "🏠 Réunion à " + heure + " — " + assoc.nom,
-          body: mid === r.hote_membre_id ? "C'est chez vous aujourd'hui. Bonne réunion !" : (hote ? "Chez " + hote + " · " : "") + PUSH.court(r.lieu, 90),
+          body: (mid === r.hote_membre_id ? "C'est chez vous aujourd'hui. Bonne réunion !" : (hote ? "Chez " + hote + " · " : "") + PUSH.court(r.lieu, 90)) +
+            " 💳 Un paiement aujourd'hui ? Déclarez-le aussi dans votre espace.",
           url: PUSH.APP + "/?onglet=reunions#app", tag: "reu-" + r.id,
         }));
       } catch (e) { console.warn("[rappel-2h] push :", e.message); }
