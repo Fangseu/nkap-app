@@ -70,7 +70,7 @@
 <h2 id="acces">4. Qui a accès aux données</h2>
 <ul>
   <li><strong>Chaque association ne voit que ses propres données.</strong> Cette séparation est appliquée par la base de données elle-même, pas seulement par l'affichage.</li>
-  <li>Dans une association, chaque rôle (président, trésorier, secrétaire, commissaire aux comptes, membre) n'a accès qu'à ce qui le concerne. Un membre ne voit que sa propre situation et les totaux de l'association.</li>
+  <li>Dans une association, chaque rôle (président, trésorier, secrétaire, commissaire aux comptes, membre) n'a accès qu'à ce qui le concerne. Un membre ne voit que sa propre situation et les totaux de l'association. Exception : pour la Vente Argent, une association peut choisir que ses membres voient qui a déposé et qui a emprunté (avec les montants), puisqu'elle se porte garante des ventes ; ce choix appartient à l'association, qui en informe ses membres.</li>
   <li><strong>L'éditeur n'a pas accès aux comptes d'une association.</strong> Il ne peut les consulter que si le président lui ouvre un accès d'assistance, depuis la Configuration, pour une durée limitée (24 heures à 7 jours). Cet accès peut être coupé à tout moment.</li>
   <li>Une surveillance automatique contrôle la cohérence des comptes (par exemple un solde devenu négatif). Ses alertes indiquent seulement le type de problème et l'association : jamais un montant ni un nom.</li>
   <li>Toutes les opérations sur l'argent sont enregistrées dans un historique consultable par le bureau (qui a fait quoi, et quand). Cet historique ne peut pas être modifié.</li>

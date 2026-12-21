@@ -34,6 +34,8 @@ function chargerConfVA(r){
   E("conf-va-duree-max").value=r.duree_max||12;
   E("conf-va-frais").value=r.frais_pct!=null?r.frais_pct:0;
   E("conf-va-demandes").checked=!!r.demandes_membres;
+  var vd=E("conf-va-vis-detail"),vs=E("conf-va-vis-soldes");
+  if(vd&&vs){vd.checked=!!r.detail_nominatif;vs.checked=!r.detail_nominatif;}
   majConfVA();
 }
 // undefined = pas de formulaire ; false = invalide ; null = pas de règle ; sinon l'objet
@@ -41,10 +43,11 @@ function lireConfVA(){
   if(!E("conf-va-type"))return undefined;
   var type=E("conf-va-type").value;
   var dem=E("conf-va-demandes").checked;
-  if(!type){if(dem)return false;return null;}
+  var det=!!(E("conf-va-vis-detail")&&E("conf-va-vis-detail").checked);
+  if(!type){if(dem)return false;return det?{detail_nominatif:true}:null;}
   var taux=E("conf-va-taux").value,dmax=+E("conf-va-duree-max").value,frais=+(E("conf-va-frais").value||0);
   if(taux===""||+taux<0||!(dmax>=1&&dmax<=120)||frais<0||frais>100)return false;
-  return {type:type,taux:+taux,duree_max:Math.round(dmax),frais_pct:frais,demandes_membres:dem};
+  return {type:type,taux:+taux,duree_max:Math.round(dmax),frais_pct:frais,demandes_membres:dem,detail_nominatif:det};
 }
 function majConfVA(){
   if(!E("conf-va-type"))return;
@@ -54,6 +57,7 @@ function majConfVA(){
   ["conf-va-taux","conf-va-duree-max","conf-va-frais"].forEach(function(id){var x=E(id);if(x)x.disabled=!type;});
   var ex=E("conf-va-exemple");if(!ex)return;
   var r=lireConfVA();
+  if(r&&!r.type){ex.innerHTML="Sans conditions fixées, le trésorier choisit la formule à chaque vente et les membres ne peuvent pas faire de demande. Les membres verront le détail nominatif de la caisse.";return;}
   if(r===null){ex.innerHTML="Sans conditions fixées, le trésorier choisit la formule à chaque vente et les membres ne peuvent pas faire de demande.";return;}
   if(r===false){ex.innerHTML='<span style="color:var(--red)">'+(E("conf-va-demandes").checked&&!type?"Choisissez une formule pour ouvrir les demandes aux membres.":"Vérifiez le taux, la durée (1 à 120 mois) et les frais (0 à 100 %).")+'</span>';return;}
   var d=Math.min(6,r.duree_max),c=vaCalcul(1000,r.type,r.taux,d),f=vaFrais(c.interets,r);
@@ -66,7 +70,9 @@ function majConfVA(){
 // 1. En-tête : mon épargne + ce que je dois · 2. À faire (sommes à confirmer)
 // 3. Quatre actions (Déposer · Retirer · Emprunter · Rembourser) : un seul formulaire ouvert à la fois
 // 4. Mes ventes en cours · 5. Mon activité (toutes les demandes et opérations, par date)
-// 6. Caisse de l'association (totaux seulement, jamais qui a emprunté combien)
+// 6. Caisse de l'association : totaux (RPC va_caisse_totaux) ; détail nominatif seulement si
+//    l'association l'a choisi (regle_va.detail_nominatif). Sans ce choix, la base ne renvoie
+//    au membre que SES lignes de va_depots / va_retraits / va_prets (sql/2026-12-21_va_transparence.sql).
 var VA_VIOLET="#9b72e8";
 function _vaBadge(lib,coul){return '<span style="display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--bg3);background:color-mix(in srgb,'+coul+' 14%,transparent);color:'+coul+';white-space:nowrap">'+lib+'</span>';}
 function _vaTitre(t,extra){return '<div style="display:flex;justify-content:space-between;align-items:center;margin:22px 0 10px"><div style="font-size:12px;font-weight:800;color:var(--text2);text-transform:uppercase;letter-spacing:.6px">'+t+'</div>'+(extra||'')+'</div>';}
@@ -84,16 +90,17 @@ function chargeVAZoneMembre(mid,aid,sym){
     sb.from("va_depots").select("membre_id,montant,date_depot,mois").eq("association_id",aid),                       //0
     sb.from("va_retraits").select("id,membre_id,montant,date_retrait,confirme_par_beneficiaire").eq("association_id",aid), //1
     sb.from("va_prets").select("id,capital,statut,emprunteur_id,interets,net_recu,mensualite,duree_mois,date_octroi,date_echeance,date_remboursement,type_taux,precompte,confirme_par_beneficiaire,date_confirmation").eq("association_id",aid), //2
-    sb.from("va_fond_interets").select("montant,cloture").eq("association_id",aid),                                    //3
+    sb.rpc("va_caisse_totaux",{p_aid:aid}),                                                                            //3 totaux, sans nom
     sb.from("va_demandes_depot").select("*").eq("association_id",aid).eq("membre_id",mid),                             //4
     sb.from("va_demandes_retrait").select("*").eq("association_id",aid).eq("membre_id",mid),                           //5
     sb.from("va_interets_membres").select("*").eq("association_id",aid).eq("membre_id",mid),                           //6
     sb.from("va_demandes_pret").select("*").eq("association_id",aid).eq("membre_id",mid),                              //7
     sb.from("declarations_paiement").select("id,va_pret_id,statut,date_paiement,montant,created_at").eq("association_id",aid).eq("membre_id",mid).eq("type","va_remboursement"), //8
-    regleP                                                                                                             //9
+    regleP,                                                                                                            //9
+    sb.from("membres").select("id,nom,prenom").eq("association_id",aid)                                                //10 (détail nominatif)
   ]).then(function(rs){
     var som=function(l,k){return Math.round((l||[]).reduce(function(s,x){return s+(+x[k]||0);},0)*100)/100;};
-    var deps=L(rs[0]),rets=L(rs[1]),prets=L(rs[2]),fond=L(rs[3]);
+    var deps=L(rs[0]),rets=L(rs[1]),prets=L(rs[2]),tot=(rs[3]&&!rs[3].error&&rs[3].data)||null;
     var dDep=L(rs[4]),dRet=L(rs[5]),intMb=L(rs[6]),dVente=L(rs[7]),dRemb=L(rs[8]),regle=rs[9]||null;
     var mien=function(l,k){return l.filter(function(x){return x[k]===mid;});};
     // Ma situation
@@ -102,11 +109,13 @@ function chargeVAZoneMembre(mid,aid,sym){
     var mesPrets=mien(prets,"emprunteur_id"),mesEnCours=mesPrets.filter(function(p){return p.statut==="en cours";});
     var jeDois=Math.round(mesEnCours.reduce(function(s,p){return s+vaMontantDu(p);},0)*100)/100;
     var prochaine=mesEnCours.map(function(p){return p.date_echeance;}).filter(Boolean).sort()[0];
-    // Caisse
-    var epargne=Math.round((som(deps,"montant")-som(rets,"montant"))*100)/100;
+    // Caisse : totaux calculés par le serveur (le membre ne lit pas forcément toutes les lignes)
     var enCoursAll=prets.filter(function(p){return p.statut==="en cours";});
-    var encours=som(enCoursAll,"capital"),dispo=Math.round((epargne-encours)*100)/100;
-    var intCycle=som(fond.filter(function(f){return !f.cloture;}),"montant");
+    var epargne,encours,dispo,intCycle;
+    if(tot){epargne=+tot.epargne||0;encours=+tot.encours||0;dispo=+tot.dispo||0;intCycle=+tot.interets_cycle||0;}
+    else{epargne=Math.round((som(deps,"montant")-som(rets,"montant"))*100)/100;encours=som(enCoursAll,"capital");dispo=Math.round((epargne-encours)*100)/100;intCycle=0;}
+    var detail=!!(regle&&regle.detail_nominatif)&&(!tot||tot.detail!==false);
+    var noms={};L(rs[10]).forEach(function(m){noms[m.id]=((m.prenom||"")+" "+(m.nom||"")).trim();});
     // Remboursements déclarés en attente, par vente
     var rembAtt={};dRemb.forEach(function(d){if(d.statut==="en_attente"&&d.va_pret_id)rembAtt[d.va_pret_id]=d;});
     var aRembourser=mesEnCours.filter(function(p){return !rembAtt[p.id];});
@@ -212,6 +221,7 @@ function chargeVAZoneMembre(mid,aid,sym){
       '</div><div style="font-size:11px;color:var(--text3);margin-top:8px">Totaux de l\'association. Les intérêts du cycle sont partagés entre les déposants à la clôture.</div>'+
       (ouvert?'<div style="font-size:11px;color:var(--text2);margin-top:6px">Conditions des ventes : <strong>'+esc(VA_FORMULES[regle.type])+'</strong>, '+esc(_vaLibTaux(regle,sym))+', jusqu\'à '+(+regle.duree_max||12)+' mois.</div>':'')+
       '</div>';
+    if(detail)h+=vaDetailCaisseHTML(deps,rets,enCoursAll,noms,sym);
 
     // Après un envoi ou une confirmation, on recharge : le formulaire se referme et la demande apparaît dans « Mon activité »
     window._vaActionOuverte=null;
@@ -220,6 +230,41 @@ function chargeVAZoneMembre(mid,aid,sym){
     console.warn("[VA membre]",e);
     zone.innerHTML='<div class="alert alert-warning" style="font-size:12px">Module Vente Argent non disponible.</div>';
   });
+}
+
+// Détail nominatif de la caisse (seulement si l'association l'a choisi)
+function vaDetailCaisseHTML(deps,rets,enCours,noms,sym){
+  var r2=function(x){return Math.round(x*100)/100;},nm=function(id){return esc(noms[id]||"Membre");};
+  var parM={};
+  deps.forEach(function(d){var o=parM[d.membre_id]=parM[d.membre_id]||{dep:0,ret:0};o.dep+=+d.montant||0;});
+  rets.forEach(function(d){var o=parM[d.membre_id]=parM[d.membre_id]||{dep:0,ret:0};o.ret+=+d.montant||0;});
+  var lignes=Object.keys(parM).map(function(id){var o=parM[id];return {id:id,dep:r2(o.dep),ret:r2(o.ret),sol:r2(o.dep-o.ret)};})
+    .sort(function(a,b){return b.sol-a.sol||String(noms[a.id]||"").localeCompare(String(noms[b.id]||""));});
+  var auj=td(),TH='style="text-align:right;padding:6px 8px;font-size:10.5px;color:var(--text3);font-weight:700;white-space:nowrap"';
+  var TD='style="text-align:right;padding:7px 8px;font-size:12px;white-space:nowrap"';
+  var h=_vaTitre("👥 Détail de la caisse")+
+    '<div style="font-size:11.5px;color:var(--text2);margin:-4px 0 10px">Votre association a choisi la transparence : l\'association se porte garante des ventes, chaque membre peut donc voir qui a déposé et qui a emprunté.</div>';
+  h+='<div style="border:1.5px solid var(--border);border-radius:14px;background:var(--bg2);overflow:hidden;margin-bottom:10px">'+
+    '<div style="padding:10px 12px 4px;font-size:12.5px;font-weight:800;color:'+VA_VIOLET+'">💰 Épargne par membre</div>';
+  if(!lignes.length)h+='<div style="padding:8px 12px 12px;font-size:12px;color:var(--text3)">Aucun dépôt pour le moment.</div>';
+  else h+='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left;padding:6px 8px 6px 12px;font-size:10.5px;color:var(--text3);font-weight:700">Membre</th><th '+TH+'>Déposé</th><th '+TH+'>Retiré</th><th '+TH+'>Épargne</th></tr></thead><tbody>'+
+    lignes.map(function(l){return '<tr style="border-top:1px solid var(--border)"><td style="padding:7px 8px 7px 12px;font-size:12px;font-weight:600">'+nm(l.id)+'</td><td '+TD+'>'+fmt(l.dep)+'</td><td '+TD+'>'+(l.ret?fmt(l.ret):'—')+'</td><td '+TD.replace('font-size:12px','font-size:12px;font-weight:800')+'>'+fmt(l.sol)+' '+sym+'</td></tr>';}).join("")+
+    '</tbody></table></div>';
+  h+='</div>';
+  var ps=enCours.slice().sort(function(a,b){return String(a.date_echeance||"").localeCompare(String(b.date_echeance||""));});
+  h+='<div style="border:1.5px solid var(--border);border-radius:14px;background:var(--bg2);overflow:hidden">'+
+    '<div style="padding:10px 12px 4px;font-size:12.5px;font-weight:800;color:var(--orange)">💸 Ventes en cours</div>';
+  if(!ps.length)h+='<div style="padding:8px 12px 12px;font-size:12px;color:var(--text3)">Aucune vente en cours.</div>';
+  else h+=ps.map(function(p){
+    var retard=p.date_echeance&&p.date_echeance<auj;
+    return '<div style="display:flex;gap:10px;align-items:center;padding:9px 12px;border-top:1px solid var(--border)">'+
+      '<div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:700">'+nm(p.emprunteur_id)+'</div>'+
+      '<div style="font-size:10.5px;color:var(--text3)">Reçue le '+fdD(p.date_octroi)+' · échéance '+fdD(p.date_echeance)+'</div></div>'+
+      '<div style="text-align:right;flex-shrink:0"><div style="font-size:13px;font-weight:800">'+fmt(vaMontantDu(p))+' '+sym+'</div>'+
+      '<div style="font-size:10.5px;color:var(--text3)">vendu '+fmt(p.capital)+' '+sym+'</div>'+
+      '<div style="margin-top:3px">'+(retard?_vaBadge("⚠️ En retard","var(--red)"):_vaBadge("En cours",VA_VIOLET))+'</div></div></div>';
+  }).join("");
+  return h+'</div>';
 }
 
 function vaToutActivite(){

@@ -1321,6 +1321,11 @@
           <div class="form-group"><label>Durée maximum (mois)</label><input type="number" id="conf-va-duree-max" min="1" max="120" value="12" oninput="majConfVA()"></div>
           <div class="form-group"><label>Frais de garantie (% des intérêts)</label><input type="number" id="conf-va-frais" min="0" max="100" step="0.5" value="0" oninput="majConfVA()"></div>
           <div class="form-group" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="conf-va-demandes" style="width:auto" onchange="majConfVA()"> Les membres peuvent demander une vente d'argent depuis leur espace</label></div>
+          <div class="form-group" style="grid-column:1/-1;margin-top:6px"><label style="font-weight:700">Ce que les membres voient de la caisse</label>
+            <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;margin-top:6px;font-weight:400"><input type="radio" name="conf-va-visibilite" id="conf-va-vis-soldes" value="soldes" style="width:auto;margin-top:3px" checked onchange="majConfVA()"> <span><strong>Les totaux seulement</strong> : épargne totale, ventes en cours, disponible. Personne ne voit qui a déposé ou emprunté.</span></label>
+            <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;margin-top:6px;font-weight:400"><input type="radio" name="conf-va-visibilite" id="conf-va-vis-detail" value="detail" style="width:auto;margin-top:3px" onchange="majConfVA()"> <span><strong>Les totaux et le détail nominatif</strong> : chaque membre voit aussi qui a déposé et retiré combien, et qui a emprunté combien, avec l'échéance et les retards.</span></label>
+            <div style="font-size:11.5px;color:var(--text3);margin-top:6px">L'association se porte garante des ventes : certaines préfèrent que chacun sache où va l'argent. C'est un choix de l'association : prévenez vos membres avant d'activer le détail nominatif.</div>
+          </div>
         </div>
         <div id="conf-va-exemple" style="font-size:12.5px;color:var(--text2);margin-top:4px"></div>
         <div class="cfg-save"><button type="button" class="btn btn-primary" onclick="saveConf(this)">💾 Enregistrer</button><span class="cfg-save-msg"></span></div>
