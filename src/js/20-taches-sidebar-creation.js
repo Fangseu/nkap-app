@@ -186,10 +186,11 @@ function ouvrirCreerAssociation(){
   var nom=prompt("Nom de la nouvelle association à créer :");
   if(!nom||!nom.trim())return;
   nom=nom.trim();
+  if(!confirm("En créant « "+nom+" », vous acceptez au nom de cette association les conditions générales d'utilisation de Nkap. (nkap-app.be/cgu.html).\n\nContinuer ?"))return;
   sb.from("utilisateurs").select("prenom,nom").eq("auth_user_id",CU.id).limit(1).then(function(pr){
     var prof=(pr.data&&pr.data[0])||{};
     // création côté base (association + ligne admin en une fois) : l'insertion directe était refusée par les règles RLS
-    sb.rpc("creer_mon_association",{p_nom:nom,p_prenom:prof.prenom||null,p_nom_famille:prof.nom||null,p_nouvelle:true}).then(function(rc){
+    sb.rpc("creer_mon_association",{p_nom:nom,p_prenom:prof.prenom||null,p_nom_famille:prof.nom||null,p_nouvelle:true,p_cgu:NK_CGU_VERSION}).then(function(rc){
       if(rc.error){toastErr("Erreur: "+rc.error.message);return;}
       sb.from("utilisateurs").select("*,associations(*)").eq("auth_user_id",CU.id).eq("association_id",rc.data).single().then(function(ru){
         if(ru.error||!ru.data){toastErr("Association créée, mais impossible de l'ouvrir : reconnectez-vous.");return;}

@@ -49,6 +49,8 @@ fs.copyFileSync(path.join(SRC, "manifest.json"), path.join(DIST, "manifest.json"
 fs.copyFileSync(path.join(SRC, "sw.js"), path.join(DIST, "sw.js"));
 // Page publique « Confidentialité et mentions légales » (/confidentialite.html)
 fs.copyFileSync(path.join(SRC, "confidentialite.html"), path.join(DIST, "confidentialite.html"));
+// Conditions générales d'utilisation (/cgu.html), acceptées à la création d'une association
+fs.copyFileSync(path.join(SRC, "cgu.html"), path.join(DIST, "cgu.html"));
 
 fs.mkdirSync(path.join(DIST, "icons"), { recursive: true });
 for (const f of fs.readdirSync(path.join(SRC, "icons"))) {

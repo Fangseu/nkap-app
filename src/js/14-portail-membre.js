@@ -724,7 +724,7 @@ function renderMembrePortal(m,mid,aid){
     '<div id="mbt-aide" class="mb-tab-panel" style="display:none">'+
     '<div class="card" style="margin-bottom:14px"><div style="font-size:13px;color:var(--text2)">🎬 Des vidéos d’une minute pour utiliser ton espace membre.</div></div>'+
     guideHtml(['membre'])+
-    '<p style="font-size:12px;color:var(--text3);text-align:center;margin-top:14px"><a href="/confidentialite.html" target="_blank" rel="noopener" style="color:inherit">Confidentialité et mentions légales</a> · <a href="mailto:nkap@nkap-app.be" style="color:inherit">nkap@nkap-app.be</a></p>'+
+    '<p style="font-size:12px;color:var(--text3);text-align:center;margin-top:14px"><a href="/confidentialite.html" target="_blank" rel="noopener" style="color:inherit">Confidentialité et mentions légales</a> · <a href="/cgu.html" target="_blank" rel="noopener" style="color:inherit">CGU</a> · <a href="mailto:nkap@nkap-app.be" style="color:inherit">nkap@nkap-app.be</a></p>'+
     '</div>'+
 
     // ── ONGLET : BILANS DE SAISON ──────────────────────────────────

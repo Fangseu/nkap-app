@@ -42,11 +42,14 @@ function chargeD(){
 
 // Fondateur inscrit avec confirmation d'e-mail : son association n'a pas pu être créée à l'inscription
 // (pas encore de session). Le nom a été gardé avec le compte : on la crée à la première connexion.
+// Version des conditions générales (/cgu.html) acceptées à la création d'une association : à changer avec la date de la page.
+var NK_CGU_VERSION="2026-12-22";
+
 function creerAssoEnAttente(){
   var md=(CU&&CU.user_metadata)||{};
   if(!md.nkap_assoc||window._creationAssoFaite) return null;
   window._creationAssoFaite=true;
-  return sb.rpc("creer_mon_association",{p_nom:md.nkap_assoc,p_prenom:md.prenom||null,p_nom_famille:md.nom||null}).then(function(r){
+  return sb.rpc("creer_mon_association",{p_nom:md.nkap_assoc,p_prenom:md.prenom||null,p_nom_famille:md.nom||null,p_cgu:md.nkap_cgu||null}).then(function(r){
     if(r.error){console.warn("[inscription] création de l'association impossible",r.error);return afficherErreurCompte();}
     return chargeD();
   });
@@ -309,10 +312,17 @@ function doRegister(){
     .then(function(ck){
       var pending=!ck.error&&ck.data===true;
       if(!pending&&!asso){btn.innerHTML="Créer mon espace gratuit";btn.disabled=false;showAM("Aucune invitation trouvée pour cet e-mail. Vérifiez qu'il s'agit bien de l'adresse donnée à votre association, ou renseignez le nom de l'association à créer.");return;}
+      // Création d'une association : les conditions générales doivent être acceptées (case obligatoire)
+      var cgu=E("rg-cgu");
+      if(!pending&&!(cgu&&cgu.checked)){
+        btn.innerHTML="Créer mon espace gratuit";btn.disabled=false;
+        var zc=E("rg-cgu-zone");if(zc)zc.style.display="";
+        showAM("Pour créer votre association, cochez la case d'acceptation des conditions générales d'utilisation.");return;
+      }
 
       // Le nom de l'association voyage avec le compte : si l'e-mail doit d'abord être confirmé,
       // l'association est créée à la première connexion (creerAssoEnAttente dans chargeD).
-      var meta=pending?{prenom:prenom,nom:nom}:{nkap_assoc:asso,prenom:prenom,nom:nom};
+      var meta=pending?{prenom:prenom,nom:nom}:{nkap_assoc:asso,nkap_cgu:NK_CGU_VERSION,prenom:prenom,nom:nom};
       sb.auth.signUp({email:emailN,password:pwd,options:{emailRedirectTo:null,data:meta}}).then(function(r){
         if(r.error){
           btn.innerHTML="Créer mon espace gratuit";btn.disabled=false;
@@ -365,7 +375,7 @@ function doRegister(){
         }
         if(!(r.data&&r.data.session)){finInscription();return;}
         CU=r.data.session.user;
-        sb.rpc("creer_mon_association",{p_nom:asso,p_prenom:prenom,p_nom_famille:nom}).then(function(rc){
+        sb.rpc("creer_mon_association",{p_nom:asso,p_prenom:prenom,p_nom_famille:nom,p_cgu:NK_CGU_VERSION}).then(function(rc){
           btn.innerHTML="Créer mon espace gratuit";btn.disabled=false;
           if(rc.error){showAM("Erreur à la création de l'association : "+rc.error.message);return;}
           window._creationAssoFaite=true;
