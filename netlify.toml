@@ -16,8 +16,24 @@
 [functions."sentinelle"]
   schedule = "30 7 * * *"
 
+# Sauvegarde mensuelle par e-mail (président + trésorier) : le 1er à 05:00 UTC, rattrapage les jours 2 à 4
+[functions."sauvegarde-mensuelle"]
+  schedule = "0 5 1-4 * *"
+
 [[headers]]
   for = "/sw.js"
   [headers.values]
     Cache-Control = "no-cache"
     Service-Worker-Allowed = "/"
+
+# Protections du site (test d'intrusion 22/12/2026) : interdit l'affichage de Nkap. dans un cadre
+# d'un autre site (piège à clics), le reniflage de type, et limite les informations transmises.
+# La liste des sources autorisées (Content-Security-Policy complète) est dans la balise <meta> de index.html.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"

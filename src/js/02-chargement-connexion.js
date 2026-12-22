@@ -1,42 +1,75 @@
+// ── Invitations (test d'intrusion 22/12/2026) ─────────────────────────────────
+// Un compte n'est rattaché à une invitation que s'il présente le code secret du lien « Rejoindre »
+// reçu par e-mail (ou par le message du bureau) : sans confirmation d'e-mail, n'importe qui pouvait
+// s'inscrire avec l'adresse d'un invité et prendre sa place. Le code est gardé le temps de l'inscription.
+function _nkInvitationDemande(){
+  try{
+    var p=new URLSearchParams(location.search),code=(p.get("invitation")||"").toLowerCase(),em=(p.get("email")||"").toLowerCase().trim();
+    if(!/^[0-9a-f]{32}$/.test(code))return !!_nkInvitationLue();
+    localStorage.setItem("nk_invitation",JSON.stringify({code:code,email:em,t:Date.now()}));
+    p.delete("invitation");p.delete("email");var q=p.toString();
+    history.replaceState(null,"",location.pathname+(q?"?"+q:"")+location.hash);
+    return true;
+  }catch(e){return false;}
+}
+function _nkInvitationLue(){
+  try{
+    var x=JSON.parse(localStorage.getItem("nk_invitation")||"null");
+    if(!x||!/^[0-9a-f]{32}$/.test(x.code||"")||Date.now()-(x.t||0)>30*864e5){localStorage.removeItem("nk_invitation");return null;}
+    return x;
+  }catch(e){return null;}
+}
+function _nkInvitationOublier(){try{localStorage.removeItem("nk_invitation");}catch(e){}}
+// Écran de connexion ouvert depuis le lien « Rejoindre » : onglet inscription, e-mail pré-rempli
+function _nkInvitationEcran(){
+  var x=_nkInvitationLue();if(!x)return;
+  var lp=E("landing-page");if(lp)lp.style.display="none";
+  aTab(1);
+  var re=E("rg-email");if(re&&x.email)re.value=x.email;
+  var le=E("li-email");if(le&&x.email)le.value=x.email;
+  var am=E("auth-msg");
+  if(am){
+    am.className="";
+    am.style.cssText="background:rgba(26,158,122,.1);border:1px solid rgba(62,207,142,.4);border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:13px;color:var(--text2);line-height:1.45";
+    am.innerHTML="👋 <strong>Bienvenue !</strong> Choisissez votre mot de passe pour rejoindre votre association. Vous avez déjà un compte Nkap. ? Utilisez l'onglet « Se connecter ».";
+    am.classList.remove("hidden");
+  }
+}
+function afficherInvitationAConfirmer(){
+  showSS("app");
+  sH("page-dashboard",
+    '<div style="max-width:500px;margin:60px auto;padding:20px"><div class="card">'+
+    '<div class="card-title">📧 Encore une étape</div>'+
+    '<p style="font-size:14px;color:var(--text2);line-height:1.5;margin-bottom:12px">Une association vous a invité(e) avec l\'adresse <strong>'+esc(CU&&CU.email||"")+'</strong>. Pour la rejoindre, ouvrez le lien <strong>« Rejoindre l\'association »</strong> de l\'e-mail d\'invitation que vous avez reçu (vérifiez vos spams).</p>'+
+    '<p style="font-size:13px;color:var(--text3);margin-bottom:14px">Ce lien personnel protège votre compte : sans lui, quelqu\'un d\'autre pourrait se faire passer pour vous. Vous ne le trouvez plus ? Demandez au bureau de votre association de vous le renvoyer.</p>'+
+    '<button onclick="doLogout()" style="background:none;border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:8px 18px;font-size:13px;cursor:pointer;width:100%">Se déconnecter</button>'+
+    '</div></div>');
+  return "admin";
+}
+
 function chargeD(){
-  // Invitations en attente (même email, pas encore liées) : on les rattache à CHAQUE connexion,
-  // pas seulement quand l'utilisateur n'a aucune association (sinon une 3e asso n'apparaît jamais)
   var em=(CU.email||"").toLowerCase().trim();
-  // égalité stricte (pas ilike : « _ » y est un joker et un admin peut modifier les lignes de son asso)
-  var lier=em?sb.from("utilisateurs").update({auth_user_id:CU.id}).eq("email",em).is("auth_user_id",null).then(function(){},function(){}):Promise.resolve();
+  var inv=_nkInvitationLue();
+  var lier=Promise.resolve();
+  if(inv){
+    lier=sb.rpc("lier_mes_invitations",{p_code:inv.code}).then(function(r){
+      if(r&&!r.error&&r.data>0){_nkInvitationOublier();return;}
+      if(inv.email&&inv.email!==em)toastErr("Ce lien d'invitation est destiné à "+inv.email+" : connectez-vous avec cette adresse.");
+      else _nkInvitationOublier(); // code déjà utilisé ou invitation retirée
+    },function(){});
+  }
   return lier.then(function(){return sb.from("utilisateurs").select("*,associations(*)").eq("auth_user_id",CU.id);}).then(function(res){
     var rows=(res.data||[]).filter(function(r){return r.associations;});
     if(rows.length===1) return routerUtilisateur(rows[0]);
     if(rows.length>1)   return choisirAssociation(rows);
-
-    // Pas trouvé par auth_user_id → chercher par email
-    var email=(CU.email||"").toLowerCase().trim();
-    if(!email) return afficherErreurCompte();
-
-    // Chercher par email — qu'il soit pré-enregistré (auth_user_id null) ou avec un autre auth_user_id
-    return sb.from("utilisateurs").select("*,associations(*)")
-      .ilike("email", email)
-      .then(function(r2){
-        var pending=(r2.data||[]).filter(function(r){return r.associations;});
-        if(!pending.length) return creerAssoEnAttente() || afficherErreurCompte();
-        // Mettre à jour auth_user_id pour tous les enregistrements trouvés
-        var updates=pending.map(function(ud){
-          return sb.from("utilisateurs")
-            .update({auth_user_id:CU.id})
-            .eq("id", ud.id);
-        });
-        return Promise.all(updates).then(function(){
-          return sb.from("utilisateurs").select("*,associations(*)")
-            .eq("auth_user_id",CU.id).then(function(res3){
-              var rows3=(res3.data||[]).filter(function(r){return r.associations;});
-              if(rows3.length===1) return routerUtilisateur(rows3[0]);
-              if(rows3.length>1)   return choisirAssociation(rows3);
-              if(pending.length===1) return routerUtilisateur(pending[0]);
-              if(pending.length>1)   return choisirAssociation(pending);
-              return afficherErreurCompte();
-            });
-        });
-      });
+    if(!em) return afficherErreurCompte();
+    // Aucune association : fondateur dont l'association reste à créer, ou invité sans son lien
+    var asso=creerAssoEnAttente();
+    if(asso) return asso;
+    return sb.rpc("invitation_en_attente",{p_email:em}).then(function(ck){
+      if(ck&&!ck.error&&ck.data===true) return afficherInvitationAConfirmer();
+      return afficherErreurCompte();
+    },function(){return afficherErreurCompte();});
   });
 }
 

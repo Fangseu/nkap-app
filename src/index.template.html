@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: https://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com https://cdn.jsdelivr.net; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://graph.facebook.com https://api.callmebot.com https://cdn.jsdelivr.net https://api.brevo.com https://api.openai.com; worker-src 'self' blob:; manifest-src 'self' blob:; font-src https://fonts.gstatic.com data:;">
-<meta http-equiv="X-Frame-Options" content="DENY">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: https://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.openai.com; worker-src 'self' blob:; manifest-src 'self' blob:; font-src https://fonts.gstatic.com data:; object-src 'none'; base-uri 'self'; form-action 'self';">
 <style>
 /* ── Toast notifications ── */
 #toast-container{position:fixed;top:20px;right:20px;z-index:99999;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:360px}
@@ -1514,6 +1513,12 @@
         <div class="alert alert-info" style="font-size:13px;margin-bottom:16px">
           Vos données vous appartiennent : l'export Excel contient tout, pour vos archives ou pour quitter Nkap. à tout moment. La sauvegarde technique (JSON) sert à restaurer des données dans Nkap.
         </div>
+        <label id="conf-sauv-zone" style="display:none;align-items:flex-start;gap:10px;padding:12px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:12px;margin-bottom:14px;cursor:pointer">
+          <input type="checkbox" id="conf-sauv-mensuelle" onchange="majSauvegardeMensuelle(this)" style="margin-top:3px;width:18px;height:18px;flex-shrink:0">
+          <span><span style="font-size:13px;font-weight:700">💾 Recevoir chaque mois une sauvegarde Excel par e-mail</span><br>
+          <span style="font-size:12px;color:var(--text3)">Le 1er du mois, le président et le trésorier reçoivent le fichier Excel complet de l'association. Une copie hors de l'application, au cas où.</span>
+          <span id="conf-sauv-msg" style="display:block;font-size:12px;margin-top:4px"></span></span>
+        </label>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
           <div style="padding:16px;background:var(--bg3);border-radius:12px;border:1px solid var(--border)">
             <div style="font-size:13px;font-weight:700;margin-bottom:6px">📊 Exporter en Excel</div>
@@ -2159,5 +2164,5 @@
 </div>
 
 </body>
-<script>@@INCLUDE js/50-mobile-raccourcis.js js/51-assistant-ia.js js/52-notifications-push.js js/53-fetes.js js/54-demarrage.js js/55-configuration-onglets.js js/56-historique.js js/57-acces-support.js js/58-abonnement.js js/59-vente-argent-membres.js js/60-mot-de-passe-provisoire.js js/61-enveloppes-versement.js js/62-export-excel.js js/63-acces-provisoires.js js/64-mes-echeances.js@@</script>
+<script>@@INCLUDE js/50-mobile-raccourcis.js js/51-assistant-ia.js js/52-notifications-push.js js/53-fetes.js js/54-demarrage.js js/55-configuration-onglets.js js/56-historique.js js/57-acces-support.js js/58-abonnement.js js/59-vente-argent-membres.js js/60-mot-de-passe-provisoire.js js/61-enveloppes-versement.js js/62-export-excel.js js/63-acces-provisoires.js js/64-mes-echeances.js js/65-photo-membre.js@@</script>
 </html>

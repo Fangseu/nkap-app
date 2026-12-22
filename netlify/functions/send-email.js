@@ -96,12 +96,13 @@ function contenuTemplate(template, data) {
         titre: "Bienvenue" + (data.prenom ? ", " + esc(data.prenom) : "") + " !",
         souslitre: "Tu es membre de l'association <strong>" + esc(data.assoc || "") + "</strong> sur Nkap. Voici comment nous rejoindre :",
         lignes:
-          etape(1, "Ouvre l'application avec le bouton ci-dessous.") +
-          etape(2, "Clique sur <strong>«&nbsp;Créer un compte&nbsp;»</strong> et laisse le champ «&nbsp;Nom de l'association&nbsp;» vide.") +
-          etape(3, "Utilise exactement cette adresse e-mail : <strong>" + esc(data.email || "celle qui a reçu ce message") + "</strong>, puis choisis un mot de passe (8 caractères minimum).") +
+          etape(1, data._lien ? "Touche le bouton <strong>«&nbsp;Rejoindre l'association&nbsp;»</strong> ci-dessous (ce lien est personnel : ne le transfère pas)." : "Ouvre l'application avec le bouton ci-dessous.") +
+          etape(2, data._lien ? "Choisis ton mot de passe (8 caractères minimum). Si tu as déjà un compte Nkap., connecte-toi simplement." : "Clique sur <strong>«&nbsp;Créer un compte&nbsp;»</strong> et laisse le champ «&nbsp;Nom de l'association&nbsp;» vide.") +
+          etape(3, "Utilise exactement cette adresse e-mail : <strong>" + esc(data.email || "celle qui a reçu ce message") + "</strong>.") +
           etape(4, "Accepte les <strong>notifications</strong> quand l'application te les propose. Sur iPhone, ajoute d'abord Nkap. à l'écran d'accueil (bouton Partager → «&nbsp;Sur l'écran d'accueil&nbsp;»)."),
         cloture: "Dans ton espace : ce que tu dois, les prochaines réunions, ton tour de tontine, et la déclaration de tes paiements. Une question ? Adresse-toi au bureau de " + esc(data.assoc || "l'association") + ".",
-        bouton: "Créer mon compte →",
+        bouton: data._lien ? "Rejoindre l'association →" : "Créer mon compte →",
+        lien: data._lien || null,
       };
     case "annexe_pv":
       return {
@@ -339,7 +340,7 @@ function contenuTemplate(template, data) {
 function buildHtml(template, data) {
   data = data || {};
   const c = contenuTemplate(template, data);
-  const appUrl = process.env.APP_URL;
+  const appUrl = c.lien || process.env.APP_URL;
   const bouton = appUrl
     ? `<table cellpadding="0" cellspacing="0" style="margin:24px auto 0"><tr><td style="border-radius:10px;background:${VERT_H1}">
          <a href="${esc(appUrl)}" style="display:inline-block;padding:12px 26px;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;font-family:Arial,sans-serif">${esc(c.bouton || "Ouvrir mon espace →")}</a>
@@ -441,6 +442,23 @@ function emailRemplaceParPush(template, data) {
 
 // Le destinataire (fiche membre ou compte, par e-mail) a-t-il au moins un appareil abonné ?
 // En cas de doute ou d'erreur : false → l'e-mail part (on ne perd jamais un message).
+// Destinataire autorisé + quota du jour (fonction SQL email_autoriser, clé service) ; null si la base ne répond pas
+async function autoriserEnvoi(userId, to, template) {
+  const url = process.env.SUPABASE_URL, cle = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !cle) return null;
+  try {
+    const r = await fetch(url + "/rest/v1/rpc/email_autoriser", {
+      method: "POST",
+      headers: { apikey: cle, Authorization: "Bearer " + cle, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_user: userId, p_to: to, p_template: template || null }),
+    });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch (e) {
+    return null;
+  }
+}
+
 async function aDesNotifications(email) {
   const url = process.env.SUPABASE_URL, cle = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const em = String(email || "").trim().toLowerCase();
@@ -559,11 +577,27 @@ exports.handler = async function (event) {
     return { statusCode: 403, headers, body: JSON.stringify({ success: false, error: "Modèle réservé au serveur" }) };
   }
   if (template === "annexe_pv") return envoyerAnnexePV(user, data || {}, apiKey, headers);
-  if (!to || !subject) {
+  if (typeof to !== "string" || !to || !subject) {
     return { statusCode: 400, headers, body: JSON.stringify({ success: false, error: "Champs 'to' et 'subject' requis" }) };
   }
+  const sujet = String(subject).replace(/[\r\n]+/g, " ").slice(0, 150);
+  const donnees = Object.assign({}, data || {});
+  delete donnees._lien;
+  // Compte connecté (test d'intrusion 22/12/2026) : seulement vers les membres / comptes de SES associations
+  // (ou lui-même), avec un quota par jour ; sinon n'importe qui pouvait envoyer des e-mails « Nkap. » à tout le monde.
+  if (user) {
+    const aut = await autoriserEnvoi(user.id, to, template);
+    if (!aut || !aut.ok) {
+      const raison = (aut && aut.raison) || "indisponible";
+      console.warn("[send-email] refusé :", raison, template);
+      return { statusCode: raison === "quota" ? 429 : 403, headers, body: JSON.stringify({ success: false, error: "Envoi refusé (" + raison + ")" }) };
+    }
+    if (template === "bienvenue" && aut.code && /^[0-9a-f]{32}$/.test(aut.code) && process.env.APP_URL) {
+      donnees._lien = process.env.APP_URL.replace(/\/+$/, "") + "/?invitation=" + aut.code + "&email=" + encodeURIComponent(to.trim().toLowerCase());
+    }
+  }
 
-  if (typeof to === "string" && emailRemplaceParPush(template, data) && (await aDesNotifications(to))) {
+  if (emailRemplaceParPush(template, donnees) && (await aDesNotifications(to))) {
     console.log("[send-email] remplacé par la notification :", template);
     return { statusCode: 200, headers, body: JSON.stringify({ success: true, skipped: "notification" }) };
   }
@@ -576,7 +610,7 @@ exports.handler = async function (event) {
   const senderEmail = fromMatch ? fromMatch[2].trim() : fromRaw.trim();
 
   // Bienvenue : l'adresse à utiliser pour créer le compte = celle qui reçoit l'e-mail
-  const html = buildHtml(template, template === "bienvenue" && typeof to === "string" ? Object.assign({ email: to }, data) : data);
+  const html = buildHtml(template, template === "bienvenue" ? Object.assign({ email: to }, donnees) : donnees);
 
   try {
     const r = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -589,7 +623,7 @@ exports.handler = async function (event) {
       body: JSON.stringify({
         sender: { name: senderName, email: senderEmail },
         to: [{ email: to }],
-        subject,
+        subject: sujet,
         htmlContent: html,
       }),
     });

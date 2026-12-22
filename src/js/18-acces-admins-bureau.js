@@ -103,15 +103,26 @@ function envoyerBienvenue(prenom,email){
 }
 
 function ouvrirModalInvitation(prenom,nom,email,mailEnvoye){
-  var lien=window.location.origin+window.location.pathname;
-  var msg=
-    "Bonjour "+prenom+",\n\n"+
+  var base=window.location.origin+window.location.pathname;
+  // Lien personnel « Rejoindre » : contient le code secret de l'invitation (exigé pour rattacher le compte)
+  function texte(lien,avecCode){
+    return "Bonjour "+prenom+",\n\n"+
     "Votre administrateur vous a donné accès à votre espace membre sur Nkap..\n\n"+
-    "Connectez-vous ici : "+lien+"\n\n"+
-    "1. Cliquez sur \"Créer un compte\"\n"+
-    "2. Utilisez l'email : "+email+"\n"+
-    "3. Choisissez un mot de passe\n\n"+
+    (avecCode?"Ouvrez ce lien personnel (ne le transférez pas) : "+lien+"\n\n"+
+      "1. Choisissez un mot de passe (ou connectez-vous si vous avez déjà un compte)\n"+
+      "2. Utilisez l'email : "+email+"\n\n"
+    :"Connectez-vous ici : "+lien+"\n\n"+
+      "1. Cliquez sur \"Créer un compte\"\n"+
+      "2. Utilisez l'email : "+email+"\n"+
+      "3. Choisissez un mot de passe\n\n")+
     "Vous verrez directement votre tableau de bord personnel.";
+  }
+  var msg=texte(base,false);
+  sb.from("utilisateurs").select("code_invitation").eq("association_id",CA.id).eq("email",email).is("auth_user_id",null).limit(1).then(function(r){
+    var code=r&&!r.error&&r.data&&r.data[0]&&r.data[0].code_invitation;
+    var t=E("inv-msg-txt");
+    if(code&&t)t.value=texte(base+"?invitation="+encodeURIComponent(code)+"&email="+encodeURIComponent(email),true);
+  },function(){});
 
   // Injecter directement sous la liste dans la carte accès membres
   var zone=E("acces-msg-invitation");
@@ -125,12 +136,12 @@ function ouvrirModalInvitation(prenom,nom,email,mailEnvoye){
   zone.innerHTML=
     '<div style="background:var(--bg3);border:1.5px solid var(--accent);border-radius:12px;padding:20px;margin:14px 0">'+
     '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">'+
-    '<div style="font-size:14px;font-weight:700;color:var(--text)">✅ Accès activé — '+prenom+' '+nom+'</div>'+
+    '<div style="font-size:14px;font-weight:700;color:var(--text)">✅ Accès activé — '+esc(prenom)+' '+esc(nom)+'</div>'+
     '<button onclick="E(\'acces-msg-invitation\').innerHTML=\'\'" style="background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;line-height:1">×</button>'+
     '</div>'+
     (mailEnvoye?'<p style="font-size:13px;color:var(--green);margin:0 0 8px">📧 E-mail d\'invitation envoyé à <strong>'+esc(email)+'</strong>.</p>':'')+
     '<p style="font-size:13px;color:var(--text2);margin:0 0 10px">'+(mailEnvoye?'Vous pouvez aussi lui transmettre ce message (WhatsApp, SMS…) :':'Copiez ce message et transmettez-le au membre (WhatsApp, SMS, email…) :')+'</p>'+
-    '<textarea id="inv-msg-txt" readonly style="width:100%;height:200px;font-size:12px;font-family:monospace;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px;color:var(--text);resize:vertical;box-sizing:border-box;line-height:1.6">'+msg+'</textarea>'+
+    '<textarea id="inv-msg-txt" readonly style="width:100%;height:200px;font-size:12px;font-family:monospace;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px;color:var(--text);resize:vertical;box-sizing:border-box;line-height:1.6">'+esc(msg)+'</textarea>'+
     '<button onclick="copierInvitation()" style="margin-top:10px;width:100%;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:11px;font-size:13px;font-weight:700;cursor:pointer">📋 Copier le message</button>'+
     '</div>';
   // Scroll jusqu'à la zone

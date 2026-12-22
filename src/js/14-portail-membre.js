@@ -340,7 +340,7 @@ function renderMembrePortal(m,mid,aid){
   var h=
     // ── PROFIL (toujours visible) ────────────────────────────────
     '<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px;padding:14px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)">'+
-    '<div style="width:50px;height:50px;font-size:17px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;border-radius:50%;font-weight:700;flex-shrink:0">'+m.prenom.slice(0,1)+(m.nom||"").slice(0,1)+'</div>'+
+    (typeof mbAvatarProfilHTML==="function"?mbAvatarProfilHTML(m):'<div style="width:50px;height:50px;font-size:17px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;border-radius:50%;font-weight:700;flex-shrink:0">'+esc((m.prenom||"").slice(0,1)+(m.nom||"").slice(0,1))+'</div>')+
     '<div style="flex:1;min-width:0">'+
     '<div style="font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(m.prenom)+" "+esc(m.nom)+'</div>'+
     '<div style="color:var(--accent-ink);font-size:12px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🏠 Membre de '+esc((CA&&CA.nom)||"mon association")+'</div>'+

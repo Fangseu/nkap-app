@@ -233,6 +233,23 @@ function loadConf(){
   if(typeof chargerConfVA==="function")chargerConfVA(c.regle_va);
   updCycleInfo();
   if(typeof nkAboRendu==="function")nkAboRendu();
+  chargerConfSauvegarde();
+}
+// Sauvegarde mensuelle par e-mail (associations.sauvegarde_mensuelle, envoyée par netlify/functions/sauvegarde-mensuelle.js)
+function chargerConfSauvegarde(){
+  var z=E("conf-sauv-zone"),cb=E("conf-sauv-mensuelle");if(!z||!cb||!CA)return;
+  if(CA.sauvegarde_mensuelle===undefined){z.style.display="none";return;}
+  z.style.display="flex";cb.checked=CA.sauvegarde_mensuelle!==false;if(E("conf-sauv-msg"))E("conf-sauv-msg").textContent="";
+}
+function majSauvegardeMensuelle(cb){
+  var msg=E("conf-sauv-msg"),v=!!cb.checked;
+  if(typeof _estLectureSeule==="function"&&_estLectureSeule()){cb.checked=!v;if(msg){msg.style.color="var(--red)";msg.textContent=typeof _msgLectureSeule==="function"?_msgLectureSeule():"Lecture seule";}return;}
+  cb.disabled=true;if(msg){msg.style.color="var(--text3)";msg.textContent="Enregistrement…";}
+  sb.from("associations").update({sauvegarde_mensuelle:v}).eq("id",CA.id).select("id").then(function(r){
+    cb.disabled=false;
+    if(r.error||!r.data||!r.data.length){cb.checked=!v;if(msg){msg.style.color="var(--red)";msg.textContent="Non enregistré"+(r.error?" : "+r.error.message:" (droits insuffisants)");}return;}
+    CA.sauvegarde_mensuelle=v;if(msg){msg.style.color="var(--green)";msg.textContent=v?"✅ Activée : prochain envoi le 1er du mois":"Désactivée";}
+  },function(e){cb.disabled=false;cb.checked=!v;if(msg){msg.style.color="var(--red)";msg.textContent="Erreur réseau";}});
 }
 // Règle « augmentation annuelle du fonds d'adhésion » (associations.regle_adhesion, appliquée par rappels-quotidiens)
 function chargerConfAdhesion(r){

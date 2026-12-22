@@ -318,15 +318,15 @@ function podiumH(classement,nomFn,fmtFn,saisonLbl,moiId){
   return h+'</div>';
 }
 function mNm(id){var m=MC.find(function(x){return x.id===id;});return m?(m.prenom+" "+m.nom):"?";}
-function mIn(id){var m=MC.find(function(x){return x.id===id;});return m?(m.prenom[0]+m.nom[0]).toUpperCase():"??";}
+function mIn(id){var m=MC.find(function(x){return x.id===id;});return m?esc(((m.prenom||"?")[0]+(m.nom||"?")[0]).toUpperCase()):"??";}
 function avEl(id){
   var m=MC.find(function(x){return x.id===id;});
-  if(m&&m.photo_url){
-    return '<div class="avatar '+mCol(id)+'" style="overflow:hidden;padding:0"><img src="'+m.photo_url+'" style="width:100%;height:100%;object-fit:cover" onerror="this.parentNode.innerHTML=\''+mIn(id)+'\'"></div>';
+  if(m&&/^https:\/\/[^"'<>\s]+$/.test(String(m.photo_url||""))){
+    return '<div class="avatar '+mCol(id)+'" style="overflow:hidden;padding:0"><img src="'+esc(m.photo_url)+'" style="width:100%;height:100%;object-fit:cover" onerror="this.parentNode.innerHTML=\''+mIn(id)+'\'"></div>';
   }
   return '<div class="avatar '+mCol(id)+'">'+mIn(id)+'</div>';
 }
-function mChip(id){return '<div class="member-row">'+avEl(id)+'<span>'+mNm(id)+'</span></div>';}
+function mChip(id){return '<div class="member-row">'+avEl(id)+'<span>'+esc(mNm(id))+'</span></div>';}
 function E(id){return document.getElementById(id);}
 function sH(id,h){var e=E(id);if(e)e.innerHTML=h;}
 function gV(id){var e=E(id);return e?e.value.trim():"";}
@@ -713,14 +713,17 @@ window.addEventListener("DOMContentLoaded",function(){
   if(col)col.addEventListener("input",function(ev){var h=E("cf-col-hex");if(h)h.value=ev.target.value;nkPalette(ev.target.value);});
   // Only auto-init if coming back from app (hash set) or no landing page
   var lp0=E("landing-page");
-  if(!lp0 || window.location.hash==='#app' || window.location.hash==='#reset-password' || _nkRetourAuth()){
+  var invit=(typeof _nkInvitationDemande==="function")&&_nkInvitationDemande();
+  if(!lp0 || invit || window.location.hash==='#app' || window.location.hash==='#reset-password' || _nkRetourAuth()){
     initSB(SB_URL,SB_KEY);
   }
 });
 function loadSBScript(cb){
   if(window.supabase){cb();return;}
   var s=document.createElement("script");
-  s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+  // Bibliothèque hébergée sur nkap-app.be (version figée, identique au paquet npm officiel) :
+  // un site externe compromis ne peut plus injecter de code dans l'application (test d'intrusion 22/12/2026)
+  s.src="/vendor/supabase-js-2.121.0.js";
   s.onload=cb;s.onerror=function(){showSS("setup");};
   document.head.appendChild(s);
 }
@@ -812,7 +815,7 @@ function initSB(url,key){
         // Connexion lancée depuis la page d'accueil : on reste sur l'accueil (pas d'ancien écran de connexion)
         var c=window._lpLogin;window._lpLogin=null;lpSignIn(c);
       }
-      else{showSS("auth");}
+      else{showSS("auth");if(typeof _nkInvitationEcran==="function")_nkInvitationEcran();}
     }).catch(function(){showSS("setup");});
     sb.auth.onAuthStateChange(function(event,session){
       if(event==="PASSWORD_RECOVERY"){

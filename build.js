@@ -69,7 +69,8 @@ if (fs.existsSync(promoSrc)) {
 }
 
 // Médias copiés tels quels : guide vidéo (videos/guide) et page d'accueil (landing : vidéo de présentation, captures, logo)
-for (const dir of ["videos", "landing"]) {
+// vendor : bibliothèque Supabase hébergée sur le site (version figée, plus de CDN externe)
+for (const dir of ["videos", "landing", "vendor"]) {
   const src = path.join(SRC, dir);
   if (fs.existsSync(src)) fs.cpSync(src, path.join(DIST, dir), { recursive: true, filter: f => !f.endsWith(".html") });
 }
