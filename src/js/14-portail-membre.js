@@ -4,8 +4,35 @@ function updSBMembre(ud){
   if(E("mb-name"))E("mb-name").textContent=nom;
   if(E("mb-nameblock"))E("mb-nameblock").style.display="block";
 }
+// En-tête de l'espace membre : logo + nom de l'association où l'on se trouve,
+// bouton « Changer » si le compte appartient à plusieurs associations (22/12/2026).
+function majEnteteAssoMembre(){
+  if(!CA)return;
+  var nomA=CA.nom||"Mon association";
+  var n=E("mb-asso-nom");if(n){n.textContent=nomA;n.title=nomA;}
+  var s=E("mb-asso-sous");if(s)s.style.display="";
+  var lg=E("mb-asso-logo");
+  if(lg){
+    var url=String(CA.logo_url||"");
+    var ok=/^data:image\//i.test(url)||/^https:\/\//i.test(url);
+    var ini=nomA.split(/\s+/).filter(Boolean).slice(0,2).map(function(w){return w.charAt(0);}).join("").toUpperCase();
+    lg.innerHTML=ok?'<img src="'+esc(url)+'" alt="" style="width:100%;height:100%;object-fit:cover">':esc(ini||"?");
+    if(ok){var im=lg.querySelector("img");if(im)im.onerror=function(){lg.textContent=ini||"?";};}
+    lg.style.background=ok?"#fff":"var(--accent)";
+    lg.style.display="flex";
+  }
+  var bt=E("mb-asso-changer");
+  if(bt&&CU){
+    bt.style.display="none";
+    sb.from("utilisateurs").select("association_id,associations(id)").eq("auth_user_id",CU.id).then(function(r){
+      var ids={};(r.data||[]).forEach(function(x){if(x.associations)ids[x.association_id]=1;});
+      bt.style.display=Object.keys(ids).length>1?"":"none";
+    });
+  }
+}
 function chargeMembrePortal(ud){
   showSS("membre");
+  majEnteteAssoMembre();
   var aid=CA.id;
   var membreEmail=(ud.email||CU.email||"").toLowerCase();
   return sb.from("membres").select("*").eq("association_id",aid).then(function(r){
@@ -316,6 +343,7 @@ function renderMembrePortal(m,mid,aid){
     '<div style="width:50px;height:50px;font-size:17px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;border-radius:50%;font-weight:700;flex-shrink:0">'+m.prenom.slice(0,1)+(m.nom||"").slice(0,1)+'</div>'+
     '<div style="flex:1;min-width:0">'+
     '<div style="font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(m.prenom)+" "+esc(m.nom)+'</div>'+
+    '<div style="color:var(--accent-ink);font-size:12px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🏠 Membre de '+esc((CA&&CA.nom)||"mon association")+'</div>'+
     '<div style="color:var(--text2);font-size:12px;margin-top:2px">'+(m.email||CU.email||"")+(m.tel?' · '+m.tel:"")+'</div>'+
     '<div style="margin-top:5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+
     '<span class="badge '+(m.statut==="actif"?"badge-green":"badge-gray")+'">'+(m.statut==="actif"?"Actif":"Inactif")+'</span>'+

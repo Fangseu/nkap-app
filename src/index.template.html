@@ -1972,10 +1972,18 @@
 <!-- ======================== ESPACE MEMBRE ======================== -->
 <div id="screen-membre">
   <div class="mb-topbar">
-    <div style="display:flex;align-items:center;gap:12px">
+    <div style="display:flex;align-items:center;gap:12px;min-width:0">
       <div style="font-family:'Sora',sans-serif;font-size:20px;color:var(--accent-ink)">Nkap.</div>
-      <div style="width:1px;height:20px;background:var(--border)"></div>
-      <div style="font-size:13px;color:var(--text2)">Espace Membre</div>
+      <div style="width:1px;height:20px;background:var(--border);flex-shrink:0"></div>
+      <!-- Association où se trouve le membre (logo + nom), « Changer » s'il en a plusieurs : rempli par majEnteteAssoMembre() -->
+      <div id="mb-asso" style="display:flex;align-items:center;gap:8px;min-width:0">
+        <div id="mb-asso-logo" style="display:none;width:30px;height:30px;border-radius:50%;flex-shrink:0;overflow:hidden;background:var(--accent);color:var(--on-accent);align-items:center;justify-content:center;font-size:11px;font-weight:700"></div>
+        <div style="min-width:0">
+          <div id="mb-asso-nom" style="font-size:13px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px">Espace Membre</div>
+          <div id="mb-asso-sous" style="display:none;font-size:11px;color:var(--text3)">Espace membre</div>
+        </div>
+        <button id="mb-asso-changer" onclick="changerAssociation()" title="Passer à une autre de mes associations" style="display:none;flex-shrink:0;background:var(--accent-light);border:1px solid var(--border);color:var(--accent-ink);border-radius:8px;padding:4px 9px;font-size:11px;font-weight:600;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif">⇄ Changer</button>
+      </div>
     </div>
     <div style="display:flex;align-items:center;gap:10px">
       <div id="mb-avatar" style="width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700"></div>
