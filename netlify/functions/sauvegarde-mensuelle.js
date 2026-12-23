@@ -133,4 +133,4 @@ exports.handler = async function () {
   return { statusCode: 200, body: bilan };
 };
 
-exports._test = { preparer, htmlEmail, nomFichier, lireTable };
+exports._test = { preparer, htmlEmail, nomFichier, lireTable, envoyer };

@@ -115,6 +115,9 @@ function analyser({ assocs, corrections, appels, memoire, maintenant }) {
     if ((a.fonds_negatifs || []).length) rouges.push({
       cle: "negatif:" + a.id + ":fonds", assoc: a.nom, titre: "Fonds d'adhésion négatif (" + a.fonds_negatifs.length + " membre" + (a.fonds_negatifs.length > 1 ? "s" : "") + ")",
       detail: "Montants et noms non communiqués (vie privée de l'association). On regarde le détail ensemble.",
+      // Depuis le 23/12/2026 le membre voit ce négatif comme une dette à régulariser : une fois signalé,
+      // on ne le renvoie que s'il s'aggrave (niveau = total des négatifs, gardé en mémoire, jamais envoyé)
+      niveau: Math.round(a.fonds_negatifs.reduce((s, f) => s - Number(f.solde || 0), 0) * 100) / 100,
     });
     // Suppressions / modifications de montants ≥ seuil en 24 h
     const corr = test ? [] : (parAssoc[a.id] || []);
@@ -154,6 +157,7 @@ function analyser({ assocs, corrections, appels, memoire, maintenant }) {
 function aEnvoyer(items, memoire, maintenant) {
   return items.filter((it) => {
     const m = memoire["alerte:" + it.cle];
+    if (m && it.niveau != null && m.niveau != null) return it.niveau > Number(m.niveau) + 0.005; // seulement si ça s'aggrave
     return !m || new Date(maintenant).getTime() - new Date(m.dernier_envoi).getTime() >= RAPPEL_JOURS * JOUR;
   });
 }
@@ -268,7 +272,7 @@ async function executer({ dry } = {}) {
   const ecrire = [];
   if (envoye) rougesNeufs.concat(lundi ? [] : orangesNeufs).forEach((it) => {
     const m = memoire["alerte:" + it.cle];
-    ecrire.push({ cle: "alerte:" + it.cle, valeur: { premiere: m ? m.premiere : maintenant, dernier_envoi: maintenant, titre: it.titre, assoc: it.assoc } });
+    ecrire.push({ cle: "alerte:" + it.cle, valeur: { premiere: m ? m.premiere : maintenant, dernier_envoi: maintenant, titre: it.titre, assoc: it.assoc, niveau: it.niveau } });
   });
   if (lundi && envoye) oranges.forEach((it) => { if (!memoire["alerte:" + it.cle]) ecrire.push({ cle: "alerte:" + it.cle, valeur: { premiere: maintenant, dernier_envoi: maintenant, titre: it.titre, assoc: it.assoc } }); });
   await memoriser(ecrire);

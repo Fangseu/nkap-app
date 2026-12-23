@@ -137,6 +137,8 @@ function ouvrirMiniDecl(itemId, table, montant, type, motif, membreId, assocId){
     };
     // Fonds d'adhésion dû : la validation marquera cette ligne payée (valider_declaration)
     if(table==="adhesions")ligne.adhesion_id=itemId;
+    // Régularisation d'un fonds d'adhésion négatif : crédite le fonds sans marquer d'autre adhésion payée
+    if(table==="fonds_regul")ligne.regularisation=true;
     sb.from("declarations_paiement").insert(ligne).then(function(r){
       if(r.error){btn.disabled=false;btn.textContent="✓ Envoyer à l'admin";msgEl.className="al al-e";msgEl.textContent="Erreur : "+r.error.message;msgEl.classList.remove("hidden");return;}
       form.remove();
@@ -286,6 +288,7 @@ function buildDeclZone(mid, aid, sym, cots, tCots){
     adhImp.forEach(function(x){
       opts+='<option value="adhesion:'+x.id+':'+x.montant+'">'+esc(x.note||("Fonds d'adhésion "+(x.annee||"")))+' — '+x.montant+' '+sym+'</option>';
     });
+    if(soldeAdh<-0.005){var _reg=+(-soldeAdh).toFixed(2);opts+='<option value="adhesion:regul:'+_reg+'">Régulariser mon fonds d\'adhésion négatif — '+_reg+' '+sym+'</option>';}
     opts+='<option value="adhesion::0">Versement fond adhésion (montant libre)</option>';
     opts+='</optgroup>';
 
@@ -400,6 +403,7 @@ function soumettreDeclaration(mid, aid){
   };
 
   // Fonds d'adhésion dû choisi dans la liste : la validation marquera cette ligne payée
+  if(typeLabel==="adhesion"&&itemId==="regul"){payload.regularisation=true;itemId=null;}
   if(typeLabel==="adhesion"&&itemId)payload.adhesion_id=itemId;
   // Remboursement d'un prêt sur la caisse des primes : la validation clôture ce prêt
   if(typeLabel==="pret_tontine"&&itemId)payload.tontine_pret_id=itemId;

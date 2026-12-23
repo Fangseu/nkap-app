@@ -123,6 +123,8 @@ function chargeMembrePortal(ud){
         primesEnch:(rs[27]&&rs[27].data)||[],
         pretsEnch:(rs[28]&&rs[28].data)||[]
       };
+      // Fonds d'adhésion négatif = dette du membre envers le groupe, à régulariser (23/12/2026)
+      if((+window._mbData.soldeAdh||0)<-0.005)window._mbData.adhImp.push({id:"",montant:+(-window._mbData.soldeAdh).toFixed(2),note:"Solde négatif de votre fonds d'adhésion (à régulariser, en une ou plusieurs fois)",_regul:true});
       // Bénéficiaires tontine — ce mois / mois prochain (même calcul que le dashboard admin)
       (function(){
         var dNow=new Date(),dNext=new Date(dNow.getFullYear(),dNow.getMonth()+1,1);
@@ -438,7 +440,7 @@ function renderMembrePortal(m,mid,aid){
           '<div style="flex:1">'+esc(motif)+'</div>'+
           '<div style="display:flex;align-items:center;gap:6px"><span style="font-weight:500">'+fmtM(x.montant)+'</span>'+
           '<span class="badge badge-red">Impayé</span>'+
-          '<button class="mb-decl-btn" data-id="'+esc(x.id)+'" data-table="adhesions" data-montant="'+(+x.montant||0)+'" data-type="adhesion" data-motif="'+esc(motif)+'" style="background:rgba(245,200,66,.12);border:1px solid rgba(26,158,122,.3);color:var(--accent-ink);border-radius:5px;padding:3px 8px;font-size:10px;font-weight:600;cursor:pointer">💳 Payer</button>'+
+          '<button class="mb-decl-btn" data-id="'+esc(x.id)+'" data-table="'+(x._regul?"fonds_regul":"adhesions")+'" data-montant="'+(+x.montant||0)+'" data-type="adhesion" data-motif="'+esc(motif)+'" style="background:rgba(245,200,66,.12);border:1px solid rgba(26,158,122,.3);color:var(--accent-ink);border-radius:5px;padding:3px 8px;font-size:10px;font-weight:600;cursor:pointer">💳 Payer</button>'+
           '</div></div>';
       }).join('')+'</div>':'')+
     '<div class="card" style="margin-bottom:14px"><div class="card-title">⚠️ Retards & Amendes</div>'+

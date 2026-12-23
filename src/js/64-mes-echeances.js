@@ -67,11 +67,12 @@ function _echCharger(force){
       sb.from("va_prets").select("id,association_id,emprunteur_id,capital,interets,type_taux,precompte,date_echeance,statut").in("emprunteur_id",mids).neq("statut","rembourse"), //9
       sb.from("tontine_prets_primes").select("id,association_id,membre_id,montant,interets,date_echeance,statut").in("membre_id",mids).eq("statut","en_cours"), //10
       sb.from("reunions").select("id,association_id,titre,date_reunion,lieu,heure_debut,hote_membre_id").in("association_id",aids).gte("date_reunion",t).order("date_reunion",{ascending:true}), //11
-      sb.from("reunion_reponses").select("reunion_id,membre_id,reponse").in("membre_id",mids) //12
+      sb.from("reunion_reponses").select("reunion_id,membre_id,reponse").in("membre_id",mids), //12
+      sb.from("fonds_adhesion").select("association_id,membre_id,solde").in("membre_id",mids).lt("solde",-0.005) //13 fonds négatif = dette
     ]).then(function(r){
       var L=function(i){return (r[i]&&!r[i].error&&r[i].data)||[];};
       _ech.D={assos:assos,items:_echConstruire(assos,{
-        cots:L(0),rets:L(1),ams:L(2),rembs:L(3),tCots:L(4),tTir:L(5),tDist:L(6),proj:L(7),adh:L(8),va:L(9),tpp:L(10),reus:L(11),reps:L(12)
+        cots:L(0),rets:L(1),ams:L(2),rembs:L(3),tCots:L(4),tTir:L(5),tDist:L(6),proj:L(7),adh:L(8),va:L(9),tpp:L(10),reus:L(11),reps:L(12),fneg:L(13)
       })};
       _ech.D.erreurs=r.filter(function(x){return x&&x.error;}).length;
       _ech.quand=Date.now();
@@ -95,6 +96,7 @@ function _echConstruire(assos,d){
   d.rets.forEach(function(x){add({aid:x.association_id,date:x.date_infraction,etat:"du",sens:"payer",ico:"⏰",lbl:"Retard du "+fdD(x.date_infraction),montant:+x.montant||0,dette:true,onglet:"finances"});});
   d.ams.forEach(function(x){add({aid:x.association_id,date:x.date_infraction,etat:"du",sens:"payer",ico:"⚖️",lbl:"Amende"+(x.date_infraction?" du "+fdD(x.date_infraction):""),det:x.motif||"",montant:+x.montant||0,dette:true,onglet:"finances"});});
   d.adh.forEach(function(x){add({aid:x.association_id,date:null,etat:"du",sens:"payer",ico:"🏛️",lbl:"Fonds d'adhésion"+(x.annee?" "+x.annee:""),det:x.note||"",montant:+x.montant||0,dette:true,onglet:"finances"});});
+  (d.fneg||[]).forEach(function(x){add({aid:x.association_id,date:null,etat:"du",sens:"payer",ico:"🏛️",lbl:"Fonds d'adhésion négatif",det:"À régulariser",montant:+(-x.solde).toFixed(2),dette:true,onglet:"finances"});});
   d.rembs.forEach(function(x){
     add({aid:x.association_id,date:x.echeance,etat:x.echeance&&x.echeance<t?"retard":"avenir",sens:"payer",ico:"✉️",lbl:"Remboursement d'enveloppe",montant:+x.montant||0,dette:true,onglet:"finances"});
   });

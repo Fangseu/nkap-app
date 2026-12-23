@@ -32,6 +32,8 @@ function chargerTaches(force){
     distrib:rows(sb.from("tontine_distributions").select("tirage_id").eq("association_id",aid).eq("mois_calendrier",curYM).eq("statut","verse")),
     deleg:rows(sb.from("delegations_bureau").select("id,date_fin").eq("association_id",aid).gte("date_fin",t).lte("date_fin",dans3)),
     // Tontine aux enchères : prêts sur la caisse des primes dont l'échéance est passée
+    // Fonds d'adhésion négatifs : dettes de membres à régulariser
+    fneg:n(sb.from("fonds_adhesion").select("id",{count:"exact",head:true}).eq("association_id",aid).lt("solde",-0.005)),
     pretsRetard:rows(sb.from("tontine_prets_primes").select("id,tontine_id").eq("association_id",aid).eq("statut","en_cours").lt("date_echeance",t))
   };
   var keys=Object.keys(Q);
@@ -50,6 +52,7 @@ function chargerTaches(force){
       add(v.decl,'💳','Paiement(s) déclaré(s) par des membres à valider','mon-compte','urgent');
       add(v.vaDep+v.vaRet,'💰','Demande(s) Vente Argent (dépôt / retrait) à traiter','mon-compte','urgent');
       add(v.vaPret,'💸',"Demande(s) de vente d'argent à accorder",'vente-prets','urgent');
+      add(v.fneg,'🏛️',"Membre(s) avec un fonds d'adhésion négatif à régulariser",'adhesion-fonds');
       add(v.pretsRetard.length,'🏦','Prêt(s) tontine (caisse des primes) en retard de remboursement','tontine-calendrier','urgent',function(){window._tontineId=v.pretsRetard[0].tontine_id;});
     }
     add(gains,'🎰','Gain(s) de tontine du mois à verser','tontine-cotisations','urgent',function(){window._tCotMois=curYM;});

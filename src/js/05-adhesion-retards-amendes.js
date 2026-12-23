@@ -20,11 +20,15 @@ function rAdh(){
       var totEngagePret=Object.values(engages).reduce(function(s,e){return s+e.pret;},0);
       var totEngageDon=Object.values(engages).reduce(function(s,e){return s+e.don;},0);
       var soldeReel=totFonds-totEngagePret-totEngageDon;
+      // Fonds négatifs = dettes de membres envers le groupe, à régulariser (23/12/2026)
+      var negs=MC.filter(function(m){return (FC[m.id]||0)<-0.005;});
+      var totNeg=negs.reduce(function(s,m){return s-(FC[m.id]||0);},0);
       sH("adh-stats",
         '<div class="stat-card green"><div class="stat-label">Fond adhesion total</div><div class="stat-val">'+fmt(totFonds)+' '+sym+'</div></div>'+
         '<div class="stat-card yellow"><div class="stat-label">Prets en cours</div><div class="stat-val">'+fmt(totEngagePret)+' '+sym+'</div></div>'+
         '<div class="stat-card yellow"><div class="stat-label">Enveloppes en cours</div><div class="stat-val">'+fmt(totEngageDon)+' '+sym+'</div></div>'+
-        '<div class="stat-card '+(soldeReel>=0?"blue":"red")+'"><div class="stat-label">Solde disponible</div><div class="stat-val" style="color:'+(soldeReel>=0?"var(--blue)":"var(--red)")+'">'+fmt(soldeReel)+' '+sym+'</div></div>'
+        '<div class="stat-card '+(soldeReel>=0?"blue":"red")+'"><div class="stat-label">Solde disponible</div><div class="stat-val" style="color:'+(soldeReel>=0?"var(--blue)":"var(--red)")+'">'+fmt(soldeReel)+' '+sym+'</div></div>'+
+        (negs.length?'<div class="stat-card red" title="Le membre voit cette somme dans « Vous devez » et peut la déclarer en une ou plusieurs fois"><div class="stat-label">À régulariser ('+negs.length+' membre'+(negs.length>1?'s':'')+')</div><div class="stat-val" style="color:var(--red)">'+fmt(totNeg)+' '+sym+'</div></div>':'')
       );
       // Tableau par membre avec solde reel
       sH("adh-fonds-tb", MC.length ? MC.map(function(m){
@@ -34,7 +38,7 @@ function rAdh(){
         var col=solde>=0?"var(--green)":"var(--red)";
         return "<tr>"
           +"<td>"+mChip(m.id)+"</td>"
-          +"<td style='font-weight:600'>"+fmt(fond)+" "+sym+"</td>"
+          +"<td style='font-weight:600"+(fond<-0.005?";color:var(--red)":"")+"'>"+fmt(fond)+" "+sym+(fond<-0.005?" <span class='badge badge-red' title='Dette du membre envers le groupe : il la voit dans son espace et peut la déclarer'>À régulariser</span>":"")+"</td>"
           +(eng.pret>0?"<td style='color:var(--yellow)'>-"+fmt(eng.pret)+" "+sym+"</td>":"<td style='color:var(--text3)'>--</td>")
           +(eng.don>0?"<td style='color:var(--yellow)'>-"+fmt(eng.don)+" "+sym+"</td>":"<td style='color:var(--text3)'>--</td>")
           +"<td style='font-weight:700;color:"+col+"'>"+fmt(solde)+" "+sym+"</td>"
