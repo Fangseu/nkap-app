@@ -251,6 +251,16 @@ function notifierEmailEchangeRecu(membreAccepteurId, nomDemandeur, moisDem, mois
      mois_accepteur:moisAcc,raison:raison||''});
 }
 
+// Changement de tour fait par le bureau : chaque membre reçoit son ancien et son nouveau mois
+// (e-mail sauté par send-email si le membre a les notifications push : la base envoie la notification)
+function notifierEmailTourChange(membreId, ancienMois, nouveauMois, raison, nomTontine){
+  if(!CA)return;
+  var mb=MC.find(function(x){return x.id===membreId;});
+  if(!mb||!mb.email)return;
+  envoyerEmail(mb.email,'🔀 Votre tour de tontine a changé — '+CA.nom,'tour_change',
+    {assoc:CA.nom,membre:mb.prenom+' '+mb.nom,ancien_mois:ancienMois,nouveau_mois:nouveauMois,raison:raison||'',tontine:nomTontine||''});
+}
+
 function notifierEmailEchangeAccepte(membreDemandeurId, nomAccepteur, nouveauMois){
   if(!CA)return;
   var mb=MC.find(function(x){return x.id===membreDemandeurId;});

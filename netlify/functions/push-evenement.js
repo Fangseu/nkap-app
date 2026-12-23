@@ -10,6 +10,7 @@
 //   reunions pv_valide                    → membres actifs (« le compte rendu est disponible »)
 //   tontines statut verrouille            → chaque bénéficiaire (son ou ses mois de gain)
 //   dons INSERT (« Enveloppes »)          → le bénéficiaire
+//   tontine_echanges INSERT accepte       → les deux membres (changement de tour fait par le bureau)
 //   acces_support INSERT / fin            → le support (ouverture) ; le président qui l'a ouvert (fin)
 // Un accès support (utilisateurs.support_jusqu_a) ne reçoit JAMAIS les notifications de l'association.
 // Envoi : module commun netlify/lib/push.js.
@@ -176,6 +177,23 @@ async function traiter(ev) {
     return envoyer(subs, { title: (t === "va_prets" ? "💸 Vente d'argent remise — " : "💸 Retrait Vente Argent — ") + nomAsso,
       body: montant(somme, devise) + " vous " + (t === "va_prets" ? "a été remis" : "a été versé") + ". Confirmez la réception dans votre espace (onglet Vente Argent).",
       url: APP + "/?onglet=va#app", tag: "va-conf-" + r.id });
+  }
+  // Changement de tour fait par le bureau (inséré directement « accepte ») → les deux membres
+  if (t === "tontine_echanges" && ev.op === "INSERT") {
+    if (r.statut !== "accepte") return { ignore: "demande en attente" };
+    const tir = await sbGet("tontine_tirage?select=id,mois_calendrier&id=in.(" + [r.tirage_demandeur, r.tirage_accepteur].filter(Boolean).map(enc).join(",") + ")");
+    const mois = {}; tir.forEach(x => { mois[x.id] = x.mois_calendrier; });
+    const [tt] = r.tontine_id ? await sbGet("tontines?select=nom&id=eq." + enc(r.tontine_id)) : [];
+    // Après l'échange : le demandeur a pris le mois de l'accepteur, et inversement
+    const pour = { [r.demandeur_id]: [mois[r.tirage_demandeur], mois[r.tirage_accepteur]], [r.accepteur_id]: [mois[r.tirage_accepteur], mois[r.tirage_demandeur]] };
+    const n = await envoyerAuxMembres([r.demandeur_id, r.accepteur_id].filter(Boolean), mid => {
+      const [avant, apres] = pour[mid] || [];
+      return { title: "🔀 Votre tour de tontine a changé — " + nomAsso,
+        body: (tt && tt.nom ? "« " + court(tt.nom, 40) + " » : " : "") + "vous passez " + (avant ? (/^[aeiouyàâéèêî]/i.test(moisFr(avant)) ? "d'" : "de ") + moisFr(avant) + " " : "") + "à " + (apres ? moisFr(apres) : "un autre mois") + "." +
+          (r.raison ? " Raison : " + court(r.raison, 80) + "." : "") + " Si vous n'êtes pas à l'origine de ce changement, voyez avec le bureau.",
+        url: APP + "/?onglet=tontine#app", tag: "echange-" + r.id };
+    });
+    return { membres: 2, envoyes: n };
   }
   return { ignore: "événement non géré " + t + " " + ev.op };
 }

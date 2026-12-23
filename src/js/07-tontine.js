@@ -1036,6 +1036,19 @@ function soumettrEchange(tId, slotDemandeur, membreDemandeur, statut, fromMembre
         statut:"accepte",raison:raison||null,fait_par:CU.id
       }).then(function(){
         var o=E("echange-overlay");if(o)o.remove();
+        // Prévenir les deux membres (e-mail ; notification push envoyée par la base)
+        Promise.all([
+          sb.from('tontine_tirage').select('mois_calendrier').eq('id',slotDemandeur).maybeSingle(),
+          sb.from('tontine_tirage').select('mois_calendrier').eq('id',slotAccepteur).maybeSingle(),
+          sb.from('tontines').select('nom').eq('id',tId).maybeSingle()
+        ]).then(function(rs){
+          // après l'échange, chaque créneau porte l'autre membre : le demandeur a maintenant le mois du créneau accepteur
+          var mD=rs[0].data?tMoisStr(rs[0].data.mois_calendrier):'',mA=rs[1].data?tMoisStr(rs[1].data.mois_calendrier):'',nt=rs[2].data&&rs[2].data.nom;
+          if(typeof notifierEmailTourChange==="function"){
+            notifierEmailTourChange(membreDemandeur,mD,mA,raison,nt);
+            notifierEmailTourChange(membreAccepteur,mA,mD,raison,nt);
+          }
+        });
         // Toast confirmation
         var toast=document.createElement("div");
         toast.style.cssText="position:fixed;top:24px;left:50%;transform:translateX(-50%);background:#2D7A4F;color:#fff;padding:12px 24px;border-radius:10px;font-size:14px;font-weight:700;z-index:9999";

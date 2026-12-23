@@ -217,6 +217,14 @@ function contenuTemplate(template, data) {
         lignes: ligneCard("Il cède", data.mois_demandeur) + ligneCard("Contre votre mois", data.mois_accepteur),
         cloture: data.raison ? `« ${data.raison} » — Consultez votre espace membre pour répondre.` : "Consultez votre espace membre pour répondre.",
       };
+    case "tour_change":
+      return {
+        icone: "🔀",
+        titre: "Votre tour de tontine a changé",
+        souslitre: data.tontine ? `Tontine « ${esc(data.tontine)} »` : "Changement fait par le bureau",
+        lignes: ligneCard("Ancien mois", data.ancien_mois) + ligneCard("Nouveau mois", data.nouveau_mois) + (data.raison ? ligneCard("Raison", data.raison) : ""),
+        cloture: "Si vous n'êtes pas à l'origine de ce changement, voyez avec le bureau.",
+      };
     case "echange_accepte":
       return {
         icone: "✅",
@@ -430,7 +438,7 @@ function isInternalCall(event) {
 // Vente Argent, élections, bienvenue, contrôle des comptes…).
 const DOUBLE_PAR_PUSH = new Set([
   "rappel_reunion", "rappel_reunion_j1", "rappel_reunion_h2", "rappel_cotisation", "rappel_projet",
-  "rappel_declarations", "rappel_adhesion", "sanction", "nouveau_vote", "resultat_vote",
+  "rappel_declarations", "rappel_adhesion", "sanction", "nouveau_vote", "resultat_vote", "tour_change",
 ]);
 // Modèles partagés avec la Vente Argent (sans notification) : seulement si l'appelant le précise
 const DOUBLE_SI_PRECISE = new Set(["paiement_valide", "gain_verse"]);

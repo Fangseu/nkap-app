@@ -16,7 +16,7 @@ var HIST_MODULES = {
   sorties_caisse: "Sorties de caisse", virements_cotisation: "Virements cotisation",
   caisses_perso: "Caisses perso.", caisse_operations: "Opérations de caisse",
   projets_participants: "Projets", declarations_paiement: "Déclarations de paiement",
-  tontine_tirage: "Tirages tontine", tontine_cotisations: "Cotisations tontine",
+  tontine_tirage: "Tirages tontine", tontine_echanges: "Échanges de tours", tontine_cotisations: "Cotisations tontine",
   tontine_distributions: "Versements tontine", tontine_primes_repartition: "Répartition des primes",
   tontine_prets_primes: "Prêts tontine", va_depots: "Vente Argent — dépôts", va_prets: "Vente Argent — prêts",
   va_retraits: "Vente Argent — retraits", va_demandes_depot: "Vente Argent — demandes de dépôt",
@@ -30,7 +30,8 @@ var HIST_CHAMPS = {
   description: "Description", note: "Note", notes: "Notes", type: "Type", montant_gain: "Gain",
   interets: "Intérêts", date_echeance: "Échéance", prenom: "Prénom", nom: "Nom", email: "Email",
   tel: "Téléphone", date_infraction: "Date", mois: "Mois", mois_calendrier: "Mois", caisse: "Caisse",
-  date_solde: "Date du solde", validated_at: "Validé le", reference: "Référence", beneficiaire: "Bénéficiaire"
+  date_solde: "Date du solde", validated_at: "Validé le", reference: "Référence", beneficiaire: "Bénéficiaire",
+  demandeur_id: "Membre 1", accepteur_id: "Membre 2", raison: "Raison"
 };
 var HIST_IGNORES = { id: 1, association_id: 1, created_at: 1, updated_at: 1, photo_url: 1 };
 var HIST_ARGENT = { montant: 1, montant_du: 1, solde: 1, montant_gain: 1, interets: 1, montant_pot: 1, prime_enchere: 1, montant_brut: 1, retenue_prets: 1, solde_restant: 1 };
@@ -51,7 +52,7 @@ function _histAuteur(email) {
 }
 function _histValeur(k, v) {
   if (v === null || v === undefined || v === "") return "—";
-  if (k === "membre_id" || k === "hote_membre_id" || k === "beneficiaire_id") return _histNomMembre(v) || _histInconnu();
+  if (k === "membre_id" || k === "hote_membre_id" || k === "beneficiaire_id" || k === "demandeur_id" || k === "accepteur_id") return _histNomMembre(v) || _histInconnu();
   if (HIST_ARGENT[k] && !isNaN(+v)) return fmt(v) + " " + getSym();
   if (typeof v === "object") return JSON.stringify(v).slice(0, 80);
   var s = String(v);
@@ -75,10 +76,12 @@ function histResume(l) {
   var parts = [];
   var mid = d.membre_id || d.beneficiaire_id;
   if (l.table_name === "membres") parts.push(esc(((d.prenom || "") + " " + (d.nom || "")).trim()));
+  else if (l.table_name === "tontine_echanges") parts.push(esc((_histNomMembre(d.demandeur_id) || _histInconnu()) + " ⇄ " + (_histNomMembre(d.accepteur_id) || _histInconnu())) + (d.statut === "accepte" ? "" : ' <span style="color:var(--text3)">(' + esc(d.statut || "") + ")</span>"));
   else if (mid) parts.push(esc(_histNomMembre(mid) || _histInconnu()));
   var mt = d.montant != null ? d.montant : d.montant_du != null ? d.montant_du : d.solde;
   if (mt != null && !isNaN(+mt)) parts.push("<b>" + fmt(mt) + " " + getSym() + "</b>");
-  var lib = d.motif || d.description || d.note || d.nom && l.table_name !== "membres" && d.nom;
+  if (d.mois_calendrier) parts.push(esc(typeof tMoisStr === "function" ? tMoisStr(d.mois_calendrier) : d.mois_calendrier));
+  var lib = d.motif || d.raison || d.description || d.note || d.nom && l.table_name !== "membres" && d.nom;
   if (lib) parts.push('<span style="color:var(--text3)">' + esc(String(lib).slice(0, 60)) + "</span>");
   return parts.join(" · ");
 }
