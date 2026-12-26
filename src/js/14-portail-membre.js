@@ -50,7 +50,7 @@ function chargeMembrePortal(ud){
       sb.from("retards").select("*").eq("association_id",aid).eq("membre_id",mid).order("date_infraction",{ascending:false}),
       sb.from("amendes").select("*").eq("association_id",aid).eq("membre_id",mid).order("date_infraction",{ascending:false}),
       sb.from("remboursements").select("*").eq("association_id",aid).eq("membre_id",mid).order("echeance",{ascending:true}),
-      sb.from("reunions").select("id,titre,date_reunion,presents,absents,pv_valide,lieu,heure_debut,notes,hote_membre_id").eq("association_id",aid).order("date_reunion",{ascending:false}),
+      sb.from("reunions").select("id,titre,date_reunion,date_a_confirmer,presents,absents,pv_valide,lieu,heure_debut,notes,hote_membre_id").eq("association_id",aid).order("date_reunion",{ascending:false}),
       sb.from("dons").select("*").eq("association_id",aid).eq("beneficiaire_id",mid).order("date_don",{ascending:false}),
       sb.from("prets").select("*").eq("association_id",aid).eq("beneficiaire_id",mid).order("date_pret",{ascending:false}),
       sb.from("fonds_adhesion").select("solde").eq("association_id",aid).eq("membre_id",mid).maybeSingle(),
@@ -249,7 +249,8 @@ function _mbChargerMesDeclarations(aid,mid){
 function _mbChargerPresence(aid,mid){
   if(!aid||!mid||window._DEMO_MODE)return;
   var t=td();
-  var proch=((window._mbData&&window._mbData.reuns)||[]).filter(function(r){return r.date_reunion>=t;})
+  // pas de « Je viens / Je ne viens pas » tant que le jour n'est pas fixé
+  var proch=((window._mbData&&window._mbData.reuns)||[]).filter(function(r){return r.date_reunion>=t&&!r.date_a_confirmer;})
     .sort(function(a,b){return a.date_reunion<b.date_reunion?-1:1;})[0];
   var elA=E("mb-presence-acc"),elR=E("mb-presence-reu");
   if(!proch){if(elA)elA.innerHTML="";if(elR)elR.innerHTML="";return;}
@@ -493,7 +494,7 @@ function renderMembrePortal(m,mid,aid){
         '<div class="card-title">📅 Prochaine réunion</div>'+
         '<div style="font-weight:600;font-size:14px;margin-bottom:6px">'+esc(proch.titre||"Réunion")+'</div>'+
         '<div style="font-size:13px;color:var(--text2);line-height:1.8">'+
-        '🗓 '+fdD(proch.date_reunion)+(hm?' · 🕐 '+hm:'')+'<br>'+
+        '🗓 '+nkDateReu(proch)+(hm&&!proch.date_a_confirmer?' · 🕐 '+hm:'')+'<br>'+
         '📍 '+(lieu?lieuLienH(lieu):'<span style="color:var(--text3)">Lieu à confirmer</span>')+
         '</div>'+
         (mapsU?'<a href="'+mapsU+'" target="_blank" rel="noopener" class="btn btn-secondary btn-sm" style="margin-top:10px;display:inline-flex;text-decoration:none">🧭 Itinéraire</a>':'')+
@@ -516,7 +517,7 @@ function renderMembrePortal(m,mid,aid){
       return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px">'+
         '<div style="flex:1;min-width:0">'+
         '<div style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(r.titre)+'</div>'+
-        '<div style="font-size:11px;color:var(--text3)">'+fdD(r.date_reunion)+(r.lieu?' · 📍 '+lieuLienH(r.lieu):'')+'</div>'+
+        '<div style="font-size:11px;color:var(--text3)">'+nkDateReu(r)+(r.lieu?' · 📍 '+lieuLienH(r.lieu):'')+'</div>'+
         '</div>'+
         '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;margin-left:8px">'+
         '<span class="badge '+(pr?"badge-green":"badge-red")+'">'+(pr?"✓ Présent":"✗ Absent")+'</span>'+

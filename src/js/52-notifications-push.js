@@ -395,7 +395,7 @@ function chargerRappelPushAdmin(){
     // Vérifier les réunions à venir pour emails (indépendant des push)
     var tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+3);
     var tomorrowStr=tomorrow.toISOString().slice(0,10);
-    sb.from('reunions').select('id,titre,date_reunion,lieu').eq('association_id',aid)
+    sb.from('reunions').select('id,titre,date_reunion,lieu').eq('association_id',aid).eq('date_a_confirmer',false)
       .gte('date_reunion',td()).lte('date_reunion',tomorrowStr)
       .order('date_reunion',{ascending:true}).limit(1)
       .then(function(rr){
@@ -428,7 +428,7 @@ function chargerRappelPushAdmin(){
       sb.from('cotisations').select('id,membre_id,mois,montant').eq('association_id',aid).eq('statut','impaye'),
       sb.from('retards').select('id,membre_id,montant').eq('association_id',aid).eq('statut','impaye'),
       sb.from('amendes').select('id,membre_id,motif,montant').eq('association_id',aid).eq('statut','impaye'),
-      sb.from('reunions').select('id,titre,date_reunion').eq('association_id',aid).gte('date_reunion',t).lte('date_reunion',new Date(Date.now()+3*86400000).toISOString().slice(0,10))
+      sb.from('reunions').select('id,titre,date_reunion').eq('association_id',aid).eq('date_a_confirmer',false).gte('date_reunion',t).lte('date_reunion',new Date(Date.now()+3*86400000).toISOString().slice(0,10))
     ]).then(function(rs){
       // Remboursements en retard
       var rembsRetard=(rs[0].data||[]).filter(function(r){return r.echeance<t;});

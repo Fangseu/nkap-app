@@ -266,7 +266,7 @@ const lendemain = (j) => new Date(Date.parse(j + "T12:00:00Z") + 86400000).toISO
 
 async function echeanceAdhesion(assoc, debut, delaiMois) {
   const mois = ajouterMois(debut.slice(0, 7) + "-01", delaiMois - 1);
-  const reu = await sbGet("reunions", `association_id=eq.${assoc.id}&date_reunion=gte.${mois}&date_reunion=lt.${ajouterMois(mois, 1)}&select=date_reunion&order=date_reunion.asc&limit=1`);
+  const reu = await sbGet("reunions", `association_id=eq.${assoc.id}&date_a_confirmer=is.false&date_reunion=gte.${mois}&date_reunion=lt.${ajouterMois(mois, 1)}&select=date_reunion&order=date_reunion.asc&limit=1`);
   return reu.length ? reu[0].date_reunion : deuxiemeSamedi(+mois.slice(0, 4), +mois.slice(5, 7) - 1);
 }
 
@@ -475,7 +475,7 @@ async function traiterReunions(assoc) {
   const dans3j = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
   const reunions = await sbGet(
     "reunions",
-    `association_id=eq.${assoc.id}&date_reunion=gte.${td()}&date_reunion=lte.${dans3j}&or=(rappel_envoye.eq.false,rappel_j1_envoye.eq.false)&select=id,titre,date_reunion,lieu,heure_debut,notes,hote_membre_id,rappel_envoye,rappel_j1_envoye`
+    `association_id=eq.${assoc.id}&date_a_confirmer=is.false&date_reunion=gte.${td()}&date_reunion=lte.${dans3j}&or=(rappel_envoye.eq.false,rappel_j1_envoye.eq.false)&select=id,titre,date_reunion,lieu,heure_debut,notes,hote_membre_id,rappel_envoye,rappel_j1_envoye`
   );
   if (!reunions.length) return;
 
@@ -517,7 +517,7 @@ async function traiterTontine(assoc) {
   const dans3j = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
   const reunions = await sbGet(
     "reunions",
-    `association_id=eq.${assoc.id}&date_reunion=gte.${td()}&date_reunion=lte.${dans3j}&select=id,titre,date_reunion,lieu`
+    `association_id=eq.${assoc.id}&date_a_confirmer=is.false&date_reunion=gte.${td()}&date_reunion=lte.${dans3j}&select=id,titre,date_reunion,lieu`
   );
   if (!reunions.length) return;
 

@@ -26,7 +26,7 @@ function chargerTaches(force){
     vaPret:n(sb.from("va_demandes_pret").select("id",{count:"exact",head:true}).eq("association_id",aid).eq("statut","en_attente")),
     ret:n(sb.from("retards").select("id",{count:"exact",head:true}).eq("association_id",aid).eq("statut","impaye")),
     am:n(sb.from("amendes").select("id",{count:"exact",head:true}).eq("association_id",aid).eq("statut","impaye")),
-    reuns:rows(sb.from("reunions").select("id,date_reunion,presents,absents,pv_valide").eq("association_id",aid).gte("date_reunion",deb)),
+    reuns:rows(sb.from("reunions").select("id,date_reunion,date_a_confirmer,presents,absents,pv_valide").eq("association_id",aid).gte("date_reunion",deb)),
     votes:n(sb.from("votes").select("id",{count:"exact",head:true}).eq("association_id",aid).eq("statut","ouvert").lt("date_limite",t)),
     tirage:rows(sb.from("tontine_tirage").select("id").eq("association_id",aid).eq("mois_calendrier",curYM)),
     distrib:rows(sb.from("tontine_distributions").select("tirage_id").eq("association_id",aid).eq("mois_calendrier",curYM).eq("statut","verse")),
@@ -39,7 +39,11 @@ function chargerTaches(force){
   var keys=Object.keys(Q);
   _tachesPromise=Promise.all(keys.map(function(k){return Q[k];})).then(function(vals){
     var v={};keys.forEach(function(k,i){v[k]=vals[i];});
-    var passees=v.reuns.filter(function(r){return r.date_reunion<t;});
+    var passees=v.reuns.filter(function(r){return r.date_reunion<t&&!r.date_a_confirmer;});
+    // Jour à fixer : tâche dès un mois avant le début du mois prévu (urgente une fois le mois commencé)
+    var dansUnMois=new Date(Date.now()+31*86400000).toISOString().slice(0,7);
+    var aFixer=v.reuns.filter(function(r){return r.date_a_confirmer&&String(r.date_reunion).slice(0,7)<=dansUnMois;});
+    var aFixerUrgent=aFixer.some(function(r){return String(r.date_reunion).slice(0,7)<=t.slice(0,7);});
     var sansPresence=passees.filter(function(r){return !(r.presents||[]).length&&!(r.absents||[]).length;}).length;
     var pvAttente=passees.filter(function(r){return !r.pv_valide;}).length;
     var aVenir=v.reuns.some(function(r){return r.date_reunion>=t;});
@@ -60,6 +64,7 @@ function chargerTaches(force){
     add(v.am,'⚠️','Amende(s) impayée(s) à encaisser','amendes-liste');
     // Secrétariat
     add(sansPresence,'📋','Réunion(s) passée(s) sans présences saisies','reunions-suivi','urgent');
+    add(aFixer.length,'📌','Réunion(s) dont la date reste à fixer','reunions-liste',aFixerUrgent?'urgent':'normal');
     add(pvAttente,'📝',(role==='secretaire'?'PV de réunion à finaliser':'PV de réunion à valider'),'reunions-liste');
     if(!aVenir)add(1,'📅','Aucune prochaine réunion planifiée','reunions-nouvelle');
     add(v.votes,'🗳️','Vote(s) arrivé(s) à échéance à clôturer','votes-liste');

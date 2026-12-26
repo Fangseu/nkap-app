@@ -96,7 +96,7 @@ exports.handler = async function () {
 
   const reunions = await sbGet(
     "reunions",
-    `date_reunion=eq.${today}&rappel_h2_envoye=eq.false&lieu=not.is.null&select=id,association_id,titre,lieu,heure_debut,notes,hote_membre_id`
+    `date_reunion=eq.${today}&date_a_confirmer=is.false&rappel_h2_envoye=eq.false&lieu=not.is.null&select=id,association_id,titre,lieu,heure_debut,notes,hote_membre_id`
   );
   if (!reunions.length) return { statusCode: 200 };
 

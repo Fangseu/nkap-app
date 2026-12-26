@@ -790,7 +790,7 @@ function rTontineCalendrier(){
     sb.from("tontine_tirage").select("*").eq("tontine_id",tId).order("mois_num",{ascending:true}),
     sb.from("tontine_membres").select("*").eq("tontine_id",tId),
     sb.from("tontine_echanges").select("*").eq("tontine_id",tId),
-    sb.from("reunions").select("id,date_reunion,titre").eq("association_id",CA.id).order("date_reunion",{ascending:true}),
+    sb.from("reunions").select("id,date_reunion,date_a_confirmer,titre").eq("association_id",CA.id).order("date_reunion",{ascending:true}),
   ]).then(function(rs){
     var t=rs[0].data,slots=rs[1].data||[],mbrs=rs[2].data||[],echanges=rs[3].data||[],reuns=rs[4].data||[];
     if(!t){el.innerHTML='<div class="empty">Cycle introuvable</div>';return;}
@@ -868,7 +868,7 @@ function rTontineCalendrier(){
         '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">'+
         '<div>'+
         '<div style="font-size:14px;font-weight:700;color:var(--text)">'+tMoisStr(m.mois_cal)+'</div>'+
-        (reun?'<div style="font-size:11px;color:var(--green);margin-top:2px">📅 Réunion le '+fdD(reun.date_reunion)+'</div>':'<div style="font-size:11px;color:var(--text3);margin-top:2px">📅 Pas de réunion planifiée</div>')+
+        (reun?'<div style="font-size:11px;color:var(--green);margin-top:2px">📅 Réunion '+(reun.date_a_confirmer?'· date à confirmer':'le '+fdD(reun.date_reunion))+'</div>':'<div style="font-size:11px;color:var(--text3);margin-top:2px">📅 Pas de réunion planifiée</div>')+
         '</div>'+
         (isPast?'<span style="font-size:10px;color:var(--green)">✓</span>':'')+
         (isCurrent?'<span style="font-size:10px;color:var(--accent-ink);font-weight:600">En cours</span>':'')+
@@ -1480,7 +1480,7 @@ function rTontineEncheres(el,t,slots,mbrs,reuns){
       var reun=(reuns||[]).find(function(r){return r.date_reunion&&r.date_reunion.slice(0,7)===ym;});
       var dernier=et.eligibles.length===1;
       h+='<div class="card" style="margin-bottom:16px;border-color:var(--accent)">'+
-        '<div class="card-title">🔨 Séance n°'+et.prochaine+' — '+tMoisStr(ym)+(reun?' <span style="font-size:12px;font-weight:normal;color:var(--green)">· réunion du '+fdD(reun.date_reunion)+'</span>':'')+'</div>'+
+        '<div class="card-title">🔨 Séance n°'+et.prochaine+' — '+tMoisStr(ym)+(reun?' <span style="font-size:12px;font-weight:normal;color:var(--green)">· réunion '+(reun.date_a_confirmer?'(date à confirmer)':'du '+fdD(reun.date_reunion))+'</span>':'')+'</div>'+
         '<div style="font-size:13px;color:var(--text2);margin-bottom:12px">L\'enchère se fait en séance. Saisissez ici son résultat : le gagnant et le montant qu\'il accepte sur le pot de <strong>'+fmt(et.pot)+' '+sym+'</strong>'+
           (min?' (au plus '+fmt(et.pot-min)+' '+sym+' : prime minimum '+fmt(min)+' '+sym+')':'')+'.</div>'+
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end">'+

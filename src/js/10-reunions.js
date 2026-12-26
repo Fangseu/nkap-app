@@ -40,11 +40,13 @@ function majRythmeReunions(){
   var regle=(E('conf-recur-regle')||{}).value||'';
   if(!freq){z.textContent='';return;}
   if(regle.indexOf('tous_')===0){z.textContent='Avec la règle « Tous les … », une réunion chaque semaine (la fréquence n\'est pas utilisée).';return;}
-  if(!n||n===1){z.textContent=freq==='bimensuelle'?'Deux réunions par mois (la 2e environ 15 jours après la 1re).':'Une réunion chaque mois.';return;}
+  if(regle==='a_fixer'&&freq==='bimensuelle'){z.textContent='La règle « Jour à fixer plus tard » ne marche pas avec deux réunions par mois : choisissez un rythme mensuel ou plus espacé.';return;}
+  var suiteAF=regle==='a_fixer'?' Le jour exact sera fixé plus tard : aucun rappel n\'est envoyé avant (le bureau reçoit une tâche un mois avant).':'';
+  if(!n||n===1){z.textContent=(freq==='bimensuelle'?'Deux réunions par mois (la 2e environ 15 jours après la 1re).':'Une réunion chaque mois.')+suiteAF;return;}
   var M=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
   var ref=+((E('conf-recur-ref')||{}).value||9),l=[];
   for(var i=0;i<12;i+=n)l.push(M[(ref+i)%12]);
-  z.textContent='Réunions en : '+l.join(', ')+'.';
+  z.textContent='Réunions en : '+l.join(', ')+'.'+suiteAF;
 }
 
 function toggleJourFixe(){
@@ -84,6 +86,8 @@ function sauverRecurrence(){
 // Calculer la date d'une réunion selon la règle
 function dateSelon(regle, jour, annee, mois){
   var d;
+  // Jour à fixer plus tard : date provisoire = dernier jour du mois (réunion marquée date_a_confirmer)
+  if(regle==='a_fixer')return new Date(annee,mois+1,0);
 
   // Tous les X (hebdomadaire) — retourne le premier de ce jour dans le mois
   var joursHebdo={tous_lundis:1,tous_mardis:2,tous_mercredis:3,tous_jeudis:4,tous_vendredis:5,tous_samedis:6,tous_dimanches:0};
@@ -123,6 +127,8 @@ function dateSelon(regle, jour, annee, mois){
 function genererReunionsRecurrentes(){
   if(!CA)return;
   var conf=sauverRecurrence();
+  var aFixer=conf.regle==='a_fixer';
+  if(aFixer&&conf.freq==='bimensuelle'){var rb=E('recur-result');if(rb)rb.innerHTML='<span style="color:var(--red)">La règle « Jour à fixer plus tard » demande un rythme mensuel ou plus espacé.</span>';return;}
   if(!conf.freq){
     var r=E('recur-result');if(r)r.textContent='Récurrence désactivée.';
     return;
@@ -183,7 +189,9 @@ function genererReunionsRecurrentes(){
   sb.from('reunions').select('date_reunion').eq('association_id',CA.id)
   .gte('date_reunion',fmtDate(now)).then(function(res){
     var existantes=new Set((res.data||[]).map(function(r){return r.date_reunion;}));
-    var nouvelles=dates.filter(function(d){return !existantes.has(fmtDate(d));});
+    // Jour à fixer : une seule réunion par mois, même si la date a déjà été fixée à un autre jour
+    var moisPris=new Set((res.data||[]).map(function(r){return String(r.date_reunion).slice(0,7);}));
+    var nouvelles=dates.filter(function(d){return aFixer?!moisPris.has(fmtDate(d).slice(0,7)):!existantes.has(fmtDate(d));});
 
     if(!nouvelles.length){
       var r=E('recur-result');
@@ -194,8 +202,9 @@ function genererReunionsRecurrentes(){
     var inserts=nouvelles.map(function(d){
       return {
         association_id:CA.id,
-        titre:'Réunion — '+fmtNom(d),
+        titre:aFixer?'Réunion de '+_reuMoisLong(d):'Réunion — '+fmtNom(d),
         date_reunion:fmtDate(d),
+        date_a_confirmer:aFixer,
         lieu:conf.lieu||null,
         notes:(conf.heure?'Heure : '+conf.heure+' — ':'')+' Réunion récurrente générée automatiquement',
         presents:[],
@@ -211,12 +220,49 @@ function genererReunionsRecurrentes(){
         return;
       }
       if(r)r.innerHTML='<span style="color:var(--green)">✅ '+nouvelles.length+' réunion(s) générée(s) : '+
-        nouvelles.map(fmtNom).join(', ')+'</span>';
+        nouvelles.map(aFixer?_reuMoisLong:fmtNom).join(', ')+(aFixer?' (date à fixer plus tard)':'')+'</span>';
       // Mode "bénéficiaire tontine" : renseigner l'hôte des nouvelles réunions
       appliquerHotesTontine();
     });
   });
 }
+
+function _reuMoisLong(d){var M=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];return M[d.getMonth()]+' '+d.getFullYear();}
+
+// « Fixer la date » d'une réunion générée avec la règle « Jour à fixer plus tard » :
+// la réunion redevient normale (annonce aux membres puis rappels habituels).
+function fixerDateReunion(reunId){
+  var ru=(window._reunionsCache||[]).find(function(x){return x.id===reunId;});
+  var old=E('fixer-date-overlay');if(old)old.remove();
+  var mois=ru&&ru.date_reunion?String(ru.date_reunion).slice(0,7):'';
+  var o=document.createElement('div');o.id='fixer-date-overlay';
+  o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
+  o.innerHTML='<div style="background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:24px;max-width:380px;width:100%">'+
+    '<div style="font-size:16px;font-weight:700;margin-bottom:6px">📌 Fixer la date de la réunion</div>'+
+    '<div style="font-size:13px;color:var(--text2);margin-bottom:14px">'+esc(ru?nkDateReu(ru):'')+'. Une fois la date fixée, les membres reçoivent l\'annonce puis les rappels habituels.</div>'+
+    '<label style="font-size:12px;color:var(--text2)">Date</label><input type="date" id="fixer-date-val" min="'+td()+'" value="'+(mois&&mois+'-01'>=td()?mois+'-01':td())+'" style="width:100%;margin:4px 0 14px">'+
+    '<div id="fixer-date-msg" style="font-size:12px;color:var(--red);min-height:16px;margin-bottom:6px"></div>'+
+    '<div style="display:flex;gap:10px"><button class="btn btn-primary" style="flex:1" id="fixer-date-ok">✓ Enregistrer la date</button>'+
+    '<button class="btn btn-secondary" onclick="document.getElementById(\'fixer-date-overlay\').remove()">Annuler</button></div></div>';
+  document.body.appendChild(o);
+  o.addEventListener('click',function(e){if(e.target===o)o.remove();});
+  E('fixer-date-ok').addEventListener('click',function(){
+    var v=(E('fixer-date-val')||{}).value,msg=E('fixer-date-msg');
+    if(!v||!/^\d{4}-\d{2}-\d{2}$/.test(v)){msg.textContent='Choisissez une date.';return;}
+    if(v<td()){msg.textContent='La date est déjà passée.';return;}
+    var d=new Date(v+'T12:00:00'),J=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'],Mc=['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'];
+    var b=E('fixer-date-ok');b.disabled=true;b.textContent='Enregistrement…';
+    sb.from('reunions').update({date_reunion:v,date_a_confirmer:false,titre:'Réunion — '+J[d.getDay()]+' '+d.getDate()+' '+Mc[d.getMonth()]+' '+d.getFullYear(),
+      rappel_envoye:false,rappel_j1_envoye:false,rappel_h2_envoye:false})
+      .eq('id',reunId).eq('association_id',CA.id).eq('date_a_confirmer',true).select('id').then(function(r){
+        if(r.error||!r.data||!r.data.length){b.disabled=false;b.textContent='✓ Enregistrer la date';msg.textContent=r.error?'Erreur : '+r.error.message:'Cette réunion a déjà une date (page rechargée ?).';return;}
+        o.remove();toastOk('📅 Date fixée : les membres seront prévenus');
+        if(typeof majTaches==='function')majTaches(true);
+        rReuns();
+      },function(e){b.disabled=false;b.textContent='✓ Enregistrer la date';msg.textContent='Erreur réseau';});
+  });
+}
+function _btnFixerDate(ru){return ru&&ru.date_a_confirmer?' <button class="btn btn-s btn-sm" style="background:rgba(245,200,66,.15);border:1px solid rgba(245,200,66,.5);color:#8a6a00" onclick="fixerDateReunion(\''+ru.id+'\')">📌 Fixer la date</button>':'';}
 
 // ── Hôte des réunions : lieu = "Chez Prénom Nom — adresse" ──────────
 function lieuHote(membreId){
@@ -282,7 +328,7 @@ function rPlanningAccueil(){
   var rows=futures.map(function(ru){
     var h=ru.hote_membre_id;
     if(h){var mh=MC.find(function(x){return x.id===h;});if(mh&&!(mh.adresse||"").trim())sansAdr++;}
-    return '<tr><td style="white-space:nowrap">'+fdD(ru.date_reunion)+'</td>'+
+    return '<tr><td style="white-space:nowrap">'+nkDateReu(ru)+_btnFixerDate(ru)+'</td>'+
       '<td><select onchange="changerHoteReunion(\''+ru.id+'\',this.value)" style="min-width:170px">'+
       '<option value="">— Personne —</option>'+
       actifs.map(function(m){return '<option value="'+m.id+'"'+(m.id===h?' selected':'')+'>'+esc(m.prenom+" "+m.nom)+'</option>';}).join("")+
@@ -480,7 +526,7 @@ function rReunsTable(){
   sH("reun-tbody",reuns.length?reuns.map(function(ru){
     var aH=(ru.presents||[]).filter(function(id){return !(ru.retards_list||[]).find(function(x){return x.membreId===id&&x.montant>0;});});
     var enR=(ru.retards_list||[]).filter(function(x){return x.montant>0;});
-    return "<tr><td>"+fdD(ru.date_reunion)+"</td><td>"+esc(ru.titre)+(ru.lieu?'<div style="font-size:11px;color:var(--text3);margin-top:2px">📍 '+esc(ru.lieu)+'</div>':'')+"</td>"+
+    return "<tr><td>"+nkDateReu(ru)+_btnFixerDate(ru)+"</td><td>"+esc(ru.titre)+(ru.lieu?'<div style="font-size:11px;color:var(--text3);margin-top:2px">📍 '+esc(ru.lieu)+'</div>':'')+"</td>"+
       "<td><div style=\"display:flex;flex-wrap:wrap;gap:3px\">"+aH.map(function(id){return avEl(id);}).join("")+(aH.length===0?"<span>--</span>":"")+"</div></td>"+
       "<td><div style=\"display:flex;flex-wrap:wrap;gap:3px\">"+enR.map(function(x){return '<div style="position:relative">'+avEl(x.membreId)+'<span style="position:absolute;top:-3px;right:-3px;background:var(--accent);color:#000;font-size:8px;border-radius:8px;padding:0 2px;font-weight:700">'+fmt(x.montant)+"</span></div>";}).join("")+(enR.length===0?"<span>--</span>":"")+"</div></td>"+
       "<td><div style=\"display:flex;flex-wrap:wrap;gap:3px\">"+(ru.absents||[]).map(function(id){return '<div style="opacity:.4">'+avEl(id)+"</div>";}).join("")+((ru.absents||[]).length===0?'<span class="badge bg">Tous</span>':"")+"</div></td>"+

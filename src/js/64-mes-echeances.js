@@ -66,7 +66,7 @@ function _echCharger(force){
       sb.from("adhesions").select("id,association_id,membre_id,annee,montant,statut,note").in("membre_id",mids).in("statut",["impaye","impayé"]), //8
       sb.from("va_prets").select("id,association_id,emprunteur_id,capital,interets,type_taux,precompte,date_echeance,statut").in("emprunteur_id",mids).neq("statut","rembourse"), //9
       sb.from("tontine_prets_primes").select("id,association_id,membre_id,montant,interets,date_echeance,statut").in("membre_id",mids).eq("statut","en_cours"), //10
-      sb.from("reunions").select("id,association_id,titre,date_reunion,lieu,heure_debut,hote_membre_id").in("association_id",aids).gte("date_reunion",t).order("date_reunion",{ascending:true}), //11
+      sb.from("reunions").select("id,association_id,titre,date_reunion,date_a_confirmer,lieu,heure_debut,hote_membre_id").in("association_id",aids).gte("date_reunion",t).order("date_reunion",{ascending:true}), //11
       sb.from("reunion_reponses").select("reunion_id,membre_id,reponse").in("membre_id",mids), //12
       sb.from("fonds_adhesion").select("association_id,membre_id,solde").in("membre_id",mids).lt("solde",-0.005) //13 fonds négatif = dette
     ]).then(function(r){
@@ -134,6 +134,7 @@ function _echConstruire(assos,d){
     var dans=(new Date(r.date_reunion)-new Date(t))/86400000;
     if(vu[r.association_id]&&dans>30)return;vu[r.association_id]=1;
     var mid=x.fiche.id,hote=r.hote_membre_id===mid,re=rep[r.id+"|"+mid]||"";
+    if(r.date_a_confirmer){add({aid:r.association_id,date:r.date_reunion,sansJour:true,etat:"info",sens:"info",ico:"🤝",lbl:"Réunion · "+nkDateReu(r).replace("📌 ",""),det:r.lieu||"",onglet:"reunions"});return;}
     add({aid:r.association_id,date:r.date_reunion,etat:"info",sens:"info",ico:"🤝",
       lbl:(hote?"Réunion chez moi":"Réunion")+(r.heure_debut?" à "+String(r.heure_debut).slice(0,5):""),det:r.lieu||r.titre||"",
       presence:hote?"hote":re,onglet:"reunions"});
@@ -195,7 +196,7 @@ function _echHTML(D){
     var mtSt='font-weight:800;font-size:14px;white-space:nowrap;color:'+(i.sens==="recevoir"?"#1a9e7a":"var(--text)");
     var mt=mtTxt?'<div class="ech-mt-d" style="'+mtSt+'">'+mtTxt+'</div>':'';
     return '<button class="ech-ligne" data-aid="'+esc(i.aid)+'" data-onglet="'+esc(i.onglet||"accueil")+'" style="width:100%;display:flex;align-items:center;gap:10px;padding:10px 4px;background:none;border:none;border-bottom:1px solid var(--border);cursor:pointer;text-align:left">'+
-      '<div style="width:52px;flex-shrink:0;font-size:12px;line-height:1.3;font-weight:700;color:'+(i.etat==="retard"?"#e5534b":"var(--text2)")+'">'+(i.date?fdD(i.date).slice(0,5)+'<div style="font-size:10px;font-weight:400;color:var(--text3)">'+i.date.slice(0,4)+'</div>':'—')+'</div>'+
+      '<div style="width:52px;flex-shrink:0;font-size:12px;line-height:1.3;font-weight:700;color:'+(i.etat==="retard"?"#e5534b":"var(--text2)")+'">'+(i.date&&i.sansJour?new Date(i.date+"T12:00:00").toLocaleDateString("fr-FR",{month:"short"})+`<div style="font-size:10px;font-weight:400;color:var(--text3)">`+i.date.slice(0,4)+"</div>":i.date?fdD(i.date).slice(0,5)+'<div style="font-size:10px;font-weight:400;color:var(--text3)">'+i.date.slice(0,4)+'</div>':'—')+'</div>'+
       _echLogo(a,24)+
       '<div style="flex:1;min-width:0">'+
         '<div style="font-size:13px;font-weight:600;color:var(--text);line-height:1.35">'+i.ico+' '+esc(i.lbl)+'</div>'+

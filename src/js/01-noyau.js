@@ -270,6 +270,13 @@ function choisirCouleurAsso(hex){
 var COLS=["c0","c1","c2","c3","c4","c5"];
 function td(){return new Date().toISOString().slice(0,10);}
 function fdD(d){return d?new Date(d).toLocaleDateString("fr-FR"):"--";}
+// Date d'une réunion : si le jour n'est pas encore fixé (règle « Jour à fixer plus tard »), on n'affiche que le mois
+function nkDateReu(r){
+  if(!r)return "--";
+  if(!r.date_a_confirmer)return fdD(r.date_reunion);
+  var M=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"],p=String(r.date_reunion||"").split("-");
+  return "📌 "+(p.length>1?M[(+p[1])-1]+" "+p[0]:"")+" · date à confirmer";
+}
 function fmt(n){return isNaN(+n)?"0,00":new Intl.NumberFormat("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2}).format(+n);}
 // Solde d'ouverture d'une caisse (table soldes_ouverture : 'principale' | 'cotisations'),
 // compté seulement s'il est daté au plus tard de « jusqua » (AAAA-MM-JJ) quand on le précise (PV).
@@ -476,9 +483,9 @@ function _confirmerGroupe(ids,mt,quoi){
 }
 function pSelsReunions(){
   if(!CA)return;
-  sb.from("reunions").select("id,titre,date_reunion").eq("association_id",CA.id).order("date_reunion",{ascending:false}).limit(30).then(function(r){
+  sb.from("reunions").select("id,titre,date_reunion,date_a_confirmer").eq("association_id",CA.id).order("date_reunion",{ascending:false}).limit(30).then(function(r){
     var opts='<option value="">-- Non liée à une réunion --</option>'+
-      (r.data||[]).map(function(ru){return '<option value="'+ru.id+'">'+fdD(ru.date_reunion)+' — '+esc(ru.titre||'')+'</option>';}).join('');
+      (r.data||[]).map(function(ru){return '<option value="'+ru.id+'">'+nkDateReu(ru)+' — '+esc(ru.titre||'')+'</option>';}).join('');
     ["ret-reun","am-reun"].forEach(function(id){var e=E(id);if(e)e.innerHTML=opts;});
   });
 }
