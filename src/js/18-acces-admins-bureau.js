@@ -97,9 +97,9 @@ function inviterMembre(){
 }
 
 // E-mail de bienvenue = invitation à créer son compte (renvoyé si l'admin réactive un accès en attente)
-function envoyerBienvenue(prenom,email){
+function envoyerBienvenue(prenom,email,compteExistant){
   if(!CA||!email)return;
-  envoyerEmail(email,'👋 Bienvenue dans '+CA.nom+' — créez votre compte Nkap.','bienvenue',{assoc:CA.nom,prenom:prenom||'',email:email});
+  envoyerEmail(email,compteExistant?'👋 '+CA.nom+' vous attend sur Nkap.':'👋 Bienvenue dans '+CA.nom+' — créez votre compte Nkap.','bienvenue',{assoc:CA.nom,prenom:prenom||'',email:email,compte_existant:!!compteExistant});
 }
 
 function ouvrirModalInvitation(prenom,nom,email,mailEnvoye){

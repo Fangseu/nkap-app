@@ -85,11 +85,8 @@ function majTaches(force){
     if(b){b.textContent=total>99?"99+":String(total);b.style.display=total?"":"none";}
     btn.title=total?(total+" action(s) en attente"):"Aucune tâche en attente";
     var p=E("taches-panel");if(p&&p.style.display!=="none")rendreTaches();
-    // À la connexion : ouvrir une fois par session s'il y a quelque chose à faire
-    if(L.length&&!sessionStorage.getItem("nkap_taches_vu_"+CA.id)){
-      sessionStorage.setItem("nkap_taches_vu_"+CA.id,"1");
-      ouvrirTaches();
-    }
+    // Plus d'ouverture automatique à la connexion (27/12/2026) : le bloc « À faire » du tableau de bord
+    // montre déjà la même liste (66-apparence.js) ; le panneau reste ouvrable par son bouton.
   });
 }
 function rendreTaches(){
@@ -224,6 +221,7 @@ function loadConf(){
   if(E("conf-amende"))E("conf-amende").value=c.montant_amende_absence||15;
   if(E("conf-nb-abs"))E("conf-nb-abs").value=c.nb_absences_avant_amende||3;
   if(E("conf-podium"))E("conf-podium").checked=!!c.podium_membres;
+  if(E("conf-presence-noms"))E("conf-presence-noms").checked=!!c.presence_nominative;
   if(E("conf-mois-reset"))E("conf-mois-reset").value=c.mois_reset||10;
   if(E("conf-duree-remb"))E("conf-duree-remb").value=c.duree_remboursement||3;
   if(E("conf-couleur"))E("conf-couleur").value=c.couleur_accent||"#1a9e7a";
@@ -328,7 +326,8 @@ function saveConf(btn){
     taux_retard:+((E("conf-taux-retard")||{}).value||2),
     base_retard:(E("conf-base-retard")||{}).value||"restant",
     grace_retard:+((E("conf-grace-retard")||{}).value||7),
-    podium_membres:!!(E("conf-podium")||{}).checked
+    podium_membres:!!(E("conf-podium")||{}).checked,
+    presence_nominative:!!(E("conf-presence-noms")||{}).checked
   };
   var _regleAdh=lireConfAdhesion();
   if(_regleAdh===false){_sc_fin(false,"Vérifiez la règle d'augmentation du fonds d'adhésion (onglet Règles d'argent).");if(typeof cfgOnglet==="function")cfgOnglet("argent");return;}

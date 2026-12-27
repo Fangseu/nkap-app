@@ -44,7 +44,14 @@ function apCreerAcces(liste,msg){
       return p.then(function(){
         msg("Création des accès "+(fait+1)+"–"+(fait+lot.length)+" / "+emails.length+"…","w");
         return _apAppel({action:"creer",association_id:CA.id,emails:lot}).then(function(x){
-          (x.resultats||[]).forEach(function(r){bilan[r.resultat]=(bilan[r.resultat]||0)+1;});
+          (x.resultats||[]).forEach(function(r){
+            bilan[r.resultat]=(bilan[r.resultat]||0)+1;
+            // Compte Nkap. déjà existant (autre association) : e-mail « Rejoindre l'association » avec le lien personnel
+            if(r.resultat==="deja_compte"){
+              var mm=liste.find(function(m){return m.email.toLowerCase().trim()===r.email;});
+              envoyerBienvenue(mm?mm.prenom:"",r.email,true);
+            }
+          });
         },function(e){bilan.erreur+=lot.length;bilan._msg=e.message;}).then(function(){fait+=lot.length;});
       });
     },Promise.resolve());
@@ -52,7 +59,7 @@ function apCreerAcces(liste,msg){
 }
 function apBilanTexte(b){
   var t="✅ "+b.cree+" accès créé(s) : chaque membre a reçu son mot de passe provisoire par e-mail.";
-  if(b.deja_compte)t+="<br>"+b.deja_compte+" membre(s) avaient déjà un compte Nkap. : ils seront reliés à leur 1re connexion.";
+  if(b.deja_compte)t+="<br>"+b.deja_compte+" membre(s) avaient déjà un compte Nkap. : ils ont reçu un e-mail « Rejoindre l'association » à ouvrir, puis se connectent avec leur mot de passe habituel.";
   if(b.annule)t+="<br>"+b.annule+" e-mail(s) n'ont pas pu partir : accès annulé(s), réessayez plus tard.";
   if(b.pas_invite)t+="<br>"+b.pas_invite+" membre(s) ignoré(s) (fiche inactive ou invitation absente).";
   if(b.erreur)t+="<br>⚠️ "+b.erreur+" erreur(s)"+(b._msg?" : "+esc(b._msg):"")+".";
@@ -146,6 +153,7 @@ function apCreerUn(email){
   if(!confirm("Créer l'accès de "+m.prenom+" "+m.nom+" ?\n\nIl recevra par e-mail son identifiant et son propre mot de passe provisoire."))return;
   apCreerAcces([{prenom:m.prenom,nom:m.nom,email:email,_invite:true}],function(){}).then(function(b){
     if(b.cree)toastOk("✅ Accès créé : "+m.prenom+" a reçu son mot de passe provisoire par e-mail.");
+    else if(b.deja_compte)toastOk("✅ "+m.prenom+" a déjà un compte Nkap. : il a reçu un e-mail « Rejoindre l'association » (même mot de passe que d'habitude).");
     else toastErr(apBilanTexte(b).replace(/<br>/g," ").replace(/<[^>]+>/g,""));
     chargeAccesMembres();
   },function(e){toastErr(e.message);});

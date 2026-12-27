@@ -199,18 +199,18 @@ function _mbBandeauDu(d,projReste,rembsEn){
   function moisLbl(ym){var p=ym.split("-");var M=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];return M[(+p[1])-1]+" "+p[0];}
   var h='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:14px">';
   if(total>0){
-    h+='<div style="padding:14px 16px;border-radius:var(--radius);background:rgba(229,83,75,.08);border:1px solid rgba(229,83,75,.3)">'+
-      '<div style="font-size:12px;color:var(--text2)">Vous devez actuellement</div>'+
-      '<div style="font-size:26px;font-weight:800;color:#e5534b;margin:2px 0 6px">'+fmtM(total)+'</div>'+
-      '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px">'+parts.map(function(p){return '<span style="font-size:11px;padding:2px 8px;border-radius:10px;background:var(--bg3);color:var(--text2)">'+p.lbl+' : <strong>'+fmtM(p.v)+'</strong></span>';}).join('')+'</div>'+
-      (proch?'<div style="font-size:12px;color:var(--text2);margin-bottom:10px">📆 Prochaine échéance : <strong>'+fdD(proch)+'</strong></div>':'')+
-      '<button onclick="switchMbTab(\'finances\')" style="background:#e5534b;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer">💳 Régler / déclarer un paiement</button>'+
+    h+='<div style="padding:16px 18px;border-radius:var(--radius);background:#fff;border:1px solid var(--border)">'+
+      '<div style="font-size:14px;color:var(--text2)">Vous devez actuellement</div>'+
+      '<div class="nk-montant" style="font-size:36px;color:var(--text);margin:2px 0 8px">'+fmtM(total)+'</div>'+
+      parts.map(function(p){return '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--border);font-size:14px"><span style="color:var(--text2)">'+p.lbl+'</span><span class="nk-chiffre">'+fmtM(p.v)+'</span></div>';}).join('')+
+      (proch?'<div style="font-size:13px;color:var(--text2);padding-top:8px;border-top:1px solid var(--border)">Prochaine échéance : <strong>'+fdD(proch)+'</strong></div>':'')+
+      '<button onclick="switchMbTab(\'finances\')" style="width:100%;margin-top:12px;background:var(--accent);color:var(--on-accent);border:none;border-radius:6px;padding:11px 14px;font-size:15px;font-weight:700;cursor:pointer">Déclarer un paiement</button>'+
     '</div>';
   }else{
-    h+='<div style="padding:14px 16px;border-radius:var(--radius);background:rgba(26,158,122,.08);border:1px solid rgba(26,158,122,.3)">'+
-      '<div style="font-size:12px;color:var(--text2)">Votre situation</div>'+
-      '<div style="font-size:20px;font-weight:800;color:#1a9e7a;margin:4px 0">✅ Vous êtes en ordre</div>'+
-      (proch?'<div style="font-size:12px;color:var(--text2)">📆 Prochaine échéance : <strong>'+fdD(proch)+'</strong></div>':'<div style="font-size:12px;color:var(--text3)">Rien à payer pour le moment.</div>')+
+    h+='<div style="padding:16px 18px;border-radius:var(--radius);background:#fff;border:1px solid var(--border)">'+
+      '<div style="font-size:14px;color:var(--text2)">Votre situation</div>'+
+      '<div class="nk-montant" style="font-size:24px;color:var(--green);margin:4px 0">Vous êtes en ordre</div>'+
+      (proch?'<div style="font-size:13px;color:var(--text2)">Prochaine échéance : <strong>'+fdD(proch)+'</strong></div>':'<div style="font-size:13px;color:var(--text3)">Rien à payer pour le moment.</div>')+
     '</div>';
   }
   if(tour){
@@ -270,11 +270,29 @@ function _mbChargerPresence(aid,mid){
       '<div style="font-size:13px;color:var(--text2);margin-bottom:10px">🗓 '+fdD(proch.date_reunion)+(proch.lieu?" · 📍 "+esc(proch.lieu):"")+'</div>'+
       (hote?"":'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">'+btn("oui","✅ Je viens",mien==="oui")+btn("non","❌ Je ne viens pas",mien==="non")+'</div>')+
       '<div style="font-size:12px;color:var(--text3)">'+nOui+' personne(s) viennent'+(nNon?" · "+nNon+" excusée(s)":"")+
-      (!hote&&!mien?" · Répondez pour aider l\'hôte à s\'organiser":"")+'</div></div>';
+      (!hote&&!mien?" · Répondez pour aider l\'hôte à s\'organiser":"")+'</div>'+
+      _mbQuiVient(L,hote)+'</div>';
     if(elR)elR.innerHTML=h;
     // Accueil : seulement si la réunion approche (2 semaines) ou si on n'a pas encore répondu
     if(elA)elA.innerHTML=(joursAvant<=14&&(!mien||hote||joursAvant<=2))?h:"";
   },function(){});
+}
+// Noms des réponses : seulement si l'association l'a choisi (associations.presence_nominative) ou pour l'hôte
+function _mbQuiVient(L,hote){
+  if(!hote&&!(CA&&CA.presence_nominative))return "";
+  var mem=(window._mbPortalMembres||[]).filter(function(m){return (m.statut||"actif")==="actif";});
+  var nom=function(id){var m=mem.find(function(x){return x.id===id;})||(window._mbPortalMembres||[]).find(function(x){return x.id===id;});return m?((m.prenom||"")+" "+(m.nom||"")).trim():"";};
+  var tri=function(a){return a.filter(Boolean).sort(function(x,y){return x.localeCompare(y,"fr");});};
+  var rep={};L.forEach(function(x){rep[x.membre_id]=x.reponse;});
+  var oui=tri(L.filter(function(x){return x.reponse==="oui";}).map(function(x){return nom(x.membre_id);}));
+  var non=tri(L.filter(function(x){return x.reponse==="non";}).map(function(x){return nom(x.membre_id);}));
+  var sans=tri(mem.filter(function(m){return !rep[m.id];}).map(function(m){return nom(m.id);}));
+  var bloc=function(titre,noms,col){
+    return '<div style="margin-top:8px"><div style="font-size:12px;font-weight:700;color:'+col+'">'+titre+' ('+noms.length+')</div>'+
+      '<div style="font-size:13px;color:var(--text2);line-height:1.5">'+(noms.length?noms.map(esc).join(", "):"—")+'</div></div>';
+  };
+  return '<details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--accent-ink)">Voir qui vient</summary>'+
+    bloc("Viennent",oui,"var(--green)")+bloc("Excusés",non,"var(--red)")+bloc("Pas encore répondu",sans,"var(--text3)")+'</details>';
 }
 function repondrePresence(reunId,rep){
   var aid=window._mbAid,mid=window._mbMid;

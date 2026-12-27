@@ -47,9 +47,9 @@ function lancerDemo(){
     if(!E("demo-banner")){
       var banner=document.createElement("div");
       banner.id="demo-banner";
-      banner.style.cssText="background:var(--accent-light);border-bottom:1px solid rgba(26,158,122,.25);padding:8px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:var(--accent-ink)";
-      banner.innerHTML='<span>🎮 <strong>Mode Démo</strong> — Données fictives · Aucune modification enregistrée</span>'+
-        '<button onclick="quitterDemo()" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:6px;padding:5px 14px;font-size:12px;font-weight:700;cursor:pointer">Créer mon compte →</button>';
+      banner.style.cssText="background:#f4f4f1;border-bottom:1px solid var(--border);padding:8px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13.5px;color:var(--text2)";
+      banner.innerHTML='<span><strong style="color:var(--text)">Mode démo</strong> — données fictives, rien n’est enregistré.</span>'+
+        '<button onclick="quitterDemo()" style="background:none;color:var(--accent-ink);border:none;padding:4px 0;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap">Créer mon association</button>';
       var main=document.querySelector(".main-content")||document.querySelector("#main");
       if(main)main.insertBefore(banner,main.firstChild);
     }
@@ -241,26 +241,15 @@ function rDash(){
 
       var warn="";
       if((plan==="essai"||plan==="gratuit")&&actifs>=8)warn='<div class="alert alert-warning" style="margin-bottom:16px">Vous approchez la limite de 10 membres du plan gratuit.</div>';
-      // Déclarations en attente
-      if(declarations.length>0){
-        warn+='<div class="alert" style="margin-bottom:16px;background:var(--accent-light);border:1px solid rgba(26,158,122,.3);border-radius:10px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px">'+
-          '<div style="display:flex;align-items:center;gap:10px">'+
-          '<span style="font-size:20px">💳</span>'+
-          '<div><div style="font-size:13px;font-weight:700;color:var(--accent-ink)">'+declarations.length+' déclaration(s) de paiement en attente</div>'+
-          '<div style="font-size:12px;color:var(--text2)">Des membres ont déclaré des paiements à valider</div></div>'+
-          '</div>'+
-          '<button onclick="G(\'mon-compte\')" style="background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:7px 16px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">Voir →</button>'+
-          '</div>';
-      }
+      // Déclarations en attente : affichées dans le bloc « À faire » (66-apparence.js)
       // Bouton notifications si pas encore activé
       if(typeof Notification!=='undefined'&&Notification.permission!=='granted'){
-        warn+='<div style="margin-bottom:16px;background:rgba(45,122,79,.06);border:1px solid rgba(45,122,79,.2);border-radius:10px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px">'+
+        warn+='<div style="margin-bottom:16px;border-bottom:1px solid var(--border);padding:4px 0 12px;display:flex;align-items:center;justify-content:space-between;gap:12px">'+
           '<div style="display:flex;align-items:center;gap:10px">'+
-          '<span style="font-size:20px">🔔</span>'+
-          '<div><div style="font-size:13px;font-weight:700;color:#7fd4a0">Activez les notifications push</div>'+
+          '<div><div style="font-size:14px;font-weight:700;color:var(--text)">Activez les notifications</div>'+
           '<div style="font-size:12px;color:var(--text2)">Soyez alerté des paiements, réunions et cotisations en temps réel</div></div>'+
           '</div>'+
-          '<button onclick="demanderPermissionPush()" style="background:#2D7A4F;color:#fff;border:none;border-radius:8px;padding:7px 16px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap">🔔 Activer</button>'+
+          '<button onclick="demanderPermissionPush()" style="background:none;color:var(--accent-ink);border:1px solid #d4d4cd;border-radius:6px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">Activer</button>'+
           '</div>';
       }
       sH("dash-warn",warn);

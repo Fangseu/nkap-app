@@ -97,7 +97,7 @@ function contenuTemplate(template, data) {
         souslitre: "Tu es membre de l'association <strong>" + esc(data.assoc || "") + "</strong> sur Nkap. Voici comment nous rejoindre :",
         lignes:
           etape(1, data._lien ? "Touche le bouton <strong>«&nbsp;Rejoindre l'association&nbsp;»</strong> ci-dessous (ce lien est personnel : ne le transfère pas)." : "Ouvre l'application avec le bouton ci-dessous.") +
-          etape(2, data._lien ? "Choisis ton mot de passe (8 caractères minimum). Si tu as déjà un compte Nkap., connecte-toi simplement." : "Clique sur <strong>«&nbsp;Créer un compte&nbsp;»</strong> et laisse le champ «&nbsp;Nom de l'association&nbsp;» vide.") +
+          etape(2, data._lien && data.compte_existant ? "Tu as déjà un compte Nkap. : connecte-toi avec <strong>ton mot de passe habituel</strong> (le même que pour ton autre association). Tu passeras ensuite d’une association à l’autre avec le bouton «&nbsp;⇄&nbsp;Changer&nbsp;»." : data._lien ? "Choisis ton mot de passe (8 caractères minimum). Si tu as déjà un compte Nkap., connecte-toi simplement." : "Clique sur <strong>«&nbsp;Créer un compte&nbsp;»</strong> et laisse le champ «&nbsp;Nom de l'association&nbsp;» vide.") +
           etape(3, "Utilise exactement cette adresse e-mail : <strong>" + esc(data.email || "celle qui a reçu ce message") + "</strong>.") +
           etape(4, "Accepte les <strong>notifications</strong> quand l'application te les propose. Sur iPhone, ajoute d'abord Nkap. à l'écran d'accueil (bouton Partager → «&nbsp;Sur l'écran d'accueil&nbsp;»)."),
         cloture: "Dans ton espace : ce que tu dois, les prochaines réunions, ton tour de tontine, et la déclaration de tes paiements. Une question ? Adresse-toi au bureau de " + esc(data.assoc || "l'association") + ".",
@@ -601,7 +601,7 @@ exports.handler = async function (event) {
       return { statusCode: raison === "quota" ? 429 : 403, headers, body: JSON.stringify({ success: false, error: "Envoi refusé (" + raison + ")" }) };
     }
     if (template === "bienvenue" && aut.code && /^[0-9a-f]{32}$/.test(aut.code) && process.env.APP_URL) {
-      donnees._lien = process.env.APP_URL.replace(/\/+$/, "") + "/?invitation=" + aut.code + "&email=" + encodeURIComponent(to.trim().toLowerCase());
+      donnees._lien = process.env.APP_URL.replace(/\/+$/, "") + "/?invitation=" + aut.code + "&email=" + encodeURIComponent(to.trim().toLowerCase()) + (donnees.compte_existant ? "&compte=1" : "");
     }
   }
 

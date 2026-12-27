@@ -40,8 +40,8 @@
 <!-- Icône PWA générée inline -->
 <link rel="apple-touch-icon" id="pwa-icon-apple">
 <link rel="icon" type="image/png" id="pwa-icon-fav">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
-<style>@@INCLUDE css/app.css@@</style>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Sora:wght@400;600;700;800&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>@@INCLUDE css/app.css css/sobre.css@@</style>
 <!-- APP JS EN PREMIER pour que goto() soit defini avant le HTML -->
 <script>@@INCLUDE js/01-noyau.js js/02-chargement-connexion.js js/03-demo.js js/04-membres-cotisations.js js/05-adhesion-retards-amendes.js js/06-dons.js js/07-tontine.js js/08-documents-notifications.js js/09-votes.js js/10-reunions.js js/11-bilan-saison.js js/12-proces-verbal.js js/13-compta-alertes.js js/14-portail-membre.js js/15-elections.js js/16-guide-messagerie.js js/17-fiche-declarations-membre.js js/18-acces-admins-bureau.js js/19-permissions-roles.js js/20-taches-sidebar-creation.js js/21-superadmin.js js/22-reunions-retards-edition.js js/23-vente-argent.js js/24-projets.js@@</script>
 <script>@@INCLUDE js/30-landing.js@@</script>
@@ -1200,6 +1200,7 @@
             <div class="form-group"><label>Amende absence (€)</label><input type="number" id="conf-amende" value="15" min="0"></div>
             <div class="form-group"><label>Absences avant amende</label><input type="number" id="conf-nb-abs" value="3" min="1"></div>
             <div class="form-group" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="conf-podium" style="width:16px;height:16px;accent-color:var(--accent)"> Afficher « 🏆 Les Sponsors Officiels de la Caisse » (top 3 retards &amp; amendes payés) dans l'espace membre</label></div>
+            <div class="form-group" style="grid-column:1/-1"><label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer"><input type="checkbox" id="conf-presence-noms" style="width:16px;height:16px;margin-top:3px;accent-color:var(--accent)"> <span>Les membres voient <strong>qui vient</strong> aux réunions (noms des « Je viens », des excusés et de ceux qui n’ont pas répondu).<br><span style="font-size:12px;color:var(--text3)">Décoché : ils ne voient que les totaux. L’hôte de la réunion voit toujours les noms.</span></span></label></div>
         </div>
         <div class="cfg-save"><button type="button" class="btn btn-primary" onclick="saveConf(this)">💾 Enregistrer</button><span class="cfg-save-msg" id="cfg-msg-reunions"></span></div>
       </div>
@@ -1998,9 +1999,15 @@
         <div style="font-size:11px;color:var(--text3)">Membre</div>
       </div>
       <button id="btn-retour-admin" onclick="retourAdmin()" style="display:none;background:var(--accent);border:none;color:var(--on-accent);border-radius:8px;padding:6px 14px;font-size:12px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600">← Espace admin</button>
-      <button onclick="ouvrirCreerAssociation()" style="background:none;border:1px solid rgba(26,158,122,.3);color:var(--accent-ink);border-radius:8px;padding:6px 14px;font-size:12px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600">➕ Nouvelle association</button>
-      <button onclick="rafraichirEspaceMembre()" title="Actualiser mes données" style="background:none;border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif">🔄 Actualiser</button>
-      <button onclick="doLogoutMembre()" style="background:none;border:1px solid var(--border);color:var(--text2);border-radius:8px;padding:6px 14px;font-size:12px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif" onmouseover="this.style.color='var(--red)';this.style.borderColor='rgba(244,100,95,.4)'" onmouseout="this.style.color='var(--text2)';this.style.borderColor='var(--border)'">Déconnexion</button>
+      <!-- Menu de l'en-tête (27/12/2026) : les actions rares passent dans un menu au lieu de 3 boutons -->
+      <div style="position:relative">
+        <button id="mb-menu-btn" onclick="nkMbMenu(event)" aria-label="Menu" title="Menu" style="background:none;border:1px solid var(--border);color:var(--text2);border-radius:6px;width:36px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <div id="mb-menu" style="display:none;position:absolute;right:0;top:40px;z-index:300;min-width:220px;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.1);padding:6px 0">
+          <button class="nk-menu-it" onclick="nkMbMenu();rafraichirEspaceMembre()">Actualiser mes données</button>
+          <button class="nk-menu-it" onclick="nkMbMenu();ouvrirCreerAssociation()">Créer une association</button>
+          <button class="nk-menu-it" onclick="nkMbMenu();doLogoutMembre()" style="color:var(--red)">Se déconnecter</button>
+        </div>
+      </div>
     </div>
   </div>
   <div class="mb-body">
@@ -2165,5 +2172,5 @@
 </div>
 
 </body>
-<script>@@INCLUDE js/50-mobile-raccourcis.js js/51-assistant-ia.js js/52-notifications-push.js js/53-fetes.js js/54-demarrage.js js/55-configuration-onglets.js js/56-historique.js js/57-acces-support.js js/58-abonnement.js js/59-vente-argent-membres.js js/60-mot-de-passe-provisoire.js js/61-enveloppes-versement.js js/62-export-excel.js js/63-acces-provisoires.js js/64-mes-echeances.js js/65-photo-membre.js@@</script>
+<script>@@INCLUDE js/50-mobile-raccourcis.js js/51-assistant-ia.js js/52-notifications-push.js js/53-fetes.js js/54-demarrage.js js/55-configuration-onglets.js js/56-historique.js js/57-acces-support.js js/58-abonnement.js js/59-vente-argent-membres.js js/60-mot-de-passe-provisoire.js js/61-enveloppes-versement.js js/62-export-excel.js js/63-acces-provisoires.js js/64-mes-echeances.js js/65-photo-membre.js js/66-apparence.js@@</script>
 </html>

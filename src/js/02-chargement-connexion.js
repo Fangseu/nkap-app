@@ -6,8 +6,8 @@ function _nkInvitationDemande(){
   try{
     var p=new URLSearchParams(location.search),code=(p.get("invitation")||"").toLowerCase(),em=(p.get("email")||"").toLowerCase().trim();
     if(!/^[0-9a-f]{32}$/.test(code))return !!_nkInvitationLue();
-    localStorage.setItem("nk_invitation",JSON.stringify({code:code,email:em,t:Date.now()}));
-    p.delete("invitation");p.delete("email");var q=p.toString();
+    localStorage.setItem("nk_invitation",JSON.stringify({code:code,email:em,t:Date.now(),compte:p.get("compte")==="1"}));
+    p.delete("invitation");p.delete("email");p.delete("compte");var q=p.toString();
     history.replaceState(null,"",location.pathname+(q?"?"+q:"")+location.hash);
     return true;
   }catch(e){return false;}
@@ -24,14 +24,14 @@ function _nkInvitationOublier(){try{localStorage.removeItem("nk_invitation");}ca
 function _nkInvitationEcran(){
   var x=_nkInvitationLue();if(!x)return;
   var lp=E("landing-page");if(lp)lp.style.display="none";
-  aTab(1);
+  aTab(x.compte?0:1); // compte Nkap. déjà existant : onglet « Se connecter »
   var re=E("rg-email");if(re&&x.email)re.value=x.email;
   var le=E("li-email");if(le&&x.email)le.value=x.email;
   var am=E("auth-msg");
   if(am){
     am.className="";
     am.style.cssText="background:rgba(26,158,122,.1);border:1px solid rgba(62,207,142,.4);border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:13px;color:var(--text2);line-height:1.45";
-    am.innerHTML="👋 <strong>Bienvenue !</strong> Choisissez votre mot de passe pour rejoindre votre association. Vous avez déjà un compte Nkap. ? Utilisez l'onglet « Se connecter ».";
+    am.innerHTML=x.compte?"👋 <strong>Bienvenue !</strong> Connectez-vous avec votre mot de passe Nkap. habituel pour rejoindre votre nouvelle association.":"👋 <strong>Bienvenue !</strong> Choisissez votre mot de passe pour rejoindre votre association. Vous avez déjà un compte Nkap. ? Utilisez l'onglet « Se connecter ».";
     am.classList.remove("hidden");
   }
 }

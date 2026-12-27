@@ -1,0 +1,150 @@
+/* ================================================================
+   Apparence sobre (27/12/2026) — chargée APRÈS app.css, la surcharge.
+   Fond blanc, Fraunces pour les titres et les montants, Source Sans 3 pour le texte,
+   coins peu arrondis, sans ombres ni dégradés, menu latéral clair, logo en filigrane.
+   La couleur de l'association (--accent, posée par nkPalette) et les couleurs de statut
+   ne changent pas. Pour revenir en arrière : retirer ce fichier de index.template.html.
+   ================================================================ */
+:root{
+  --bg:#ffffff;--bg2:#ffffff;--bg3:#f6f6f3;--card:#ffffff;--border:#e6e6e1;
+  --text:#1e2a24;--text2:#4d5a52;--text3:#7c867f;
+  --green:#2f7d4f;--red:#b3362b;--orange:#a8650f;--blue:#3d5a80;--purple:#5f5470;
+  --radius:8px;--radius-sm:6px;
+  --shadow:none;--shadow-lg:0 4px 18px rgba(0,0,0,.08);
+  --nk-serif:'Fraunces',Georgia,serif;
+  --nk-sans:'Source Sans 3',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+
+/* ── Polices ── */
+body{font-family:var(--nk-sans);-webkit-font-smoothing:antialiased}
+p,span,div,button,input,select,label,td,th,li,a,textarea{font-family:var(--nk-sans)}
+input,select,textarea{font-family:var(--nk-sans)!important}
+/* la page d'accueil garde sa police */
+#landing-page :is(p,span,div,button,input,select,label,td,th,li,a,textarea){font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+h1,h2,h3,.card-title,.topbar-title,.sb-asso,.logo{font-family:var(--nk-serif)!important;font-weight:500!important;letter-spacing:-.01em}
+.card-title{font-size:18px!important;color:var(--text)!important}
+.topbar-title{font-size:20px!important;font-weight:500!important}
+.stat-val{font-family:var(--nk-serif)!important;font-weight:500!important;font-size:26px!important;letter-spacing:-.02em;font-variant-numeric:tabular-nums lining-nums}
+.stat-label{text-transform:none!important;letter-spacing:0!important;font-size:13px!important;color:var(--text3)!important}
+.stat-sub{font-size:12.5px!important}
+td,th{font-variant-numeric:tabular-nums}
+th{text-transform:none!important;letter-spacing:0!important;font-size:12.5px!important;background:transparent!important;color:var(--text3)!important;border-bottom:1px solid var(--border)!important}
+td{border-bottom:1px solid var(--border)}
+tr:hover td{background:#fafaf7!important}
+
+/* ── Cartes : filets, peu d'arrondi, pas d'ombre ── */
+.card,.stat-card,.modal,.auth-box,.setup-box{box-shadow:none!important;border-radius:var(--radius)!important;border:1px solid var(--border)!important}
+.stat-card{transition:none!important}
+.stat-card:hover{transform:none!important;box-shadow:none!important}
+.stat-card::before{display:none!important}
+.modal{box-shadow:var(--shadow-lg)!important}
+
+/* ── Boutons ── */
+.btn{border-radius:var(--radius-sm)!important;transition:background .15s,border-color .15s!important}
+.btn-primary,.btn-primary:hover{box-shadow:none!important;transform:none!important}
+.btn-secondary{background:#fff!important;border:1px solid #d4d4cd!important}
+.btn-secondary:hover{border-color:var(--text3)!important;color:var(--text)!important}
+
+/* ── Champs ── */
+input,select,textarea{border-radius:var(--radius-sm)!important;border:1px solid #d4d4cd!important;background:#fff!important}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box-shadow:0 0 0 2px var(--accent-light)!important}
+
+/* ── Pastilles : texte coloré, fond très pâle, peu arrondies ── */
+.badge{border-radius:4px!important;font-weight:600!important}
+
+/* ── Menu latéral clair ── */
+#sidebar{background:#f7f7f5!important;border-right:1px solid var(--border)!important;box-shadow:none!important}
+.sb-header{background:transparent!important;border-bottom:1px solid var(--border)!important}
+.sb-asso,html.accent-clair .sb-asso{color:var(--text)!important;font-size:16px!important}
+.sb-plan{color:var(--text3)!important}
+.sb-user{background:transparent!important;border-bottom:1px solid var(--border)!important}
+.sb-user *,html.accent-clair .sb-user *{color:var(--text2)!important}
+.sb-avatar,html.accent-clair .sb-avatar{background:var(--accent)!important;color:var(--on-accent)!important}
+.nav-label,html.accent-clair .nav-label{color:var(--text3)!important;text-transform:none!important;letter-spacing:0!important;font-size:12px!important;font-weight:600!important}
+.nav-item,.ni,html.accent-clair .nav-item,html.accent-clair .ni{color:var(--text2)!important;border-radius:5px!important;font-size:13.5px!important}
+.nav-item:hover,.ni:hover,html.accent-clair .nav-item:hover,html.accent-clair .ni:hover{background:#eeeeea!important;color:var(--text)!important}
+.nav-item.active,.ni.active,html.accent-clair .nav-item.active,html.accent-clair .ni.active{background:#ebebe6!important;color:var(--text)!important;font-weight:700!important;border-left:none!important;box-shadow:none!important}
+.sb-footer{border-top:1px solid var(--border)!important}
+.sb-footer *,html.accent-clair .sb-footer *{color:var(--text2)!important}
+.sb-footer a,html.accent-clair .sb-footer a{background:#fff!important;border-color:#d4d4cd!important}
+#sidebar [style*="color:#fff"],#sidebar [style*="color: #fff"]{color:var(--text)!important}
+
+/* ── Barre du haut ── */
+.topbar{box-shadow:none!important}
+.mb-topbar{background:#f7f7f5!important}
+
+/* ── Bandeaux à dégradé → aplats sobres ── */
+#dash-welcome-banner{background:#fff!important;border:1px solid var(--border)!important;border-radius:var(--radius)!important;box-shadow:none!important}
+#dash-welcome-banner::before,#dash-welcome-banner::after{display:none!important}
+#dash-welcome-banner,#dash-welcome-banner *{color:var(--text)!important}
+#dash-welcome-banner .dash-greeting-text{color:var(--text3)!important}
+#dash-welcome-banner .dash-asso-name{font-family:var(--nk-serif)!important;font-weight:500!important;font-size:20px!important}
+.dash-avatar-lg{background:var(--accent)!important;color:var(--on-accent)!important}
+.dash-notif-btn,.dash-action-icon,.dai-yellow,.dai-green,.dai-blue,.dai-red,.dai-purple,.dai-orange{background:#f6f6f3!important}
+.dash-action-btn{background:#fff!important;border:1px solid var(--border)!important;border-radius:var(--radius-sm)!important}
+.dash-action-btn:hover{background:#f6f6f3!important}
+.dash-action-label{color:var(--text2)!important}
+.tontine-summary-card{background:var(--accent)!important;box-shadow:none!important;border-radius:var(--radius)!important}
+
+/* ── Barre de défilement neutre ── */
+::-webkit-scrollbar-thumb{background:#d4d4cd!important}
+::-webkit-scrollbar-thumb:hover{background:var(--text3)!important}
+
+/* ── Logo Nkap. en filigrane, couleur de l'association (même technique que la page d'accueil) ── */
+#main,#screen-membre .mb-body{isolation:isolate}
+#main::before,#screen-membre .mb-body::before{content:"";position:fixed;right:3%;bottom:-6vh;height:86vh;aspect-ratio:100/159;background:var(--accent);-webkit-mask:url(landing/logo-monument.png) center/contain no-repeat;mask:url(landing/logo-monument.png) center/contain no-repeat;opacity:.045;pointer-events:none;z-index:-1}
+@media(max-width:768px){
+  #main::before,#screen-membre .mb-body::before{right:50%;transform:translateX(50%);height:68vh;bottom:4vh}
+}
+@media print{#main::before,#screen-membre .mb-body::before{display:none}}
+
+/* La page d'accueil garde ses champs d'origine */
+#landing-page :is(input,select,textarea){font-family:'Plus Jakarta Sans',system-ui,sans-serif!important;background:#eef1f5!important;border:1.5px solid #dfe4ea!important;border-radius:10px!important}
+#landing-page :is(input,select,textarea):focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px rgba(26,158,122,.1)!important}
+
+/* ── Étape 3 (27/12/2026) ── */
+.nk-titre{font-family:var(--nk-serif);font-weight:500;font-size:21px;letter-spacing:-.01em;color:var(--text);margin:0 0 6px}
+.nk-montant{font-family:var(--nk-serif)!important;font-weight:500!important;letter-spacing:-.02em;font-variant-numeric:tabular-nums lining-nums;line-height:1.15}
+.nk-chiffre{font-variant-numeric:tabular-nums;white-space:nowrap}
+.nk-lien{background:none;border:none;padding:0;color:var(--accent-ink);font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+.nk-lien:hover{text-decoration:underline;text-underline-offset:3px}
+/* Bloc « À faire » : une section avec son titre, sans cadre ni bande colorée */
+.nk-afaire{margin:4px 0 26px}
+.nk-afaire-l{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:10px 0;border-top:1px solid var(--border);font-size:14.5px;color:var(--text)}
+.nk-afaire-vide{color:var(--text3)}
+@media(max-width:600px){.nk-afaire-l{flex-direction:column;gap:2px}}
+/* Chiffres du tableau de bord en bande « registre » */
+#dash-stats,#page-dashboard .sg{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))!important;gap:0!important;border-top:2px solid var(--text);margin-bottom:28px!important}
+#dash-stats .stat-card,#page-dashboard .sg .stat-card{border:0!important;border-left:1px solid var(--border)!important;border-radius:0!important;background:transparent!important;padding:14px 18px 16px!important;margin:0!important}
+#dash-stats .stat-card:first-child,#page-dashboard .sg .stat-card:first-child{border-left:0!important;padding-left:0!important}
+#dash-stats .stat-card,#page-dashboard .sg .stat-card{border-bottom:1px solid var(--border)!important}
+#dash-stats .stat-val,#page-dashboard .sg .stat-val{color:var(--text)!important}
+#dash-stats .stat-val[style*="--red"],#page-dashboard .sg .stat-val[style*="--red"]{color:var(--red)!important}
+/* Bandeau d'accueil du tableau de bord : une simple salutation */
+#dash-welcome-banner{border:0!important;padding:6px 0 4px!important;margin-bottom:10px!important}
+#dash-welcome-banner .dash-avatar-lg{display:none!important}
+#dash-welcome-banner .dash-greeting-text{font-family:var(--nk-serif)!important;font-size:28px!important;font-weight:500!important;color:var(--text)!important;letter-spacing:-.02em;line-height:1.2}
+#dash-welcome-banner .dash-asso-name{font-family:var(--nk-sans)!important;font-size:14px!important;font-weight:400!important;color:var(--text3)!important}
+/* Menu de l'en-tête membre */
+.nk-menu-it{display:block;width:100%;text-align:left;background:none;border:none;padding:10px 16px;font-size:14.5px;color:var(--text);cursor:pointer}
+.nk-menu-it:hover{background:#f6f6f3}
+/* Téléphone : onglets de l'espace membre en barre fixe en bas */
+#nk-mb-barre{display:none}
+@media(max-width:700px){
+  #screen-membre #mb-tabs-nav{display:none!important}
+  #screen-membre .mb-body{padding-bottom:86px!important}
+  #nk-mb-barre{position:fixed;left:0;right:0;bottom:0;z-index:250;background:#fff;border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:6px 0 calc(8px + env(safe-area-inset-bottom))}
+  #nk-mb-barre[style*="display: none"]{display:none!important}
+  .nk-mb-it{flex:1;position:relative;background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;font-size:11.5px;font-weight:500;color:var(--text3);cursor:pointer}
+  .nk-mb-it svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .nk-mb-it.on{color:var(--accent-ink);font-weight:700}
+  .nk-mb-pt{position:absolute;top:2px;left:calc(50% + 7px);width:8px;height:8px;border-radius:50%;background:var(--red)}
+  #nk-mb-plus{display:none;position:fixed;right:10px;bottom:74px;z-index:260;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.12);padding:6px 0;min-width:210px}
+  #nk-mb-plus button{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:none;padding:11px 16px;font-size:15px;color:var(--text);cursor:pointer;text-align:left}
+  .nk-mb-nb{background:var(--red);color:#fff;border-radius:9px;font-size:11px;font-weight:700;padding:1px 7px}
+}
+
+/* Actions rapides : icônes et petit titre neutres */
+#dash-welcome-banner .dash-action-icon svg,#dash-welcome-banner .dash-action-icon svg *{stroke:var(--text2)!important}
+#dash-welcome-banner [style*="uppercase"]{text-transform:none!important;letter-spacing:0!important;font-size:13px!important;color:var(--text3)!important}
+#dash-welcome-banner button[onclick*="Personnalisation"]{background:none!important;border:none!important}
