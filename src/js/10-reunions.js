@@ -346,21 +346,22 @@ function rPlanningAccueil(){
 // Colonne « Réponses » : qui a dit « Je viens / Je ne viens pas » (table reunion_reponses)
 function _plChargerReponses(futures,actifs){
   if(window._DEMO_MODE||!futures.length){futures.forEach(function(ru){var c=E("pl-rep-"+ru.id);if(c)c.textContent="--";});return;}
-  sb.from("reunion_reponses").select("reunion_id,membre_id,reponse").eq("association_id",CA.id)
+  sb.from("reunion_reponses").select("reunion_id,membre_id,reponse,remarque").eq("association_id",CA.id)
     .in("reunion_id",futures.map(function(ru){return ru.id;})).then(function(r){
       var L=(r&&!r.error&&r.data)||[];
       window._plRep={};
       futures.forEach(function(ru){
         var c=E("pl-rep-"+ru.id);if(!c)return;
-        var reps=L.filter(function(x){return x.reunion_id===ru.id;}),rep={};
-        reps.forEach(function(x){rep[x.membre_id]=x.reponse;});
-        var nm=function(m){return m.prenom+" "+m.nom;};
+        var reps=L.filter(function(x){return x.reunion_id===ru.id;}),rep={},rq={};
+        reps.forEach(function(x){rep[x.membre_id]=x.reponse;if(x.remarque)rq[x.membre_id]=x.remarque;});
+        var nm=function(m){return m.prenom+" "+m.nom+(rq[m.id]?" — "+rq[m.id]:"");};
+        var nbRq=actifs.filter(function(m){return rep[m.id]&&rq[m.id];}).length;
         var oui=actifs.filter(function(m){return rep[m.id]==="oui";}).map(nm);
         var non=actifs.filter(function(m){return rep[m.id]==="non";}).map(nm);
         var sans=actifs.filter(function(m){return !rep[m.id]&&m.id!==ru.hote_membre_id;}).map(nm);
         window._plRep[ru.id]={date:ru.date_reunion,oui:oui,non:non,sans:sans};
         c.innerHTML='<button class="btn btn-s btn-sm" onclick="voirReponsesReunion(\''+ru.id+'\')" title="Voir le détail">'+
-          '<span style="color:var(--green);font-weight:700">✅ '+oui.length+'</span> · <span style="color:var(--red);font-weight:700">❌ '+non.length+'</span> · <span style="color:var(--text3)">? '+sans.length+'</span></button>';
+          '<span style="color:var(--green);font-weight:700">✅ '+oui.length+'</span> · <span style="color:var(--red);font-weight:700">❌ '+non.length+'</span> · <span style="color:var(--text3)">? '+sans.length+'</span>'+(nbRq?' · <span style="color:var(--text2)">'+nbRq+' remarque'+(nbRq>1?'s':'')+'</span>':'')+'</button>';
       });
     },function(){});
 }

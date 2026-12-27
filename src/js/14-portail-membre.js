@@ -254,10 +254,11 @@ function _mbChargerPresence(aid,mid){
     .sort(function(a,b){return a.date_reunion<b.date_reunion?-1:1;})[0];
   var elA=E("mb-presence-acc"),elR=E("mb-presence-reu");
   if(!proch){if(elA)elA.innerHTML="";if(elR)elR.innerHTML="";return;}
-  sb.from("reunion_reponses").select("membre_id,reponse").eq("association_id",aid).eq("reunion_id",proch.id).then(function(r){
+  sb.from("reunion_reponses").select("membre_id,reponse,remarque").eq("association_id",aid).eq("reunion_id",proch.id).then(function(r){
     if(r&&r.error){return;}
     var L=(r&&r.data)||[];
-    var mien=(L.find(function(x){return x.membre_id===mid;})||{}).reponse||"";
+    var maLigne=L.find(function(x){return x.membre_id===mid;})||{};
+    var mien=maLigne.reponse||"";
     var nOui=L.filter(function(x){return x.reponse==="oui";}).length,nNon=L.filter(function(x){return x.reponse==="non";}).length;
     var hote=proch.hote_membre_id===mid;
     var joursAvant=Math.round((new Date(proch.date_reunion)-new Date(t))/86400000);
@@ -268,7 +269,7 @@ function _mbChargerPresence(aid,mid){
     var h='<div class="card" style="margin-bottom:14px;border:1.5px solid rgba(37,99,235,.3)">'+
       '<div class="card-title">🙋 '+(hote?"Vous recevez la prochaine réunion":"Serez-vous à la prochaine réunion ?")+'</div>'+
       '<div style="font-size:13px;color:var(--text2);margin-bottom:10px">🗓 '+fdD(proch.date_reunion)+(proch.lieu?" · 📍 "+esc(proch.lieu):"")+'</div>'+
-      (hote?"":'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">'+btn("oui","✅ Je viens",mien==="oui")+btn("non","❌ Je ne viens pas",mien==="non")+'</div>')+
+      (hote?"":'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">'+btn("oui","✅ Je viens",mien==="oui")+btn("non","❌ Je ne viens pas",mien==="non")+'</div>'+(mien?_mbRemarqueHTML(proch.id,mien,maLigne.remarque||""):""))+
       '<div style="font-size:12px;color:var(--text3)">'+nOui+' personne(s) viennent'+(nNon?" · "+nNon+" excusée(s)":"")+
       (!hote&&!mien?" · Répondez pour aider l\'hôte à s\'organiser":"")+'</div>'+
       _mbQuiVient(L,hote)+'</div>';
@@ -284,15 +285,45 @@ function _mbQuiVient(L,hote){
   var nom=function(id){var m=mem.find(function(x){return x.id===id;})||(window._mbPortalMembres||[]).find(function(x){return x.id===id;});return m?((m.prenom||"")+" "+(m.nom||"")).trim():"";};
   var tri=function(a){return a.filter(Boolean).sort(function(x,y){return x.localeCompare(y,"fr");});};
   var rep={};L.forEach(function(x){rep[x.membre_id]=x.reponse;});
-  var oui=tri(L.filter(function(x){return x.reponse==="oui";}).map(function(x){return nom(x.membre_id);}));
-  var non=tri(L.filter(function(x){return x.reponse==="non";}).map(function(x){return nom(x.membre_id);}));
-  var sans=tri(mem.filter(function(m){return !rep[m.id];}).map(function(m){return nom(m.id);}));
+  // Nom suivi de sa remarque (« j'arriverai en retard »), le tout échappé
+  var nomRq=function(x){var n=nom(x.membre_id);return n?esc(n)+(x.remarque?' <span style="color:var(--text3);font-style:italic">('+esc(x.remarque)+')</span>':''):"";};
+  var triRq=function(a){return a.map(function(x){return {n:nom(x.membre_id),h:nomRq(x)};}).filter(function(o){return o.n;})
+    .sort(function(p,q){return p.n.localeCompare(q.n,"fr");}).map(function(o){return o.h;});};
+  var oui=triRq(L.filter(function(x){return x.reponse==="oui";}));
+  var non=triRq(L.filter(function(x){return x.reponse==="non";}));
+  var sans=tri(mem.filter(function(m){return !rep[m.id];}).map(function(m){return nom(m.id);})).map(esc);
   var bloc=function(titre,noms,col){
     return '<div style="margin-top:8px"><div style="font-size:12px;font-weight:700;color:'+col+'">'+titre+' ('+noms.length+')</div>'+
-      '<div style="font-size:13px;color:var(--text2);line-height:1.5">'+(noms.length?noms.map(esc).join(", "):"—")+'</div></div>';
+      '<div style="font-size:13px;color:var(--text2);line-height:1.5">'+(noms.length?noms.join(", "):"—")+'</div></div>';
   };
   return '<details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--accent-ink)">Voir qui vient</summary>'+
     bloc("Viennent",oui,"var(--green)")+bloc("Excusés",non,"var(--red)")+bloc("Pas encore répondu",sans,"var(--text3)")+'</details>';
+}
+// Remarque facultative sur sa réponse (reunion_reponses.remarque, 120 caractères).
+// La carte peut être affichée deux fois (Accueil + Réunions) : on lit le champ voisin du bouton, pas un id.
+function _mbRemarqueHTML(reunId,rep,rq){
+  var puce=function(txt){return '<button type="button" onclick="presenceRemarque(\''+reunId+'\',this,\''+escJs(txt)+'\')" style="background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:4px 10px;font-size:12px;color:var(--text2);cursor:pointer">'+esc(txt)+'</button>';};
+  var puces=rep==="oui"?[puce("J'arriverai en retard"),puce("Je partirai plus tôt")]:[];
+  return '<div class="nk-pres-rq" style="margin-bottom:8px">'+
+    '<div style="display:flex;gap:6px">'+
+      '<input type="text" maxlength="120" value="'+esc(rq)+'" placeholder="Remarque (facultatif), ex. j\'arrive vers 16 h" style="flex:1;min-width:0;padding:8px 10px;font-size:13px">'+
+      '<button type="button" class="btn btn-sm" onclick="presenceRemarque(\''+reunId+'\',this)">Enregistrer</button>'+
+    '</div>'+
+    (puces.length||rq?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'+puces.join("")+
+      (rq?'<button type="button" onclick="presenceRemarque(\''+reunId+'\',this,\'\')" style="background:none;border:none;font-size:12px;color:var(--text3);cursor:pointer;text-decoration:underline">Effacer la remarque</button>':'')+'</div>':'')+
+  '</div>';
+}
+function presenceRemarque(reunId,btn,texte){
+  var aid=window._mbAid,mid=window._mbMid;
+  if(!aid||!mid||window._DEMO_MODE){toast("Mode démo : remarque non enregistrée");return;}
+  var bloc=btn&&btn.closest?btn.closest(".nk-pres-rq"):null,inp=bloc?bloc.querySelector("input"):null;
+  var v=(texte!==undefined?texte:(inp?inp.value:"")).trim().slice(0,120);
+  sb.from("reunion_reponses").update({remarque:v||null}).eq("reunion_id",reunId).eq("membre_id",mid).select("id").then(function(r){
+    if(r&&r.error){toastErr("Remarque non enregistrée : "+r.error.message);return;}
+    if(!r||!r.data||!r.data.length){toastErr("Répondez d'abord « Je viens » ou « Je ne viens pas ».");return;}
+    toast(v?"Remarque enregistrée":"Remarque effacée");
+    _mbChargerPresence(aid,mid);
+  });
 }
 function repondrePresence(reunId,rep){
   var aid=window._mbAid,mid=window._mbMid;

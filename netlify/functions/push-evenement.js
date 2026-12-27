@@ -112,8 +112,18 @@ async function traiter(ev) {
     const comptesAsso = (await sbGet("utilisateurs?select=auth_user_id&support_jusqu_a=is.null&association_id=eq." + enc(r.association_id))).map(x => x.auth_user_id).filter(Boolean);
     const comptesMembres = await comptesDeMembres(await membresActifs(r.association_id));
     const subs = await abonnements({ comptes: [...new Set(comptesAsso.concat(comptesMembres))], association: r.association_id, saufCompte: r.auth_user_id });
-    return envoyer(subs, { title: "💬 " + (r.auteur_nom || "Nouveau message") + " — " + nomAsso,
-      body: court(r.contenu, 140), url: APP + "/?onglet=messages#app", tag: "chat-" + r.association_id });
+    const normal = { title: "💬 " + (r.auteur_nom || "Nouveau message") + " — " + nomAsso,
+      body: court(r.contenu, 140), url: APP + "/?onglet=messages#app", tag: "chat-" + r.association_id };
+    // Réponse à un message : l'auteur du message cité reçoit « X a répondu à votre message »
+    let orig = null;
+    if (r.reponse_a) [orig] = await sbGet("messages?select=auth_user_id,membre_id&association_id=eq." + enc(r.association_id) + "&id=eq." + enc(r.reponse_a));
+    if (!orig || !orig.auth_user_id || orig.auth_user_id === r.auth_user_id) return envoyer(subs, normal);
+    const estAuteur = s => s.auth_user_id === orig.auth_user_id || (!s.auth_user_id && orig.membre_id && s.membre_id === orig.membre_id);
+    return [
+      await envoyer(subs.filter(estAuteur), { title: "💬 " + (r.auteur_nom || "Un membre") + " a répondu à votre message — " + nomAsso,
+        body: court(r.contenu, 140), url: APP + "/?onglet=messages#app", tag: "chat-rep-" + r.id }),
+      await envoyer(subs.filter(s => !estAuteur(s)), normal)
+    ];
   }
   if (t === "votes") {
     const ids = await membresActifs(r.association_id);

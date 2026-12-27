@@ -97,6 +97,14 @@ function _chatCss(){
     '.chat-txt{font-size:14px;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}'+
     '.chat-meta{font-size:10px;color:var(--text3);margin-top:3px;display:flex;gap:10px;justify-content:flex-end;align-items:center}'+
     '.chat-del{background:none;border:none;color:var(--red);cursor:pointer;font-size:11px;padding:0}'+
+    '.chat-rep{background:none;border:none;color:var(--accent-ink);cursor:pointer;font-size:11px;padding:0;font-weight:600}'+
+    '.chat-msg{cursor:pointer}.chat-msg.flash{outline:2px solid var(--accent);outline-offset:2px}'+
+    '.chat-cite{border-left:3px solid var(--accent);background:rgba(0,0,0,.04);border-radius:6px;padding:4px 8px;margin:2px 0 5px;font-size:12px;color:var(--text2);overflow:hidden;cursor:pointer}'+
+    '.chat-cite b{display:block;font-size:11px;color:var(--accent-ink)}'+
+    '.chat-cite span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+    '.chat-cible{display:none;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--border);background:var(--bg3);font-size:12px;color:var(--text2)}'+
+    '.chat-cible .chat-cite{flex:1;margin:0;background:var(--card);cursor:default}'+
+    '.chat-cible button{background:none;border:none;font-size:18px;line-height:1;color:var(--text3);cursor:pointer;padding:0 4px}'+
     '.chat-form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--border);background:var(--card)}'+
     '.chat-form textarea{flex:1;resize:none;height:46px;border:1px solid var(--border);border-radius:12px;padding:11px 12px;font:inherit;font-size:14px;background:var(--bg3);color:var(--text)}'+
     '.chat-form button{background:var(--accent);color:var(--on-accent);border:none;border-radius:12px;padding:0 18px;font-weight:700;cursor:pointer}'+
@@ -109,8 +117,12 @@ function chatOuvrir(cid,aid){
   // Déjà ouvert sur ce même conteneur : on marque juste comme lu
   if(_chat.aid===aid&&_chat.box===box&&_chat.chan&&E('chat-list')){_chatRendre(true);_chatMarquerLu(aid);return;}
   if(_chat.chan){try{sb.removeChannel(_chat.chan);}catch(e){}_chat.chan=null;}
-  _chat.aid=aid;_chat.box=box;_chat.msgs=[];_chat.mod=false;
+  // Ouverte ailleurs avant (page admin ↔ espace membre) : on vide l'ancienne, sinon
+  // deux #chat-list / #chat-input existent et c'est la copie cachée qui reçoit tout.
+  if(_chat.box&&_chat.box!==box)_chat.box.innerHTML='';
+  _chat.aid=aid;_chat.box=box;_chat.msgs=[];_chat.mod=false;_chat.rep=null;
   box.innerHTML='<div class="chat-wrap"><div class="chat-list" id="chat-list"><div class="chat-day">Chargement…</div></div>'+
+    '<div class="chat-cible" id="chat-cible"></div>'+
     '<form class="chat-form" onsubmit="chatEnvoyer(event)">'+
     '<textarea id="chat-input" maxlength="2000" placeholder="Écrire un message…" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){chatEnvoyer(event);}"></textarea>'+
     '<button type="submit">Envoyer</button></form></div>'+
@@ -148,24 +160,57 @@ function _chatRendre(scroll){
     var d=new Date(m.created_at),j=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
     if(j!==jour){jour=j;h+='<div class="chat-day">'+esc(j)+'</div>';}
     var moi=!!(CU&&m.auth_user_id===CU.id);
-    h+='<div class="chat-msg'+(moi?' moi':'')+'">'+
+    var cite='';
+    if(m.reponse_a){
+      var o=_chat.msgs.find(function(x){return x.id===m.reponse_a;});
+      cite=o?'<div class="chat-cite" onclick="event.stopPropagation();chatAllerA(\''+o.id+'\')"><b>'+esc(_chatNom(o))+'</b><span>'+esc(o.contenu)+'</span></div>'
+            :'<div class="chat-cite"><span><i>Message effacé ou plus ancien</i></span></div>';
+    }
+    h+='<div class="chat-msg'+(moi?' moi':'')+'" id="chat-m-'+m.id+'" onclick="chatRepondre(\''+m.id+'\',event)">'+
       (moi?'':'<div class="chat-aut">'+esc(m.auteur_nom||'Membre')+(m.auteur_role&&m.auteur_role!=='membre'?'<span class="chat-role">· '+esc(m.auteur_role)+'</span>':'')+'</div>')+
+      cite+
       '<div class="chat-txt">'+esc(m.contenu)+'</div>'+
       '<div class="chat-meta">'+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+
-      (moi||_chat.mod?'<button type="button" class="chat-del" onclick="chatEffacer(\''+m.id+'\')">Effacer</button>':'')+'</div></div>';
+      '<button type="button" class="chat-rep" onclick="event.stopPropagation();chatRepondre(\''+m.id+'\')">Répondre</button>'+
+      (moi||_chat.mod?'<button type="button" class="chat-del" onclick="event.stopPropagation();chatEffacer(\''+m.id+'\')">Effacer</button>':'')+'</div></div>';
   });
   l.innerHTML=h;
   if(scroll||enBas)l.scrollTop=l.scrollHeight;
+}
+function _chatNom(m){return (CU&&m.auth_user_id===CU.id)?'Vous':(m.auteur_nom||'Membre');}
+// Répondre à un message : bandeau au-dessus de la saisie (croix pour annuler)
+function chatRepondre(id,ev){
+  // Un toucher sert aussi à sélectionner du texte : on ne réagit pas à une sélection
+  if(ev&&window.getSelection&&String(window.getSelection()).length)return;
+  var m=_chat.msgs.find(function(x){return x.id===id;});if(!m)return;
+  _chat.rep=id;
+  var c=E('chat-cible');
+  if(c){
+    c.innerHTML='<div class="chat-cite"><b>Réponse à '+esc(_chatNom(m))+'</b><span>'+esc(m.contenu)+'</span></div>'+
+      '<button type="button" onclick="chatAnnulerReponse()" title="Annuler la réponse" aria-label="Annuler la réponse">×</button>';
+    c.style.display='flex';
+  }
+  var t=E('chat-input');if(t)t.focus();
+}
+function chatAnnulerReponse(){
+  _chat.rep=null;var c=E('chat-cible');if(c){c.style.display='none';c.innerHTML='';}
+}
+function chatAllerA(id){
+  var el=E('chat-m-'+id);if(!el)return;
+  el.scrollIntoView({block:'center',behavior:'smooth'});
+  el.classList.add('flash');setTimeout(function(){el.classList.remove('flash');},1600);
 }
 function chatEnvoyer(ev){
   if(ev)ev.preventDefault();
   var t=E('chat-input');if(!t||!_chat.aid)return;
   var txt=(t.value||'').trim();if(!txt)return;
   t.disabled=true;
-  sb.from('messages').insert({association_id:_chat.aid,contenu:txt}).select().single().then(function(r){
+  var ligne={association_id:_chat.aid,contenu:txt};
+  if(_chat.rep)ligne.reponse_a=_chat.rep;
+  sb.from('messages').insert(ligne).select().single().then(function(r){
     t.disabled=false;
     if(r.error){toastErr('Message non envoyé : '+r.error.message);return;}
-    t.value='';t.focus();
+    t.value='';t.focus();chatAnnulerReponse();
     if(r.data&&!_chat.msgs.some(function(x){return x.id===r.data.id;})){_chat.msgs.push(r.data);_chatRendre(true);}
     _chatMarquerLu(_chat.aid);
   });
