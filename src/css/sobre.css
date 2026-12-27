@@ -52,22 +52,18 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
 /* ── Pastilles : texte coloré, fond très pâle, peu arrondies ── */
 .badge{border-radius:4px!important;font-weight:600!important}
 
-/* ── Menu latéral clair ── */
-#sidebar{background:#f7f7f5!important;border-right:1px solid var(--border)!important;box-shadow:none!important}
-.sb-header{background:transparent!important;border-bottom:1px solid var(--border)!important}
-.sb-asso,html.accent-clair .sb-asso{color:var(--text)!important;font-size:16px!important}
-.sb-plan{color:var(--text3)!important}
-.sb-user{background:transparent!important;border-bottom:1px solid var(--border)!important}
-.sb-user *,html.accent-clair .sb-user *{color:var(--text2)!important}
-.sb-avatar,html.accent-clair .sb-avatar{background:var(--accent)!important;color:var(--on-accent)!important}
-.nav-label,html.accent-clair .nav-label{color:var(--text3)!important;text-transform:none!important;letter-spacing:0!important;font-size:12px!important;font-weight:600!important}
-.nav-item,.ni,html.accent-clair .nav-item,html.accent-clair .ni{color:var(--text2)!important;border-radius:5px!important;font-size:13.5px!important}
-.nav-item:hover,.ni:hover,html.accent-clair .nav-item:hover,html.accent-clair .ni:hover{background:#eeeeea!important;color:var(--text)!important}
-.nav-item.active,.ni.active,html.accent-clair .nav-item.active,html.accent-clair .ni.active{background:#ebebe6!important;color:var(--text)!important;font-weight:700!important;border-left:none!important;box-shadow:none!important}
-.sb-footer{border-top:1px solid var(--border)!important}
-.sb-footer *,html.accent-clair .sb-footer *{color:var(--text2)!important}
-.sb-footer a,html.accent-clair .sb-footer a{background:#fff!important;border-color:#d4d4cd!important}
-#sidebar [style*="color:#fff"],#sidebar [style*="color: #fff"]{color:var(--text)!important}
+/* ── Menu latéral à la couleur de l'association (choix de Dany, 27/12/2026), en aplat ──
+   Les couleurs du menu (fond --accent, texte blanc, ou foncé pour une couleur claire : html.accent-clair)
+   restent celles d'app.css ; ici on retire seulement ombres, majuscules espacées et grands arrondis. */
+#sidebar{box-shadow:none!important;border-right:none!important}
+.sb-header,.sb-user{background:transparent!important}
+.sb-asso{font-size:16px!important}
+.nav-label{text-transform:none!important;letter-spacing:0!important;font-size:12px!important;font-weight:600!important}
+.nav-item,.ni{border-radius:6px!important;font-size:13.5px!important}
+.nav-item.active,.ni.active{box-shadow:none!important;border-left:none!important}
+.sb-btn-membre{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff}
+.sb-btn-membre:hover{background:rgba(255,255,255,.25)}
+html.accent-clair .sb-btn-membre{background:rgba(255,255,255,.45);border-color:rgba(17,24,39,.15);color:#111827}
 
 /* ── Barre du haut ── */
 .topbar{box-shadow:none!important}
