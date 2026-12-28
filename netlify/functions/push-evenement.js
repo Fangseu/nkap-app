@@ -162,8 +162,9 @@ async function traiter(ev) {
     }
     const mots = await sbGet("cartes_mots?select=id&carte_id=eq." + enc(r.id));
     const subs = await abonnements({ comptes: [...comptesBenef], membres: [r.beneficiaire_id] });
-    return envoyer(subs, { title: "💛 Les membres de " + nomAsso + " vous ont laissé " + (mots.length > 1 ? mots.length + " mots" : "un mot"),
-      body: court(r.titre, 90) + " · Ouvrez la Discussion pour lire votre carte.", url, tag: "carte-" + r.id });
+    return envoyer(subs, { title: "💌 Les membres de " + nomAsso + " vous ont envoyé une carte",
+      body: court(r.titre, 90) + " · " + (mots.length > 1 ? mots.length + " mots vous attendent. " : mots.length ? "Un mot vous attend. " : "") + "Ouvrez votre espace pour découvrir votre carte.",
+      url: APP + "/?onglet=accueil#app", tag: "carte-" + r.id });
   }
   if (t === "votes") {
     const ids = await membresActifs(r.association_id);

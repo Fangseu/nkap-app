@@ -638,9 +638,9 @@ function _chatHautRendre(){
     if(c.statut==='ouverte'&&!jeSuisBenef)btns+='<button type="button" class="ch-btn plein" onclick="chatCarteMot(\''+c.id+'\')">'+(mien?'Modifier mon mot':'Laisser un mot')+'</button>';
     btns+='<button type="button" class="ch-btn" onclick="chatCarteVoir(\''+c.id+'\')">Voir la carte</button>';
     if(_chat.mod&&c.statut==='ouverte')btns+='<button type="button" class="ch-btn" onclick="chatCarteRemettre(\''+c.id+'\')">Remettre la carte</button>';
-    h+='<div class="ch-bloc ch-carte"><div class="ch-k">CARTE DE SOUTIEN'+(c.statut==='remise'?' · remise le '+esc(fdD(String(c.remise_le).slice(0,10))):'')+'</div>'+
+    h+='<div class="ch-bloc ch-carte">'+(typeof nkCarteSvg==='function'?(_nkCarteCss(),'<div class="ch-carte-mini">'+nkCarteSvg(c.circonstance)+'</div>'):'')+'<div class="ch-k">CARTE DE SOUTIEN'+(c.statut==='remise'?' · remise le '+esc(fdD(String(c.remise_le).slice(0,10))):'')+'</div>'+
       '<div style="font-weight:600">'+esc(c.titre)+'</div><div style="font-size:12px;color:var(--text3)">'+(jeSuisBenef?'Pour vous':'Pour '+esc(pour))+' · '+M.length+' mot'+(M.length>1?'s':'')+'</div>'+
-      '<div class="ch-btns">'+btns+'</div></div>';
+      '<div class="ch-btns" style="clear:both">'+btns+'</div></div>';
   });
   z.innerHTML=h;
 }
