@@ -111,16 +111,32 @@ function _chatCss(){
   var s=document.createElement('style');s.id='chat-css';
   s.textContent=
     '.chat-wrap{position:relative;display:flex;flex-direction:column;height:min(68vh,640px);background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}'+
-    '.chat-list{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--bg3)}'+
-    '.chat-day{align-self:center;font-size:11px;color:var(--text3);background:var(--card);padding:2px 10px;border-radius:10px;margin:6px 0}'+
-    '.chat-msg{max-width:80%;align-self:flex-start;background:var(--card);border:1px solid var(--border);border-radius:14px 14px 14px 4px;padding:8px 12px}'+
-    '.chat-msg.moi{align-self:flex-end;background:var(--accent-light);border-color:rgba(26,158,122,.3);border-radius:14px 14px 4px 14px}'+
+    // Style « Place du village » (28/12/2026) : fond sable, bande tissée, pastille et couleur par membre,
+    // messages d'une même personne regroupés.
+    '.chat-tissu{display:block;width:100%;height:10px;flex-shrink:0}'+
+    '.chat-list{flex:1;overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:3px;background:#F6EFE3}'+
+    '.chat-day{align-self:center;display:flex;align-items:center;gap:10px;font-family:var(--nk-serif,serif);font-size:14px;color:#6e5b45;margin:12px 0 6px}'+
+    '.chat-day::before,.chat-day::after{content:"";width:36px;height:1px;background:#cdbb9f}'+
+    '.chat-row{display:flex;gap:8px;align-items:flex-end;align-self:flex-start;max-width:88%}'+
+    '.chat-row.moi{align-self:flex-end}.chat-row.debut{margin-top:8px}'+
+    '.chat-av{width:34px;height:34px;border-radius:50%;color:#fff;font-weight:700;font-size:12.5px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background-size:cover;background-position:center}'+
+    '.chat-av.vide{visibility:hidden}'+
+    '.chat-msg{min-width:0;background:#fff;border:1px solid transparent;border-radius:16px 16px 16px 4px;padding:7px 12px}'+
+    '.chat-msg.suite{border-top-left-radius:4px}'+
+    '.chat-msg.moi{background:var(--accent);color:var(--on-accent);border-radius:16px 16px 4px 16px}'+
+    '.chat-msg.moi.suite{border-top-right-radius:4px}'+
     '.chat-msg.pour-moi{border-color:var(--accent)}'+
-    '.chat-aut{font-size:11px;font-weight:700;color:var(--accent-ink);margin-bottom:2px}'+
-    '.chat-role{font-weight:600;color:var(--text3);margin-left:4px}'+
-    '.chat-txt{font-size:14px;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}'+
+    '.chat-aut{font-size:12.5px;font-weight:700;color:var(--accent-ink);margin-bottom:2px}'+
+    '.chat-role{font-weight:600;color:#6e5b45;margin-left:4px}'+
+    '.chat-txt{font-size:14.5px;line-height:1.38;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}'+
+    '.chat-msg.moi .chat-txt{color:var(--on-accent)}'+
     '.chat-ment{color:var(--accent-ink);font-weight:700;background:rgba(0,0,0,.05);border-radius:4px;padding:0 3px}'+
-    '.chat-meta{font-size:10px;color:var(--text3);margin-top:3px;display:flex;gap:10px;justify-content:flex-end;align-items:center}'+
+    '.chat-msg.moi .chat-ment{color:inherit;background:rgba(255,255,255,.22)}'+
+    '.chat-meta{font-size:10.5px;color:#6e5b45;margin-top:3px;display:flex;gap:10px;justify-content:flex-end;align-items:center}'+
+    '.chat-msg.moi .chat-meta,.chat-msg.moi .chat-rep,.chat-msg.moi .chat-del{color:var(--on-accent);opacity:.9}'+
+    '.chat-msg.moi .chat-del{text-decoration:underline}'+
+    '.chat-msg.moi .chat-cite{border-left-color:currentColor;background:rgba(255,255,255,.2);color:var(--on-accent)}'+
+    '.chat-msg.moi .chat-cite b{color:inherit}'+
     '.chat-del{background:none;border:none;color:var(--red);cursor:pointer;font-size:11px;padding:0}'+
     '.chat-rep{background:none;border:none;color:var(--accent-ink);cursor:pointer;font-size:11px;padding:0;font-weight:600}'+
     '.chat-msg{cursor:pointer}.chat-msg.flash{outline:2px solid var(--accent);outline-offset:2px}'+
@@ -134,12 +150,12 @@ function _chatCss(){
     '.chat-reac{border:1px solid var(--border);background:var(--card);border-radius:12px;padding:0 7px;font-size:12.5px;line-height:22px;color:var(--text2);cursor:pointer}'+
     '.chat-reac.on{border-color:var(--accent);background:var(--accent-light);color:var(--accent-ink);font-weight:600}'+
     '.chat-reac.plus{color:var(--text3)}'+
-    '.chat-wizz{align-self:center;display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--orange);text-align:center}'+
-    '.chat-wizz svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;flex-shrink:0}'+
-    '.chat-form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--border);background:var(--card)}'+
-    '.chat-form textarea{flex:1;resize:none;height:46px;border:1px solid var(--border);border-radius:12px;padding:11px 12px;font:inherit;font-size:14px;background:var(--bg3);color:var(--text)}'+
-    '.chat-form button{background:var(--accent);color:var(--on-accent);border:none;border-radius:12px;padding:0 18px;font-weight:700;cursor:pointer}'+
-    '.chat-form .chat-wbtn{background:var(--bg3);color:var(--orange);border:1px solid var(--border);padding:0;width:46px;display:flex;align-items:center;justify-content:center}'+
+    '.chat-wizz{align-self:center;display:flex;align-items:center;gap:8px;margin:8px 0;max-width:88%;background:#fff;border:1px dashed #cdbb9f;border-radius:12px;padding:8px 14px;font-size:13px;color:#2a2118;text-align:left}'+
+    '.chat-wizz svg{width:18px;height:18px;stroke:#B5462E;fill:none;stroke-width:1.8;stroke-linejoin:round;flex-shrink:0}'+
+    '.chat-form{display:flex;gap:8px;padding:10px;border-top:1px solid #e5d8c3;background:#F6EFE3}'+
+    '.chat-form textarea{flex:1;resize:none;height:46px;border:1px solid #cdbb9f;border-radius:23px;padding:12px 16px;font:inherit;font-size:14.5px;background:#fff;color:var(--text)}'+
+    '.chat-form button{background:var(--accent);color:var(--on-accent);border:none;border-radius:23px;padding:0 18px;font-weight:700;cursor:pointer}'+
+    '.chat-form .chat-wbtn{background:#fff;color:#B5462E;border:1px solid #cdbb9f;border-radius:50%;padding:0;width:46px;display:flex;align-items:center;justify-content:center}'+
     '.chat-wbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round}'+
     '.chat-sugg{position:absolute;left:10px;right:10px;bottom:68px;background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden;z-index:3;display:none}'+
     '.chat-sugg button{display:block;width:100%;text-align:left;border:none;background:none;padding:9px 12px;font:inherit;font-size:14px;color:var(--text);cursor:pointer}'+
@@ -158,6 +174,27 @@ function _chatCss(){
   document.head.appendChild(s);
 }
 var NK_ECLAIR='<svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>';
+// Bande tissée en haut de la Discussion (motif géométrique, décor)
+var NK_TISSU='<svg class="chat-tissu" aria-hidden="true" preserveAspectRatio="none"><defs><pattern id="nk-tissu" width="24" height="10" patternUnits="userSpaceOnUse">'+
+  '<rect width="24" height="10" fill="#E2A93B"/><path d="M0 10 5 0 10 10Z" fill="#B5462E"/><path d="M12 10 17 0 22 10Z" fill="#2a2118"/><circle cx="11" cy="3.5" r="1.4" fill="#F6EFE3"/>'+
+  '</pattern></defs><rect width="100%" height="10" fill="url(#nk-tissu)"/></svg>';
+// Couleur propre à chaque membre (lisible sur blanc et avec du texte blanc dessus)
+var NK_CHAT_COULEURS=['#B5462E','#2F6690','#7A4FA0','#9A5B0C','#2E7D4F','#B03A6F','#4A5D8F','#8A5A2B'];
+function _chatCouleur(m){
+  var k=String(m.auth_user_id||m.auteur_nom||''),h=0;
+  for(var i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))|0;
+  return NK_CHAT_COULEURS[Math.abs(h)%NK_CHAT_COULEURS.length];
+}
+function _chatInitiales(n){
+  var p=String(n||'?').trim().split(/\s+/).filter(Boolean);
+  return ((p[0]||'?').charAt(0)+(p.length>1?p[p.length-1].charAt(0):'')).toUpperCase();
+}
+function _chatAvatar(m){
+  var n=String(m.auteur_nom||'').trim().toLowerCase();
+  var f=n&&_chatMembres().find(function(x){return ((x.prenom||'')+' '+(x.nom||'')).trim().toLowerCase()===n;});
+  var ph=f&&f.photo_url&&/^https:\/\/[^"'()\s]+$/.test(f.photo_url)?f.photo_url:'';
+  return '<div class="chat-av" style="background-color:'+_chatCouleur(m)+(ph?';background-image:url(\''+ph+'\')':'')+'">'+(ph?'':esc(_chatInitiales(m.auteur_nom)))+'</div>';
+}
 function chatOuvrir(cid,aid){
   _chatCss();
   var box=E(cid);if(!box||!aid)return;
@@ -174,7 +211,7 @@ function chatOuvrir(cid,aid){
   // deux #chat-list / #chat-input existent et c'est la copie cachée qui reçoit tout.
   if(_chat.box&&_chat.box!==box)_chat.box.innerHTML='';
   _chat.regleVue=regleVue;_chat.aid=aid;_chat.box=box;_chat.msgs=[];_chat.reacs=[];_chat.mod=false;_chat.rep=null;_chat.ment={};_chat.picker=null;
-  box.innerHTML='<div class="chat-wrap"><div id="chat-haut"></div><div class="chat-list" id="chat-list"><div class="chat-day">Chargement…</div></div>'+
+  box.innerHTML='<div class="chat-wrap">'+NK_TISSU+'<div id="chat-haut"></div><div class="chat-list" id="chat-list"><div class="chat-day">Chargement…</div></div>'+
     '<div class="chat-sugg" id="chat-sugg"></div>'+
     '<div class="chat-cible" id="chat-cible"></div>'+
     '<form class="chat-form" onsubmit="chatEnvoyer(event)">'+
@@ -257,9 +294,17 @@ function _chatRendre(scroll){
   if(!_chat.msgs.length){l.innerHTML='<div class="chat-day">Aucun message pour l\'instant. Lance la discussion ! 👋</div>';return;}
   var enBas=l.scrollHeight-l.scrollTop-l.clientHeight<80,jour='',h='';
   var rep=nkDisc('reponses');
-  _chat.msgs.forEach(function(m){
+  // Regroupement : même auteur, même jour, moins de 5 min d'écart, messages ordinaires
+  var L=_chat.msgs,suite=[];
+  function _jr(m){return new Date(m.created_at).toDateString();}
+  function _ord(m){return m&&m.genre!=='wizz'&&m.genre!=='annonce';}
+  L.forEach(function(m,i){
+    var p=L[i-1];
+    suite[i]=!!(i&&_ord(m)&&_ord(p)&&p.auth_user_id===m.auth_user_id&&_jr(p)===_jr(m)&&(new Date(m.created_at)-new Date(p.created_at))<300000);
+  });
+  L.forEach(function(m,i){
     var d=new Date(m.created_at),j=d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-    if(j!==jour){jour=j;h+='<div class="chat-day">'+esc(j)+'</div>';}
+    if(j!==jour){jour=j;h+='<div class="chat-day">'+esc(j.charAt(0).toUpperCase()+j.slice(1))+'</div>';}
     var moi=!!(CU&&m.auth_user_id===CU.id);
     if(m.genre==='wizz'){
       var c=m.cibles||[],pm=_chatPourMoi(m);
@@ -273,14 +318,17 @@ function _chatRendre(scroll){
       cite=o?'<div class="chat-cite" onclick="event.stopPropagation();chatAllerA(\''+o.id+'\')"><b>'+esc(_chatNom(o))+'</b><span>'+esc(o.contenu)+'</span></div>'
             :'<div class="chat-cite"><span><i>Message effacé ou plus ancien</i></span></div>';
     }
-    h+='<div class="chat-msg'+(moi?' moi':'')+(m.genre==='annonce'?' annonce':'')+(!moi&&_chatPourMoi(m)?' pour-moi':'')+'" id="chat-m-'+m.id+'"'+(rep?' onclick="chatRepondre(\''+m.id+'\',event)"':'')+'>'+
-      (moi?'':'<div class="chat-aut">'+esc(m.auteur_nom||'Membre')+(m.auteur_role&&m.auteur_role!=='membre'?'<span class="chat-role">· '+esc(m.auteur_role)+'</span>':'')+'</div>')+
+    var su=suite[i],fin=!suite[i+1];
+    h+='<div class="chat-row'+(moi?' moi':'')+(su?'':' debut')+'">'+
+      (moi?'':(fin?_chatAvatar(m):'<div class="chat-av vide"></div>'))+
+      '<div class="chat-msg'+(moi?' moi':'')+(su?' suite':'')+(m.genre==='annonce'?' annonce':'')+(!moi&&_chatPourMoi(m)?' pour-moi':'')+'" id="chat-m-'+m.id+'"'+(rep?' onclick="chatRepondre(\''+m.id+'\',event)"':'')+'>'+
+      (moi||su?'':'<div class="chat-aut"'+(m.genre==='annonce'?'':' style="color:'+_chatCouleur(m)+'"')+'>'+esc(m.auteur_nom||'Membre')+(m.auteur_role&&m.auteur_role!=='membre'?'<span class="chat-role">· '+esc(m.auteur_role)+'</span>':'')+'</div>')+
       cite+(m.genre==='annonce'?'<div style="font-size:11px;font-weight:700;color:#a8650f">ANNONCE DU BUREAU</div>':'')+
       '<div class="chat-txt">'+_chatTexte(m)+'</div>'+
       _chatReacsHTML(m)+
       '<div class="chat-meta">'+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+
       (rep?'<button type="button" class="chat-rep" onclick="event.stopPropagation();chatRepondre(\''+m.id+'\')">Répondre</button>':'')+
-      (moi||_chat.mod?'<button type="button" class="chat-del" onclick="event.stopPropagation();chatEffacer(\''+m.id+'\')">Effacer</button>':'')+'</div></div>';
+      (moi||_chat.mod?'<button type="button" class="chat-del" onclick="event.stopPropagation();chatEffacer(\''+m.id+'\')">Effacer</button>':'')+'</div></div></div>';
   });
   l.innerHTML=h;
   if(scroll||enBas)l.scrollTop=l.scrollHeight;
@@ -510,7 +558,7 @@ function _chatHautCss(){
     '.ch-btn.plein{background:var(--accent);color:var(--on-accent)}'+
     '.ch-form{display:flex;gap:6px;margin-top:8px}.ch-form input{flex:1;min-width:0;padding:7px 10px;font-size:13.5px}'+
     '.chat-msg.annonce{border-color:#ead8b4;background:#fbf8f1}.chat-msg.annonce .chat-aut{color:#a8650f}'+
-    '.chat-form .chat-pbtn{background:var(--bg3);color:var(--text2);border:1px solid var(--border);padding:0;width:46px;font-size:22px;font-weight:400}'+
+    '.chat-form .chat-pbtn{background:#fff;color:#2a2118;border:1px solid #cdbb9f;border-radius:50%;padding:0;width:46px;font-size:22px;font-weight:400}'+
     '.chat-feuille textarea,.chat-feuille select,.chat-feuille input[type=text]{width:100%;margin-bottom:10px}'+
     '.ch-menu button{display:block;width:100%;text-align:left;border:1px solid var(--border);background:var(--card);border-radius:8px;padding:10px 12px;margin-bottom:6px;font:inherit;font-size:14px;color:var(--text);cursor:pointer}'+
     '.ch-menu button small{display:block;color:var(--text3);font-size:12px}'+
