@@ -6,7 +6,7 @@
 // Tous les champs restent dans la page : saveConf() enregistre l'ensemble,
 // quel que soit l'onglet d'où on clique.
 // ══════════════════════════════════════════════════════════════
-var CFG_ONGLETS=["asso","reunions","argent","bureau","outils","danger"];
+var CFG_ONGLETS=["asso","reunions","argent","bureau","outils","discussion","danger"];
 (function(){
   if(document.getElementById("cfg-css"))return;
   var s=document.createElement("style");s.id="cfg-css";

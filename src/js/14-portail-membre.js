@@ -409,7 +409,7 @@ function renderMembrePortal(m,mid,aid){
     _mbTabBtn('accueil','🏠','Accueil',0)+
     _mbTabBtn('finances','💳','Finances',nbAlerts)+
     _mbTabBtn('reunions','📅','Réunions',0)+
-    _mbTabBtn('messages','💬','Discussion<span id="chat-badge-mb"></span>',0)+
+    (nkDisc('actif')!==false?_mbTabBtn('messages','💬','Discussion<span id="chat-badge-mb"></span>',0):'')+
     (votes.length?_mbTabBtn('votes','🗳️','Votes',nbVotesEnAttente):'')+
     (hasTontine?_mbTabBtn('tontine','🎰','Tontine',nbEchanges):'')+
     _mbTabBtn('va','💰','Vente Argent',0)+

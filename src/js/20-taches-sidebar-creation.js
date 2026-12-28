@@ -222,6 +222,7 @@ function loadConf(){
   if(E("conf-nb-abs"))E("conf-nb-abs").value=c.nb_absences_avant_amende||3;
   if(E("conf-podium"))E("conf-podium").checked=!!c.podium_membres;
   if(E("conf-presence-noms"))E("conf-presence-noms").checked=!!c.presence_nominative;
+  if(typeof chargerConfDiscussion==="function")chargerConfDiscussion();
   if(E("conf-mois-reset"))E("conf-mois-reset").value=c.mois_reset||10;
   if(E("conf-duree-remb"))E("conf-duree-remb").value=c.duree_remboursement||3;
   if(E("conf-couleur"))E("conf-couleur").value=c.couleur_accent||"#1a9e7a";
@@ -335,6 +336,8 @@ function saveConf(btn){
   var _regleVA=typeof lireConfVA==="function"?lireConfVA():undefined;
   if(_regleVA===false){_sc_fin(false,"Vérifiez les conditions de vente d'argent (onglet Règles d'argent).");if(typeof cfgOnglet==="function")cfgOnglet("argent");return;}
   if(_regleVA!==undefined)data.regle_va=_regleVA;
+  var _regleDisc=typeof lireConfDiscussion==="function"?lireConfDiscussion():undefined;
+  if(_regleDisc!==undefined)data.regle_discussion=_regleDisc;
   var logoEl=E("conf-logo-preview-data");if(logoEl&&logoEl.value)data.logo_url=logoEl.value;
   sb.from("associations").update(data).eq("id",CA.id).then(function(r){
     if(r.error){_sc_fin(false,"Erreur : "+r.error.message);return;}

@@ -5,7 +5,7 @@
 //   declarations_paiement INSERT          → trésorier + président (+ délégués) + admins sans rôle
 //   declarations_paiement statut validee/refusee → le membre concerné
 //   retards / amendes INSERT              → le membre concerné
-//   messages INSERT                       → toute l'association sauf l'auteur
+//   messages INSERT                       → toute l'association sauf l'auteur (cités : « vous a mentionné » ; wizz : seulement les cibles)
 //   votes INSERT / statut valide          → membres actifs (nouveau vote / résultat)
 //   reunions pv_valide                    → membres actifs (« le compte rendu est disponible »)
 //   tontines statut verrouille            → chaque bénéficiaire (son ou ses mois de gain)
@@ -109,21 +109,35 @@ async function traiter(ev) {
       url: APP + "/?onglet=finances#app", tag: t + "-" + r.id });
   }
   if (t === "messages") {
+    const url = APP + "/?onglet=messages#app";
+    const cibles = Array.isArray(r.cibles) ? r.cibles.filter(Boolean) : [];
+    // Wizz : seulement les membres visés (le déclencheur a déjà retiré ceux qui refusent les wizz)
+    if (r.genre === "wizz") {
+      if (!cibles.length) return { ignore: "wizz sans cible" };
+      const comptes = await comptesDeMembres(cibles);
+      const subs = await abonnements({ comptes, membres: cibles, saufCompte: r.auth_user_id });
+      return envoyer(subs, { title: "⚡ " + (r.auteur_nom || "Un membre") + " vous envoie un wizz !",
+        body: "Ouvrez la Discussion de " + nomAsso + ".", url, tag: "wizz-" + r.id });
+    }
     const comptesAsso = (await sbGet("utilisateurs?select=auth_user_id&support_jusqu_a=is.null&association_id=eq." + enc(r.association_id))).map(x => x.auth_user_id).filter(Boolean);
     const comptesMembres = await comptesDeMembres(await membresActifs(r.association_id));
     const subs = await abonnements({ comptes: [...new Set(comptesAsso.concat(comptesMembres))], association: r.association_id, saufCompte: r.auth_user_id });
-    const normal = { title: "💬 " + (r.auteur_nom || "Nouveau message") + " — " + nomAsso,
-      body: court(r.contenu, 140), url: APP + "/?onglet=messages#app", tag: "chat-" + r.association_id };
-    // Réponse à un message : l'auteur du message cité reçoit « X a répondu à votre message »
+    const normal = { title: "💬 " + (r.auteur_nom || "Nouveau message") + " — " + nomAsso, body: court(r.contenu, 140), url, tag: "chat-" + r.association_id };
+    // Personnes citées (@mention) : « X vous a mentionné »
+    const comptesCites = new Set(cibles.length ? await comptesDeMembres(cibles) : []);
+    const estCite = s => (s.auth_user_id && comptesCites.has(s.auth_user_id)) || (!s.auth_user_id && s.membre_id && cibles.includes(s.membre_id));
+    // Réponse : l'auteur du message cité reçoit « X a répondu à votre message »
     let orig = null;
     if (r.reponse_a) [orig] = await sbGet("messages?select=auth_user_id,membre_id&association_id=eq." + enc(r.association_id) + "&id=eq." + enc(r.reponse_a));
-    if (!orig || !orig.auth_user_id || orig.auth_user_id === r.auth_user_id) return envoyer(subs, normal);
-    const estAuteur = s => s.auth_user_id === orig.auth_user_id || (!s.auth_user_id && orig.membre_id && s.membre_id === orig.membre_id);
-    return [
-      await envoyer(subs.filter(estAuteur), { title: "💬 " + (r.auteur_nom || "Un membre") + " a répondu à votre message — " + nomAsso,
-        body: court(r.contenu, 140), url: APP + "/?onglet=messages#app", tag: "chat-rep-" + r.id }),
-      await envoyer(subs.filter(s => !estAuteur(s)), normal)
-    ];
+    if (orig && (!orig.auth_user_id || orig.auth_user_id === r.auth_user_id)) orig = null;
+    const estAuteur = s => !!orig && (s.auth_user_id === orig.auth_user_id || (!s.auth_user_id && orig.membre_id && s.membre_id === orig.membre_id));
+    const aut = r.auteur_nom || "Un membre";
+    const cites = subs.filter(estCite), auteurs = subs.filter(s => !estCite(s) && estAuteur(s)), autres = subs.filter(s => !estCite(s) && !estAuteur(s));
+    const res = [];
+    if (cites.length) res.push(await envoyer(cites, { title: "💬 " + aut + " vous a mentionné — " + nomAsso, body: court(r.contenu, 140), url, tag: "chat-ment-" + r.id }));
+    if (auteurs.length) res.push(await envoyer(auteurs, { title: "💬 " + aut + " a répondu à votre message — " + nomAsso, body: court(r.contenu, 140), url, tag: "chat-rep-" + r.id }));
+    res.push(await envoyer(autres, normal));
+    return res.length === 1 ? res[0] : res;
   }
   if (t === "votes") {
     const ids = await membresActifs(r.association_id);

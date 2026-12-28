@@ -21,6 +21,11 @@
   schedule = "0 5 1-4 * *"
 
 [[headers]]
+  for = "/version.json"
+  [headers.values]
+    Cache-Control = "no-store"
+
+[[headers]]
   for = "/sw.js"
   [headers.values]
     Cache-Control = "no-cache"

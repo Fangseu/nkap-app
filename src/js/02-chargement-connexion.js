@@ -293,6 +293,7 @@ function applyConf(){
   sv("cf-m1",CA.tranche1_montant||2.5);sv("cf-m2",CA.tranche2_montant||5);
   sv("cf-am",CA.montant_amende_absence||15);sv("cf-nba",CA.nb_absences_avant_amende||3);
   sv("cf-mr",CA.mois_reset||10);sv("cf-dr",CA.duree_remboursement||3);
+  if(typeof nkDiscAppliquer==="function")nkDiscAppliquer();
 }
 function doSetup(){
   var url=gV("setup-url"),key=gV("setup-key");

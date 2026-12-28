@@ -42,6 +42,10 @@ if (html.includes("__SUPABASE_ANON_KEY__")) {
   console.error("[build] Le jeton est toujours présent après remplacement — build interrompu.");
   process.exit(1);
 }
+// Version du déploiement : une page restée ouverte la compare à /version.json (67-nouveautes.js)
+const version = String(process.env.COMMIT_REF || process.env.DEPLOY_ID || Date.now()).slice(0, 40);
+html = html.split("__NK_VERSION__").join(version);
+fs.writeFileSync(path.join(DIST, "version.json"), JSON.stringify({ v: version }));
 fs.writeFileSync(path.join(DIST, "index.html"), html);
 
 fs.copyFileSync(path.join(SRC, "manifest.json"), path.join(DIST, "manifest.json"));

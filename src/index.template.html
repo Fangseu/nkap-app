@@ -1134,6 +1134,7 @@
         <button type="button" class="cfg-tab" data-cfg="argent" onclick="cfgOnglet('argent')">💶 Règles d'argent</button>
         <button type="button" class="cfg-tab" data-cfg="bureau" onclick="cfgOnglet('bureau')">👥 Bureau &amp; accès</button>
         <button type="button" class="cfg-tab" data-cfg="outils" onclick="cfgOnglet('outils')">🔔 Outils</button>
+        <button type="button" class="cfg-tab" data-cfg="discussion" onclick="cfgOnglet('discussion')">Discussion</button>
         <button type="button" class="cfg-tab" data-cfg="danger" onclick="cfgOnglet('danger')">⚠️ Zone sensible</button>
       </div>
       <div id="conf-msg" class="hidden" style="margin-bottom:14px"></div>
@@ -1541,6 +1542,24 @@
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
           Recommandé : exportez une sauvegarde après chaque séance importante.
         </div>
+      </div>
+      </div>
+      <div class="cfg-panel" data-cfg="discussion">
+      <div class="card">
+        <div class="card-title">Discussion</div>
+        <div style="font-size:13px;color:var(--text2);margin-bottom:12px">Choisissez ce que la Discussion de l’association propose. Tout décocher donne une discussion simple, faite de messages.</div>
+        <label class="cfg-disc-opt" style="text-transform:none;letter-spacing:0;font-size:14px;font-weight:400;color:var(--text);display:flex;align-items:flex-start;gap:10px;cursor:pointer;padding:6px 0 12px"><input type="checkbox" id="conf-disc-actif" onchange="majConfDiscussion()" style="width:16px;height:16px;margin-top:3px;accent-color:var(--accent)"> <span><strong>Activer la Discussion</strong><br><span style="font-size:12px;color:var(--text3)">Décoché : l’onglet Discussion et l’entrée Messagerie disparaissent pour tout le monde (par exemple si l’association utilise déjà un groupe WhatsApp). Les anciens messages sont gardés.</span></span></label>
+        <div id="conf-disc-options">
+          <label class="cfg-disc-opt" style="text-transform:none;letter-spacing:0;font-size:14px;font-weight:400;color:var(--text);display:flex;align-items:flex-start;gap:10px;cursor:pointer;padding:10px 0;border-top:1px solid var(--border)"><input type="checkbox" id="conf-disc-reponses" style="width:16px;height:16px;margin-top:3px;accent-color:var(--accent)"> <span><strong>Répondre à un message</strong><br><span style="font-size:12px;color:var(--text3)">Toucher un message pour y répondre ; la réponse affiche le message cité.</span></span></label>
+          <label class="cfg-disc-opt" style="text-transform:none;letter-spacing:0;font-size:14px;font-weight:400;color:var(--text);display:flex;align-items:flex-start;gap:10px;cursor:pointer;padding:10px 0;border-top:1px solid var(--border)"><input type="checkbox" id="conf-disc-reactions" style="width:16px;height:16px;margin-top:3px;accent-color:var(--accent)"> <span><strong>Réactions</strong><br><span style="font-size:12px;color:var(--text3)">Petites réactions sous les messages (pouce, merci, bravo, cœur, rire), au lieu de vingt « merci ».</span></span></label>
+          <label class="cfg-disc-opt" style="text-transform:none;letter-spacing:0;font-size:14px;font-weight:400;color:var(--text);display:flex;align-items:flex-start;gap:10px;cursor:pointer;padding:10px 0;border-top:1px solid var(--border)"><input type="checkbox" id="conf-disc-mentions" style="width:16px;height:16px;margin-top:3px;accent-color:var(--accent)"> <span><strong>@mention</strong><br><span style="font-size:12px;color:var(--text3)">Taper @ propose les membres ; la personne citée reçoit une notification « vous a mentionné ».</span></span></label>
+          <div style="padding:10px 0;border-top:1px solid var(--border)">
+            <label for="conf-disc-wizz" style="text-transform:none;letter-spacing:0;font-size:14px;color:var(--text)"><strong>Wizz</strong></label>
+            <div style="font-size:12px;color:var(--text3);margin:2px 0 8px">Fait trembler l’écran d’un membre et vibrer son téléphone (Android). Un wizz toutes les 10 minutes à la même personne, 5 par jour au plus ; chacun peut refuser les wizz. Le bureau peut aussi « wizzer » ceux qui n’ont pas répondu pour la prochaine réunion.</div>
+            <select id="conf-disc-wizz" style="max-width:320px"><option value="non">Désactivé</option><option value="bureau">Bureau seulement</option><option value="tous">Tout le monde</option></select>
+          </div>
+        </div>
+        <div class="cfg-save"><button type="button" class="btn btn-primary" onclick="saveConf(this)">Enregistrer</button><span class="cfg-save-msg" id="cfg-msg-discussion"></span></div>
       </div>
       </div>
       <div class="cfg-panel" data-cfg="danger">
@@ -2172,5 +2191,5 @@
 </div>
 
 </body>
-<script>@@INCLUDE js/50-mobile-raccourcis.js js/51-assistant-ia.js js/52-notifications-push.js js/53-fetes.js js/54-demarrage.js js/55-configuration-onglets.js js/56-historique.js js/57-acces-support.js js/58-abonnement.js js/59-vente-argent-membres.js js/60-mot-de-passe-provisoire.js js/61-enveloppes-versement.js js/62-export-excel.js js/63-acces-provisoires.js js/64-mes-echeances.js js/65-photo-membre.js js/66-apparence.js@@</script>
+<script>@@INCLUDE js/50-mobile-raccourcis.js js/51-assistant-ia.js js/52-notifications-push.js js/53-fetes.js js/54-demarrage.js js/55-configuration-onglets.js js/56-historique.js js/57-acces-support.js js/58-abonnement.js js/59-vente-argent-membres.js js/60-mot-de-passe-provisoire.js js/61-enveloppes-versement.js js/62-export-excel.js js/63-acces-provisoires.js js/64-mes-echeances.js js/65-photo-membre.js js/66-apparence.js js/67-nouveautes.js@@</script>
 </html>
