@@ -144,3 +144,6 @@ html.accent-clair .sb-btn-membre{background:rgba(255,255,255,.45);border-color:r
 #dash-welcome-banner .dash-action-icon svg,#dash-welcome-banner .dash-action-icon svg *{stroke:var(--text2)!important}
 #dash-welcome-banner [style*="uppercase"]{text-transform:none!important;letter-spacing:0!important;font-size:13px!important;color:var(--text3)!important}
 #dash-welcome-banner button[onclick*="Personnalisation"]{background:none!important;border:none!important}
+
+/* Écran de connexion / création de compte : la scène de réunion en fond (29/12/2026) */
+#screen-auth{background:linear-gradient(rgba(18,12,6,.62),rgba(18,12,6,.72)),url(landing/visuels/connexion.webp) center/cover no-repeat fixed}
