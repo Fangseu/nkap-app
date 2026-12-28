@@ -122,6 +122,15 @@ async function traiter(ev) {
     const comptesAsso = (await sbGet("utilisateurs?select=auth_user_id&support_jusqu_a=is.null&association_id=eq." + enc(r.association_id))).map(x => x.auth_user_id).filter(Boolean);
     const comptesMembres = await comptesDeMembres(await membresActifs(r.association_id));
     const subs = await abonnements({ comptes: [...new Set(comptesAsso.concat(comptesMembres))], association: r.association_id, saufCompte: r.auth_user_id });
+    // Annonce officielle : tout le monde ; relance (UPDATE de relance_le) : ceux qui ne l'ont pas encore lue
+    if (r.genre === "annonce") {
+      if (ev.op === "UPDATE") {
+        const lus = new Set((await sbGet("message_lectures?select=auth_user_id&message_id=eq." + enc(r.id))).map(x => x.auth_user_id));
+        const nonLus = subs.filter(s => !s.auth_user_id || !lus.has(s.auth_user_id));
+        return envoyer(nonLus, { title: "📢 Rappel : annonce du bureau — " + nomAsso, body: court(r.contenu, 140), url, tag: "annonce-" + r.id });
+      }
+      return envoyer(subs, { title: "📢 Annonce du bureau — " + nomAsso, body: court(r.contenu, 140), url, tag: "annonce-" + r.id });
+    }
     const normal = { title: "💬 " + (r.auteur_nom || "Nouveau message") + " — " + nomAsso, body: court(r.contenu, 140), url, tag: "chat-" + r.association_id };
     // Personnes citées (@mention) : « X vous a mentionné »
     const comptesCites = new Set(cibles.length ? await comptesDeMembres(cibles) : []);
@@ -138,6 +147,23 @@ async function traiter(ev) {
     if (auteurs.length) res.push(await envoyer(auteurs, { title: "💬 " + aut + " a répondu à votre message — " + nomAsso, body: court(r.contenu, 140), url, tag: "chat-rep-" + r.id }));
     res.push(await envoyer(autres, normal));
     return res.length === 1 ? res[0] : res;
+  }
+  if (t === "cartes_soutien") {
+    const url = APP + "/?onglet=messages#app";
+    const benef = await nomMembre(r.beneficiaire_id);
+    const comptesBenef = new Set(await comptesDeMembres([r.beneficiaire_id]));
+    if (ev.op === "INSERT") {
+      // Tout le monde sauf le bénéficiaire (la carte est une surprise) et sauf celui qui l'a ouverte
+      const ids = (await membresActifs(r.association_id)).filter(id => id !== r.beneficiaire_id);
+      const comptes = (await comptesDeMembres(ids)).filter(c => !comptesBenef.has(c));
+      const subs = (await abonnements({ comptes, membres: ids, saufCompte: r.cree_par }))
+        .filter(s => !(s.auth_user_id && comptesBenef.has(s.auth_user_id)) && s.membre_id !== r.beneficiaire_id);
+      return envoyer(subs, { title: "💛 Carte de soutien — " + nomAsso, body: court(r.titre, 90) + (benef ? " · Laissez un mot pour " + benef + " dans la Discussion." : "."), url, tag: "carte-" + r.id });
+    }
+    const mots = await sbGet("cartes_mots?select=id&carte_id=eq." + enc(r.id));
+    const subs = await abonnements({ comptes: [...comptesBenef], membres: [r.beneficiaire_id] });
+    return envoyer(subs, { title: "💛 Les membres de " + nomAsso + " vous ont laissé " + (mots.length > 1 ? mots.length + " mots" : "un mot"),
+      body: court(r.titre, 90) + " · Ouvrez la Discussion pour lire votre carte.", url, tag: "carte-" + r.id });
   }
   if (t === "votes") {
     const ids = await membresActifs(r.association_id);

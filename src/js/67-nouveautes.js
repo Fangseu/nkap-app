@@ -9,6 +9,14 @@
 // (id = date AAAA-MM-JJ, lignes courtes, sans émoji, une liste vide = rien à montrer).
 // ================================================================
 var NK_NOUVEAUTES=[
+  {id:"2026-12-28b",titre:"Décembre 2026 (suite)",
+   membres:[],
+   bureau:[
+     "Discussion : trois nouvelles fonctions à activer dans Configuration → Discussion.",
+     "Annonce officielle : épinglée en haut, vous voyez qui l'a lue et vous pouvez relancer les autres.",
+     "Points pour l'ordre du jour : les membres proposent et soutiennent (+1), vous retenez ou écartez.",
+     "Carte de soutien : chacun laisse un mot pour un membre (deuil, naissance, mariage…), puis vous remettez la carte."
+   ]},
   {id:"2026-12-28",titre:"Décembre 2026",
    membres:[
      "Discussion : touchez un message pour y répondre, réagissez d'un geste, et tapez @ pour citer un membre.",

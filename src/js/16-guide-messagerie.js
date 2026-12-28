@@ -84,7 +84,7 @@ function switchMbTab(tabId,noSave){
 // ================================================================
 var _chat={aid:null,chan:null,box:null,msgs:[],mod:false,reacs:[],ment:{},picker:null};
 // Réglages de la Discussion (associations.regle_discussion, NULL = défauts : choix A, 28/12/2026)
-var NK_DISC_DEFAUT={actif:true,reponses:true,reactions:true,mentions:true,wizz:'non'};
+var NK_DISC_DEFAUT={actif:true,reponses:true,reactions:true,mentions:true,wizz:'non',annonces:false,odj:false,soutien:false};
 var NK_REACTIONS=['👍','🙏','👏','❤️','😂'];
 function nkDisc(k){
   var r=(window.CA&&CA.regle_discussion)||{};
@@ -168,16 +168,17 @@ function chatOuvrir(cid,aid){
   }
   // Déjà ouvert sur ce même conteneur : on marque juste comme lu
   var regleVue=JSON.stringify((window.CA&&CA.regle_discussion)||null);
-  if(_chat.aid===aid&&_chat.box===box&&_chat.chan&&E('chat-list')&&_chat.regleVue===regleVue){_chatRendre(true);_chatWizzRecus();_chatMarquerLu(aid);return;}
+  if(_chat.aid===aid&&_chat.box===box&&_chat.chan&&E('chat-list')&&_chat.regleVue===regleVue){_chatRendre(true);_chatWizzRecus();_chatHautCharger();_chatMarquerLu(aid);return;}
   if(_chat.chan){try{sb.removeChannel(_chat.chan);}catch(e){}_chat.chan=null;}
   // Ouverte ailleurs avant (page admin ↔ espace membre) : on vide l'ancienne, sinon
   // deux #chat-list / #chat-input existent et c'est la copie cachée qui reçoit tout.
   if(_chat.box&&_chat.box!==box)_chat.box.innerHTML='';
   _chat.regleVue=regleVue;_chat.aid=aid;_chat.box=box;_chat.msgs=[];_chat.reacs=[];_chat.mod=false;_chat.rep=null;_chat.ment={};_chat.picker=null;
-  box.innerHTML='<div class="chat-wrap"><div class="chat-list" id="chat-list"><div class="chat-day">Chargement…</div></div>'+
+  box.innerHTML='<div class="chat-wrap"><div id="chat-haut"></div><div class="chat-list" id="chat-list"><div class="chat-day">Chargement…</div></div>'+
     '<div class="chat-sugg" id="chat-sugg"></div>'+
     '<div class="chat-cible" id="chat-cible"></div>'+
     '<form class="chat-form" onsubmit="chatEnvoyer(event)">'+
+    '<button type="button" class="chat-wbtn chat-pbtn" id="chat-plus" style="display:none" onclick="chatPlusOuvrir()" title="Ajouter : annonce, point, carte" aria-label="Ajouter">+</button>'+
     '<button type="button" class="chat-wbtn" id="chat-wbtn" style="display:none" onclick="chatWizzOuvrir()" title="Envoyer un wizz" aria-label="Envoyer un wizz">'+NK_ECLAIR+'</button>'+
     '<textarea id="chat-input" maxlength="2000" placeholder="'+(nkDisc('mentions')?'Écrire un message… (@ pour mentionner)':'Écrire un message…')+'" oninput="chatSaisie()" onkeydown="chatTouche(event)"></textarea>'+
     '<button type="submit">Envoyer</button></form></div>'+
@@ -186,7 +187,7 @@ function chatOuvrir(cid,aid){
   _chatWizzPrefLire(aid);
   Promise.all([sb.rpc('is_admin_of',{target_association_id:aid}),sb.rpc('est_bureau_de',{target_association_id:aid})]).then(function(r){
     _chat.mod=!!((r[0]&&r[0].data)||(r[1]&&r[1].data));
-    if(_chat.aid===aid){_chatRendre();var w=E('chat-wbtn');if(w)w.style.display=_chatPeutWizz()?'flex':'none';}
+    if(_chat.aid===aid){_chatRendre();var w=E('chat-wbtn');if(w)w.style.display=_chatPeutWizz()?'flex':'none';_chatHautCharger();}
   },function(){});
   var w0=E('chat-wbtn');if(w0)w0.style.display=_chatPeutWizz()?'flex':'none';
   sb.from('messages').select('*').eq('association_id',aid).order('created_at',{ascending:false}).limit(200).then(function(r){
@@ -206,6 +207,7 @@ function chatOuvrir(cid,aid){
       if(_chat.msgs.some(function(x){return x.id===m.id;}))return;
       _chat.msgs.push(m);_chatRendre(true);
       if(m.genre==='wizz'&&_chatPourMoi(m))nkWizzSecouer();
+      if(m.genre==='annonce')_chatHautCharger();
       if(_chatVisible())_chatMarquerLu(aid);else chatNonLus(aid);
     })
     .on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},function(p){
@@ -271,9 +273,9 @@ function _chatRendre(scroll){
       cite=o?'<div class="chat-cite" onclick="event.stopPropagation();chatAllerA(\''+o.id+'\')"><b>'+esc(_chatNom(o))+'</b><span>'+esc(o.contenu)+'</span></div>'
             :'<div class="chat-cite"><span><i>Message effacé ou plus ancien</i></span></div>';
     }
-    h+='<div class="chat-msg'+(moi?' moi':'')+(!moi&&_chatPourMoi(m)?' pour-moi':'')+'" id="chat-m-'+m.id+'"'+(rep?' onclick="chatRepondre(\''+m.id+'\',event)"':'')+'>'+
+    h+='<div class="chat-msg'+(moi?' moi':'')+(m.genre==='annonce'?' annonce':'')+(!moi&&_chatPourMoi(m)?' pour-moi':'')+'" id="chat-m-'+m.id+'"'+(rep?' onclick="chatRepondre(\''+m.id+'\',event)"':'')+'>'+
       (moi?'':'<div class="chat-aut">'+esc(m.auteur_nom||'Membre')+(m.auteur_role&&m.auteur_role!=='membre'?'<span class="chat-role">· '+esc(m.auteur_role)+'</span>':'')+'</div>')+
-      cite+
+      cite+(m.genre==='annonce'?'<div style="font-size:11px;font-weight:700;color:#a8650f">ANNONCE DU BUREAU</div>':'')+
       '<div class="chat-txt">'+_chatTexte(m)+'</div>'+
       _chatReacsHTML(m)+
       '<div class="chat-meta">'+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+
@@ -464,7 +466,7 @@ function chatWizzPref(ev){
 // ── Configuration → Discussion ──
 function chargerConfDiscussion(){
   var r=(window.CA&&CA.regle_discussion)||{};
-  ['actif','reponses','reactions','mentions'].forEach(function(k){var e=E('conf-disc-'+k);if(e)e.checked=nkDisc(k)!==false;});
+  ['actif','reponses','reactions','mentions','annonces','odj','soutien'].forEach(function(k){var e=E('conf-disc-'+k);if(e)e.checked=nkDisc(k)===true;});
   var w=E('conf-disc-wizz');if(w)w.value=nkDisc('wizz');
   majConfDiscussion();
 }
@@ -475,10 +477,249 @@ function majConfDiscussion(){
 function lireConfDiscussion(){
   if(!E('conf-disc-actif'))return undefined;
   var o={};
-  ['actif','reponses','reactions','mentions'].forEach(function(k){o[k]=!!(E('conf-disc-'+k)||{}).checked;});
+  ['actif','reponses','reactions','mentions','annonces','odj','soutien'].forEach(function(k){o[k]=!!(E('conf-disc-'+k)||{}).checked;});
   var w=(E('conf-disc-wizz')||{}).value;o.wizz=(w==='tous'||w==='bureau')?w:'non';
   return o;
 }
+// ══ Discussion, étape 2 (28/12/2026) : annonce officielle, points pour l'ordre du jour, carte de soutien ══
+// Zone #chat-haut au-dessus du fil ; bouton « + » (#chat-plus) pour créer. Rechargée à l'ouverture et après chaque action.
+var _chatH={annonce:null,lect:null,reu:null,props:[],sout:[],cartes:[],mots:[]};
+function _chatHautCss(){
+  if(E('chat-css2'))return;
+  var s=document.createElement('style');s.id='chat-css2';
+  s.textContent=
+    '#chat-haut{max-height:45%;overflow-y:auto;flex-shrink:0;border-bottom:1px solid var(--border)}#chat-haut:empty{display:none}'+
+    '.ch-annonce{background:#f5e8cf;padding:10px 14px;font-size:13.5px;color:#1e2a24}'+
+    '.ch-k{font-size:11px;font-weight:700;color:#a8650f;margin-bottom:2px}'+
+    '.ch-txt{white-space:pre-wrap;overflow-wrap:anywhere}'+
+    '.ch-pied{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:6px;font-size:12px;color:#4d5a52}'+
+    '.ch-lien{background:none;border:none;padding:0;font:inherit;font-size:12px;font-weight:600;color:var(--accent-ink);text-decoration:underline;text-underline-offset:2px;cursor:pointer}'+
+    '.ch-bloc{padding:10px 14px;background:var(--card);border-top:1px solid var(--border);font-size:13.5px}'+
+    '.ch-bloc summary{cursor:pointer;font-weight:600;color:var(--text)}'+
+    '.ch-ligne{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--border)}'+
+    '.ch-ligne:first-of-type{margin-top:6px}'+
+    '.ch-ligne .q{flex:1;min-width:0}.ch-ligne small{display:block;color:var(--text3);font-size:11.5px}'+
+    '.ch-vote{min-width:44px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text2);font-size:12px;line-height:1.15;padding:3px 0;cursor:pointer}'+
+    '.ch-vote b{display:block;font-size:14px}.ch-vote.on{border-color:var(--accent);background:var(--accent-light);color:var(--accent-ink)}'+
+    '.ch-statut{font-size:10.5px;font-weight:700;border-radius:4px;padding:1px 5px;margin-left:4px}'+
+    '.ch-statut.retenu{background:#e4eee6;color:#2f7d4f}.ch-statut.ecarte{background:#f3e3e1;color:#b3362b}'+
+    '.ch-carte{background:#fbf8f1;border-top:1px solid #ead8b4}'+
+    '.ch-carte .ch-k{color:#a8650f}'+
+    '.ch-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}'+
+    '.ch-btn{border:1px solid var(--accent);background:var(--card);color:var(--accent-ink);border-radius:6px;padding:4px 10px;font-size:12.5px;font-weight:600;cursor:pointer}'+
+    '.ch-btn.plein{background:var(--accent);color:var(--on-accent)}'+
+    '.ch-form{display:flex;gap:6px;margin-top:8px}.ch-form input{flex:1;min-width:0;padding:7px 10px;font-size:13.5px}'+
+    '.chat-msg.annonce{border-color:#ead8b4;background:#fbf8f1}.chat-msg.annonce .chat-aut{color:#a8650f}'+
+    '.chat-form .chat-pbtn{background:var(--bg3);color:var(--text2);border:1px solid var(--border);padding:0;width:46px;font-size:22px;font-weight:400}'+
+    '.chat-feuille textarea,.chat-feuille select,.chat-feuille input[type=text]{width:100%;margin-bottom:10px}'+
+    '.ch-menu button{display:block;width:100%;text-align:left;border:1px solid var(--border);background:var(--card);border-radius:8px;padding:10px 12px;margin-bottom:6px;font:inherit;font-size:14px;color:var(--text);cursor:pointer}'+
+    '.ch-menu button small{display:block;color:var(--text3);font-size:12px}'+
+    '.ch-mot{border-top:1px solid #ead8b4;padding:8px 0;font-size:14px}.ch-mot b{display:block;font-size:12px;color:#a8650f}';
+  document.head.appendChild(s);
+}
+function _chatHautActif(){return nkDisc('annonces')||nkDisc('odj')||nkDisc('soutien');}
+function _chatPlusMaj(){
+  var b=E('chat-plus');if(!b)return;
+  var ok=(_chat.mod&&(nkDisc('annonces')||nkDisc('soutien')))||(nkDisc('odj')&&_chatH.reu);
+  b.style.display=ok?'':'none';
+}
+function _chatHautCharger(){
+  var aid=_chat.aid;if(!aid||!E('chat-haut'))return;
+  _chatHautCss();
+  var t=td(),jobs=[];
+  jobs.push(nkDisc('annonces')?sb.from('messages').select('*').eq('association_id',aid).eq('genre','annonce').eq('epingle',true).order('created_at',{ascending:false}).limit(1):Promise.resolve({data:[]}));
+  jobs.push(nkDisc('odj')?sb.from('reunions').select('id,date_reunion,date_a_confirmer').eq('association_id',aid).gte('date_reunion',t).order('date_reunion').limit(5):Promise.resolve({data:[]}));
+  jobs.push(nkDisc('soutien')?sb.from('cartes_soutien').select('*').eq('association_id',aid).order('created_at',{ascending:false}).limit(20):Promise.resolve({data:[]}));
+  Promise.all(jobs).then(function(r){
+    if(_chat.aid!==aid)return;
+    _chatH.annonce=((r[0]&&r[0].data)||[])[0]||null;
+    _chatH.reu=((r[1]&&r[1].data)||[]).filter(function(x){return !x.date_a_confirmer;})[0]||null;
+    var limite=new Date(Date.now()-7*86400000).toISOString();
+    _chatH.cartes=((r[2]&&r[2].data)||[]).filter(function(c){return c.statut==='ouverte'||(c.remise_le&&c.remise_le>limite);});
+    var suite=[];
+    var a=_chatH.annonce;_chatH.lect=null;
+    if(a){
+      if(_chat.mod)suite.push(sb.rpc('annonce_lecteurs',{p_msg:a.id}).then(function(q){_chatH.lect=(q&&q.data)||null;},function(){}));
+      if(CU&&a.auth_user_id!==CU.id&&_chatVisible())sb.from('message_lectures').insert({association_id:aid,message_id:a.id}).then(function(){},function(){});
+    }
+    _chatH.props=[];_chatH.sout=[];
+    if(_chatH.reu)suite.push(sb.from('odj_propositions').select('*').eq('association_id',aid).eq('reunion_id',_chatH.reu.id).order('created_at').then(function(q){
+      _chatH.props=(q&&q.data)||[];
+      if(!_chatH.props.length)return;
+      return sb.from('odj_soutiens').select('id,proposition_id,auth_user_id').eq('association_id',aid).in('proposition_id',_chatH.props.map(function(p){return p.id;})).then(function(s){_chatH.sout=(s&&s.data)||[];});
+    }));
+    _chatH.mots=[];
+    if(_chatH.cartes.length)suite.push(sb.from('cartes_mots').select('id,carte_id,auth_user_id,auteur_nom,texte,created_at').eq('association_id',aid).in('carte_id',_chatH.cartes.map(function(c){return c.id;})).order('created_at').then(function(q){_chatH.mots=(q&&q.data)||[];}));
+    return Promise.all(suite);
+  }).then(function(){if(_chat.aid===aid){_chatHautRendre();_chatPlusMaj();}},function(){});
+}
+function _chatHautRendre(){
+  var z=E('chat-haut');if(!z)return;
+  var h='',moi=CU&&CU.id;
+  // 1. Annonce épinglée
+  var a=_chatH.annonce;
+  if(a&&nkDisc('annonces')){
+    var pied='<span>'+esc(a.auteur_nom||'Le bureau')+(a.auteur_role&&a.auteur_role!=='membre'?' ('+esc(a.auteur_role)+')':'')+' · '+esc(fdD(String(a.created_at).slice(0,10)))+'</span>';
+    if(_chat.mod){
+      var L=_chatH.lect||[],nLu=L.filter(function(x){return x.lu;}).length;
+      pied+=(L.length?'<span>Lue par <b>'+nLu+'</b> sur '+L.length+'</span><button type="button" class="ch-lien" onclick="chatAnnonceLecteurs()">Voir</button>':'')+
+        (L.length&&nLu<L.length?'<button type="button" class="ch-lien" onclick="chatAnnonceRelancer()">Relancer</button>':'')+
+        '<button type="button" class="ch-lien" onclick="chatAnnonceDesepingler()">Désépingler</button>';
+    }
+    h+='<div class="ch-annonce"><div class="ch-k">ANNONCE DU BUREAU · épinglée</div><div class="ch-txt">'+esc(a.contenu)+'</div><div class="ch-pied">'+pied+'</div></div>';
+  }
+  // 2. Points pour l'ordre du jour
+  if(nkDisc('odj')&&_chatH.reu){
+    var P=_chatH.props.slice().map(function(p){var s=_chatH.sout.filter(function(x){return x.proposition_id===p.id;});p._n=s.length;p._mien=s.some(function(x){return x.auth_user_id===moi;});return p;})
+      .sort(function(x,y){return y._n-x._n||(x.created_at<y.created_at?-1:1);});
+    h+='<details class="ch-bloc"'+(window._chatOdjOuvert?' open':'')+' ontoggle="window._chatOdjOuvert=this.open"><summary>Points pour la réunion du '+esc(fdD(_chatH.reu.date_reunion))+' ('+P.length+')</summary>'+
+      P.map(function(p){
+        var b=_chat.mod?(p.statut!=='retenu'?'<button type="button" class="ch-lien" onclick="chatOdjStatut(\''+p.id+'\',\'retenu\')">Retenir</button> ':'')+(p.statut!=='ecarte'?'<button type="button" class="ch-lien" onclick="chatOdjStatut(\''+p.id+'\',\'ecarte\')">Écarter</button> ':''):'';
+        var retirer=(p.auth_user_id===moi&&p.statut==='propose')||_chat.mod?'<button type="button" class="ch-lien" style="color:var(--red)" onclick="chatOdjRetirer(\''+p.id+'\')">Retirer</button>':'';
+        return '<div class="ch-ligne"><div class="q">'+esc(p.texte)+(p.statut!=='propose'?'<span class="ch-statut '+p.statut+'">'+(p.statut==='retenu'?'retenu':'écarté')+'</span>':'')+
+          '<small>proposé par '+esc(p.auth_user_id===moi?'vous':(p.auteur_nom||'un membre'))+(b||retirer?' · '+b+retirer:'')+'</small></div>'+
+          '<button type="button" class="ch-vote'+(p._mien?' on':'')+'" onclick="chatOdjSoutenir(\''+p.id+'\')" title="Soutenir ce point"><b>'+p._n+'</b>+1</button></div>';
+      }).join('')+
+      '<form class="ch-form" onsubmit="chatOdjProposer(event)"><input type="text" id="chat-odj-txt" maxlength="200" placeholder="Proposer un point pour cette réunion"><button type="submit" class="ch-btn plein">Proposer</button></form></details>';
+  }
+  // 3. Cartes de soutien
+  if(nkDisc('soutien'))_chatH.cartes.forEach(function(c){
+    var M=_chatH.mots.filter(function(x){return x.carte_id===c.id;}),mien=M.find(function(x){return x.auth_user_id===moi;});
+    var pour=_chatNomMembre(c.beneficiaire_id)||'un membre',jeSuisBenef=c.beneficiaire_id===_chatMoi();
+    var btns='';
+    if(c.statut==='ouverte'&&!jeSuisBenef)btns+='<button type="button" class="ch-btn plein" onclick="chatCarteMot(\''+c.id+'\')">'+(mien?'Modifier mon mot':'Laisser un mot')+'</button>';
+    btns+='<button type="button" class="ch-btn" onclick="chatCarteVoir(\''+c.id+'\')">Voir la carte</button>';
+    if(_chat.mod&&c.statut==='ouverte')btns+='<button type="button" class="ch-btn" onclick="chatCarteRemettre(\''+c.id+'\')">Remettre la carte</button>';
+    h+='<div class="ch-bloc ch-carte"><div class="ch-k">CARTE DE SOUTIEN'+(c.statut==='remise'?' · remise le '+esc(fdD(String(c.remise_le).slice(0,10))):'')+'</div>'+
+      '<div style="font-weight:600">'+esc(c.titre)+'</div><div style="font-size:12px;color:var(--text3)">'+(jeSuisBenef?'Pour vous':'Pour '+esc(pour))+' · '+M.length+' mot'+(M.length>1?'s':'')+'</div>'+
+      '<div class="ch-btns">'+btns+'</div></div>';
+  });
+  z.innerHTML=h;
+}
+// ── Menu « + » ──
+function chatPlusOuvrir(){
+  var h='<h4>Ajouter à la discussion</h4><div class="ch-menu">';
+  if(_chat.mod&&nkDisc('annonces'))h+='<button type="button" onclick="chatAnnonceNouvelle()">Annonce officielle<small>Épinglée en haut, avec les accusés de lecture.</small></button>';
+  if(nkDisc('odj')&&_chatH.reu)h+='<button type="button" onclick="chatWizzFermer();window._chatOdjOuvert=true;_chatHautRendre();var i=E(\'chat-odj-txt\');if(i)i.focus();">Proposer un point<small>Pour l’ordre du jour de la réunion du '+esc(fdD(_chatH.reu.date_reunion))+'.</small></button>';
+  if(_chat.mod&&nkDisc('soutien'))h+='<button type="button" onclick="chatCarteNouvelle()">Carte de soutien<small>Deuil, naissance, mariage… chacun laisse un mot, le bénéficiaire reçoit la carte.</small></button>';
+  _chatFeuille(h+'</div><button type="button" class="btn btn-secondary" style="width:100%" onclick="chatWizzFermer()">Annuler</button>');
+}
+// ── Annonce ──
+function chatAnnonceNouvelle(){
+  _chatFeuille('<h4>Annonce officielle</h4><div class="note">Elle est épinglée en haut de la Discussion (elle remplace l’annonce précédente) et chaque membre reçoit une notification.</div>'+
+    '<textarea id="chat-annonce-txt" rows="4" maxlength="2000" placeholder="Ex. La réunion de janvier est avancée au samedi 9, 17 h, chez Kofi."></textarea>'+
+    '<button type="button" class="btn btn-primary" style="width:100%" onclick="chatAnnoncePublier()">Publier l’annonce</button>'+
+    '<button type="button" class="btn btn-secondary" style="width:100%;margin-top:6px" onclick="chatWizzFermer()">Annuler</button>');
+  setTimeout(function(){var t=E('chat-annonce-txt');if(t)t.focus();},50);
+}
+function chatAnnoncePublier(){
+  var t=E('chat-annonce-txt'),v=(t&&t.value||'').trim();if(!v){toastErr('Écrivez le texte de l’annonce.');return;}
+  sb.from('messages').insert({association_id:_chat.aid,contenu:v,genre:'annonce'}).select().single().then(function(r){
+    if(r.error){toastErr(r.error.message);return;}
+    chatWizzFermer();toast('Annonce publiée');
+    if(r.data&&!_chat.msgs.some(function(x){return x.id===r.data.id;})){_chat.msgs.push(r.data);_chatRendre(true);}
+    _chatHautCharger();
+  });
+}
+function chatAnnonceLecteurs(){
+  var L=_chatH.lect||[];
+  var lu=L.filter(function(x){return x.lu;}),pas=L.filter(function(x){return !x.lu;});
+  var li=function(x){return '<div style="padding:4px 0;border-top:1px solid var(--border);font-size:14px">'+esc(x.nom)+(x.a_un_compte?'':' <span style="font-size:11px;color:var(--text3)">(pas de compte)</span>')+'</div>';};
+  _chatFeuille('<h4>Qui a lu l’annonce</h4>'+
+    '<div style="font-weight:600;color:var(--green);margin-top:6px">Lue ('+lu.length+')</div>'+(lu.map(li).join('')||'<div class="note">Personne pour l’instant.</div>')+
+    '<div style="font-weight:600;color:var(--text3);margin-top:12px">Pas encore lue ('+pas.length+')</div>'+(pas.map(li).join('')||'<div class="note">Tout le monde l’a lue.</div>')+
+    '<button type="button" class="btn btn-secondary" style="width:100%;margin-top:12px" onclick="chatWizzFermer()">Fermer</button>');
+}
+function chatAnnonceRelancer(){
+  var a=_chatH.annonce;if(!a)return;
+  if(!confirm('Renvoyer une notification aux membres qui n’ont pas encore lu l’annonce ?'))return;
+  sb.rpc('relancer_annonce',{p_msg:a.id}).then(function(r){if(r.error){toastErr(r.error.message);return;}toast('Relance envoyée');});
+}
+function chatAnnonceDesepingler(){
+  var a=_chatH.annonce;if(!a||!confirm('Retirer cette annonce du haut de la Discussion ? Elle reste dans le fil.'))return;
+  sb.rpc('desepingler_annonce',{p_msg:a.id}).then(function(r){if(r.error){toastErr(r.error.message);return;}_chatHautCharger();});
+}
+// ── Ordre du jour ──
+function chatOdjProposer(ev){
+  if(ev)ev.preventDefault();
+  var i=E('chat-odj-txt'),v=(i&&i.value||'').trim();if(v.length<3){toastErr('Écrivez le point à proposer.');return;}
+  if(!_chatH.reu)return;
+  sb.from('odj_propositions').insert({association_id:_chat.aid,reunion_id:_chatH.reu.id,texte:v}).then(function(r){
+    if(r.error){toastErr(r.error.message);return;}
+    window._chatOdjOuvert=true;toast('Point proposé');_chatHautCharger();
+  });
+}
+function chatOdjSoutenir(pid){
+  var mien=_chatH.sout.find(function(x){return x.proposition_id===pid&&x.auth_user_id===(CU&&CU.id);});
+  var q=mien?sb.from('odj_soutiens').delete().eq('id',mien.id):sb.from('odj_soutiens').insert({association_id:_chat.aid,proposition_id:pid});
+  q.then(function(r){if(r&&r.error&&!/duplicate|unique/i.test(r.error.message)){toastErr(r.error.message);return;}_chatHautCharger();});
+}
+function chatOdjStatut(pid,st){
+  sb.from('odj_propositions').update({statut:st}).eq('id',pid).select('id').then(function(r){
+    if(r.error||!r.data||!r.data.length){toastErr('Modification refusée'+(r.error?' : '+r.error.message:''));return;}_chatHautCharger();
+  });
+}
+function chatOdjRetirer(pid){
+  if(!confirm('Retirer ce point ?'))return;
+  sb.from('odj_propositions').delete().eq('id',pid).select('id').then(function(r){
+    if(r.error||!r.data||!r.data.length){toastErr('Impossible de retirer ce point.');return;}_chatHautCharger();
+  });
+}
+// ── Carte de soutien ──
+function chatCarteNouvelle(){
+  var L=_chatMembres().slice().sort(function(a,b){return ((a.prenom||'')+(a.nom||'')).localeCompare((b.prenom||'')+(b.nom||''),'fr');});
+  _chatFeuille('<h4>Carte de soutien</h4><div class="note">Chaque membre peut y laisser un mot. Le bénéficiaire ne voit rien tant que vous n’avez pas remis la carte : c’est une surprise.</div>'+
+    '<label for="chat-carte-pour">Pour</label><select id="chat-carte-pour"><option value="">Choisir le membre…</option>'+L.map(function(m){return '<option value="'+m.id+'">'+esc(((m.prenom||'')+' '+(m.nom||'')).trim())+'</option>';}).join('')+'</select>'+
+    '<label for="chat-carte-titre">Titre</label><input type="text" id="chat-carte-titre" maxlength="120" placeholder="Ex. Félicitations pour la naissance de votre fille">'+
+    '<button type="button" class="btn btn-primary" style="width:100%" onclick="chatCarteCreer()">Ouvrir la carte</button>'+
+    '<button type="button" class="btn btn-secondary" style="width:100%;margin-top:6px" onclick="chatWizzFermer()">Annuler</button>');
+}
+function chatCarteCreer(){
+  var pour=(E('chat-carte-pour')||{}).value,titre=((E('chat-carte-titre')||{}).value||'').trim();
+  if(!pour){toastErr('Choisissez le membre.');return;}
+  if(titre.length<3){toastErr('Donnez un titre à la carte.');return;}
+  sb.from('cartes_soutien').insert({association_id:_chat.aid,beneficiaire_id:pour,titre:titre}).then(function(r){
+    if(r.error){toastErr(r.error.message);return;}
+    chatWizzFermer();toast('Carte ouverte : les membres sont prévenus');_chatHautCharger();
+  });
+}
+function chatCarteMot(cid){
+  var mien=_chatH.mots.find(function(x){return x.carte_id===cid&&x.auth_user_id===(CU&&CU.id);});
+  var c=_chatH.cartes.find(function(x){return x.id===cid;});if(!c)return;
+  _chatFeuille('<h4>Un mot pour '+esc(_chatNomMembre(c.beneficiaire_id)||'le bénéficiaire')+'</h4><div class="note">'+esc(c.titre)+'</div>'+
+    '<textarea id="chat-mot-txt" rows="4" maxlength="300" placeholder="Votre message…">'+esc(mien?mien.texte:'')+'</textarea>'+
+    '<button type="button" class="btn btn-primary" style="width:100%" onclick="chatCarteSigner(\''+cid+'\')">'+(mien?'Enregistrer':'Signer la carte')+'</button>'+
+    (mien?'<button type="button" class="btn btn-secondary" style="width:100%;margin-top:6px;color:var(--red)" onclick="chatCarteRetirerMot(\''+mien.id+'\')">Retirer mon mot</button>':'')+
+    '<button type="button" class="btn btn-secondary" style="width:100%;margin-top:6px" onclick="chatWizzFermer()">Annuler</button>');
+  setTimeout(function(){var t=E('chat-mot-txt');if(t)t.focus();},50);
+}
+function chatCarteSigner(cid){
+  var v=((E('chat-mot-txt')||{}).value||'').trim();if(!v){toastErr('Écrivez votre mot.');return;}
+  var mien=_chatH.mots.find(function(x){return x.carte_id===cid&&x.auth_user_id===(CU&&CU.id);});
+  var q=mien?sb.from('cartes_mots').update({texte:v}).eq('id',mien.id):sb.from('cartes_mots').insert({association_id:_chat.aid,carte_id:cid,texte:v});
+  q.then(function(r){if(r.error){toastErr(r.error.message);return;}chatWizzFermer();toast('Merci, votre mot est sur la carte');_chatHautCharger();});
+}
+function chatCarteRetirerMot(id){
+  sb.from('cartes_mots').delete().eq('id',id).then(function(r){if(r.error){toastErr(r.error.message);return;}chatWizzFermer();_chatHautCharger();});
+}
+function chatCarteVoir(cid){
+  var c=_chatH.cartes.find(function(x){return x.id===cid;});if(!c)return;
+  var M=_chatH.mots.filter(function(x){return x.carte_id===cid;});
+  _chatFeuille('<div style="background:#fbf8f1;border:1px solid #ead8b4;border-radius:10px;padding:14px">'+
+    '<div style="font-family:var(--nk-serif,inherit);font-size:20px;font-weight:600;text-align:center">'+esc(c.titre)+'</div>'+
+    '<div style="text-align:center;font-size:12.5px;color:var(--text3);margin-bottom:8px">Pour '+esc(_chatNomMembre(c.beneficiaire_id)||'')+', de la part des membres de '+esc((CA&&CA.nom)||'l’association')+'</div>'+
+    (M.map(function(x){return '<div class="ch-mot"><b>'+esc(x.auteur_nom||'Un membre')+'</b>'+esc(x.texte)+'</div>';}).join('')||'<div class="note" style="text-align:center">Pas encore de mot.</div>')+
+    '</div><button type="button" class="btn btn-secondary" style="width:100%;margin-top:10px" onclick="chatWizzFermer()">Fermer</button>');
+}
+function chatCarteRemettre(cid){
+  var M=_chatH.mots.filter(function(x){return x.carte_id===cid;});
+  if(!confirm('Remettre la carte maintenant ? Le bénéficiaire la découvre avec ses '+M.length+' mot(s), et on ne peut plus en ajouter.'))return;
+  sb.from('cartes_soutien').update({statut:'remise'}).eq('id',cid).select('id').then(function(r){
+    if(r.error||!r.data||!r.data.length){toastErr('Remise refusée'+(r.error?' : '+r.error.message:''));return;}
+    toast('Carte remise');_chatHautCharger();
+  });
+}
+
 // Discussion coupée : plus d'entrée « Messagerie » ni d'onglet « Discussion »
 function nkDiscAppliquer(){
   var off=nkDisc('actif')===false;
