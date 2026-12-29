@@ -55,7 +55,7 @@ function _nkVisCss(){
     '.nk-carte-vis video,.nk-carte-vis img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 35%}'+
     '.nk-carte.lux .nk-carte-tete{color:#E8C877!important}.nk-carte.lux .nk-carte-tete div{color:#d9ccb4}'+
     '.nk-carte.lux .nk-carte-mots{color:#efe6d6}.nk-carte.lux .nk-carte-mot{border-bottom-color:rgba(232,200,119,.18)}'+
-    '.nk-vis-mini{display:block;width:100%;aspect-ratio:260/200;object-fit:cover;object-position:center 35%}'+
+    '.nk-vis-mini{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center 40%}'+
     // Choix dans Configuration
     '.nk-app-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin:6px 0 4px}'+
     '.nk-app-grille.port{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}'+
@@ -160,6 +160,7 @@ function _nkCartePrefixe(){return nkApparence('cartes')==='luxe'?'lx_':'';}
   var _svg=nkCarteSvg,_html=nkCarteHTML,_tel=nkCarteTelecharger;
   nkCarteSvg=function(k,couper){
     if(nkApparence('cartes')==='dessin')return _svg(k,couper);
+    _nkVisCss();
     return '<img class="nk-vis-mini" src="'+NK_VIS+'cartes/'+_nkCartePrefixe()+_nkCarteK(k)+'_t.webp" alt="" loading="lazy">';
   };
   nkCarteHTML=function(c,mots,pourNom){
