@@ -5,7 +5,8 @@
 //  1. Bannière en fond de la carte profil de l'espace membre, visible sur tous les onglets (aucune par défaut).
 //  2. Scène plein écran « C'est ton tour » quand le bureau a versé un gain de
 //     tontine pas encore confirmé (une fois par versement, localStorage).
-//  3. Cartes de soutien : vidéo papier découpé ou luxe noir et or à la place du dessin.
+//  3. Cartes de soutien : vidéo papier découpé ou luxe noir et or à la place du dessin ;
+//     image fixe animée par l'app (vert et or, aquarelle) avec le titre écrit dessus.
 //  4. Page d'accueil : la réunion animée avec les notifications synchronisées.
 // Aucun texte n'est dans les images : noms, montants et titres sont écrits ici.
 // ================================================================
@@ -17,8 +18,8 @@ var NK_BANNIERES=[
   ['b_salon','Salon de réunion'],['b_baobab','Baobab'],['b_marche','Marché'],['b_wax','Tissu wax'],
   ['b_ville','Ville de la diaspora'],['b_cote','Côte et pirogue'],['b_montagnes','Hautes terres'],['b_chefferie','Chefferie'],
   ['b_fleuve','Fleuve'],['b_nuit','Nuit étoilée'],['b_jardin','Jardin tropical'],['b_fete','Fête']];
-var NK_TOURS=[['papier','Papier découpé'],['3d','3D'],['photo','Photo'],['cercle','Graphique']];
-var NK_CARTES_STYLES=[['papier','Papier découpé'],['luxe','Luxe noir et or'],['dessin','Dessin simple']];
+var NK_TOURS=[['papier','Papier découpé'],['3d','3D'],['photo','Photo'],['cercle','Graphique'],['sac','Sac doré']];
+var NK_CARTES_STYLES=[['papier','Papier découpé'],['luxe','Luxe noir et or'],['vert','Vert et or'],['aquarelle','Aquarelle'],['dessin','Dessin simple']];
 var NK_APP_DEF={banniere:'',tour:'papier',cartes:'papier'};
 function _nkAppListe(k){return k==='banniere'?NK_BANNIERES:k==='tour'?NK_TOURS:NK_CARTES_STYLES;}
 function nkApparence(k){
@@ -55,6 +56,13 @@ function _nkVisCss(){
     '.nk-carte-vis video,.nk-carte-vis img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 35%}'+
     '.nk-carte.lux .nk-carte-tete{color:#E8C877!important}.nk-carte.lux .nk-carte-tete div{color:#d9ccb4}'+
     '.nk-carte.lux .nk-carte-mots{color:#efe6d6}.nk-carte.lux .nk-carte-mot{border-bottom-color:rgba(232,200,119,.18)}'+
+    '.nk-carte-vis.fixe{height:auto;aspect-ratio:4/5;max-height:54vh;position:relative;background:#F7F0E1}'+
+    '.nk-carte-vis.fixe img{object-position:center top;transform-origin:50% 75%;animation:nkKB 18s ease-in-out infinite alternate}'+
+    '@keyframes nkKB{from{transform:scale(1)}to{transform:scale(1.07)}}'+
+    '.nk-carte-titre-img{position:absolute;left:9%;right:9%;top:6%;text-align:center;font-family:"Great Vibes",cursive;font-size:clamp(34px,10vw,48px);line-height:1.05;text-shadow:0 0 14px rgba(255,250,235,.95),0 0 4px rgba(255,250,235,.9)}'+
+    '.nk-scint{position:absolute;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle,#fff8e0 0,#E8C877 45%,rgba(232,200,119,0) 70%);opacity:0;animation:nkScint 3.4s ease-in-out infinite}'+
+    '@keyframes nkScint{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1.25)}}'+
+    '@media(prefers-reduced-motion:reduce){.nk-carte-vis.fixe img,.nk-scint{animation:none}.nk-scint{display:none}}'+
     '.nk-vis-mini{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center 40%}'+
     // Choix dans Configuration
     '.nk-app-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin:6px 0 4px}'+
@@ -105,6 +113,7 @@ function nkTourMontrer(x){
   _nkVisCss();
   try{localStorage.setItem('nk_tour_vu_'+x.id,'1');}catch(e){}
   var st=nkApparence('tour'),d=window._mbData||{};
+  if(st==='sac'&&window.CA&&CA.devise&&CA.devise!=='EUR')st='sacn'; // sac sans symbole euro
   var t=(d.tTirage||[]).concat(d.tCots||[]).find(function(r){return r.tontine_id===x.tontine_id&&r.tontines;});
   var nomT=t&&t.tontines?t.tontines.nom:'';
   var prenom=(typeof _nkMonNom==='function'?_nkMonNom():'').split(/\s+/)[0]||'';
@@ -154,7 +163,13 @@ function _nkConfettis(cv){
 // ── 3. Cartes de soutien : vidéo selon le style de l'association ──
 var NK_CARTES_VIS=['naissance','mariage','deuil','anniversaire','reussite','maladie','merci','autre'];
 function _nkCarteK(k){return NK_CARTES_VIS.indexOf(k)>=0?k:'autre';}
-function _nkCartePrefixe(){return nkApparence('cartes')==='luxe'?'lx_':'';}
+var NK_CARTES_PREF={luxe:'lx_',vert:'vo_',aquarelle:'aq_'};
+function _nkCartePrefixe(s){return NK_CARTES_PREF[s||nkApparence('cartes')]||'';}
+// Styles « vert » et « aquarelle » : image fixe (pas de vidéo), animée par l'app, titre écrit dans l'espace vide du haut
+function _nkCarteFixe(){var s=nkApparence('cartes');return s==='vert'||s==='aquarelle';}
+var NK_FIXE_COUL={vert:{fond:'#F7F0E1',encre:'#2C5A3A',sous:'#7a6236'},aquarelle:{fond:'#FBF7EE',encre:'#5B7A55',sous:'#9a7d3e'}};
+function _nkGreatVibes(){if(E('nk-gv-font'))return;var l=document.createElement('link');l.id='nk-gv-font';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap';document.head.appendChild(l);}
+function _nkScintillements(){var h='',P=[[12,18],[84,12],[22,40],[76,34],[48,9],[90,52],[8,62],[60,46]];P.forEach(function(p,i){h+='<i class="nk-scint" style="left:'+p[0]+'%;top:'+p[1]+'%;animation-delay:'+(i*0.45).toFixed(2)+'s"></i>';});return h;}
 (function(){
   if(typeof nkCarteSvg!=='function'||typeof nkCarteHTML!=='function')return;
   var _svg=nkCarteSvg,_html=nkCarteHTML,_tel=nkCarteTelecharger;
@@ -166,6 +181,15 @@ function _nkCartePrefixe(){return nkApparence('cartes')==='luxe'?'lx_':'';}
   nkCarteHTML=function(c,mots,pourNom){
     if(nkApparence('cartes')==='dessin')return _html(c,mots,pourNom);
     _nkVisCss();
+    if(_nkCarteFixe()){
+      var cf=NK_FIXE_COUL[nkApparence('cartes')],kf=_nkCarteK(c.circonstance);_nkGreatVibes();
+      return '<div class="nk-carte" style="background:'+cf.fond+'"><div class="nk-carte-vis fixe"><img src="'+NK_VIS+'cartes/'+_nkCartePrefixe()+kf+'_hq.webp" alt="">'+
+        '<div class="nk-carte-titre-img" style="color:'+cf.encre+'">'+esc(c.titre)+'</div>'+_nkScintillements()+'</div>'+
+        '<div class="nk-carte-tete" style="color:'+cf.sous+'"><div>Pour '+esc(pourNom||'')+', de la part des membres de '+esc(_nkCarteNomAsso())+'</div></div>'+
+        '<div class="nk-carte-mots">'+((mots||[]).map(function(x){
+          return '<div class="nk-carte-mot"><p>'+esc(x.texte)+'</p><b style="color:'+_chatCouleur({auth_user_id:x.auth_user_id,auteur_nom:x.auteur_nom})+'">— '+esc(x.auteur_nom||'Un membre')+'</b></div>';
+        }).join('')||'<div style="text-align:center;font-size:22px;opacity:.7">Pas encore de mot.</div>')+'</div></div>';
+    }
     var lux=nkApparence('cartes')==='luxe',k=_nkCarteK(c.circonstance),m=nkCarteModele(c.circonstance),p=_nkCartePrefixe();
     var vis=_nkReduit()?'<img src="'+NK_VIS+'cartes/'+p+k+'_hq.webp" alt="">'
       :'<video muted loop playsinline autoplay poster="'+NK_VIS+'cartes/'+p+k+'_hq.webp" src="'+NK_VIS+'cartes/'+p+k+'_anim.mp4"></video>';
@@ -179,16 +203,16 @@ function _nkCartePrefixe(){return nkApparence('cartes')==='luxe'?'lx_':'';}
   nkCarteTelecharger=function(){
     if(nkApparence('cartes')==='dessin')return _tel();
     var v=_nkCarteVue;if(!v)return;
-    var lux=nkApparence('cartes')==='luxe',m=nkCarteModele(v.c.circonstance);
-    var fond=lux?'#15120e':m.fond,encre=lux?'#E8C877':m.encre,texte=lux?'#efe6d6':'#3a2a20';
-    var W=1080,P=70,IH=1100;
+    var lux=nkApparence('cartes')==='luxe',m=nkCarteModele(v.c.circonstance),fixe=_nkCarteFixe(),cf=fixe?NK_FIXE_COUL[nkApparence('cartes')]:null;
+    var fond=lux?'#15120e':fixe?cf.fond:m.fond,encre=lux?'#E8C877':fixe?cf.sous:m.encre,texte=lux?'#efe6d6':'#3a2a20';
+    var W=1080,P=70,IH=fixe?1350:1100;if(fixe)_nkGreatVibes();
     var serif=(getComputedStyle(document.documentElement).getPropertyValue('--nk-serif')||'Georgia,serif').trim();
-    var polices=[document.fonts&&document.fonts.load('600 46px Caveat'),document.fonts&&document.fonts.load('500 64px Fraunces')].filter(Boolean);
+    var polices=[document.fonts&&document.fonts.load('600 46px Caveat'),document.fonts&&document.fonts.load('500 64px Fraunces'),fixe&&document.fonts&&document.fonts.load('110px "Great Vibes"')].filter(Boolean);
     Promise.all(polices).catch(function(){}).then(function(){
       var img=new Image();
       img.onload=function(){
         var cv=document.createElement('canvas'),ctx=cv.getContext('2d');
-        ctx.font='500 64px '+serif;var lt=_nkLignes(ctx,v.c.titre,W-2*P);
+        ctx.font='500 64px '+serif;var lt=fixe?[]:_nkLignes(ctx,v.c.titre,W-2*P);
         ctx.font='30px "Source Sans 3",sans-serif';var ls=_nkLignes(ctx,'Pour '+v.pour+', de la part des membres de '+_nkCarteNomAsso(),W-2*P);
         ctx.font='500 46px Caveat,cursive';
         var blocs=v.mots.map(function(x){return _nkLignes(ctx,x.texte,W-2*P);});
@@ -199,6 +223,8 @@ function _nkCartePrefixe(){return nkApparence('cartes')==='luxe'?'lx_':'';}
         // recadrage « cover » de l'image portrait dans W×IH
         var r=Math.max(W/img.width,IH/img.height),sw=W/r,sh=IH/r,sx=(img.width-sw)/2,sy=Math.max(0,(img.height-sh)*.35);
         ctx.drawImage(img,sx,sy,sw,sh,0,0,W,IH);
+        if(fixe){ctx.save();ctx.textAlign='center';ctx.textBaseline='top';ctx.fillStyle=cf.encre;ctx.font='110px "Great Vibes",cursive';
+          var lg=_nkLignes(ctx,v.c.titre,W*0.82),yt=IH*0.06;lg.forEach(function(l){ctx.fillText(l,W/2,yt);yt+=118;});ctx.restore();}
         var y=IH+40;ctx.textAlign='center';ctx.textBaseline='top';ctx.fillStyle=encre;
         ctx.font='500 64px '+serif;lt.forEach(function(l){ctx.fillText(l,W/2,y);y+=74;});
         ctx.font='30px "Source Sans 3",sans-serif';ctx.globalAlpha=.85;ls.forEach(function(l){ctx.fillText(l,W/2,y);y+=40;});ctx.globalAlpha=1;
@@ -243,11 +269,11 @@ function chargerConfApparence(){
     '<div class="nk-app-grille">'+btn('banniere','','<div class="nk-app-aucune">Aucune</div>','Aucune',b==='')+
       NK_BANNIERES.map(function(x){return btn('banniere',x[0],'<img src="'+NK_VIS+'bannieres/'+x[0]+'_t.webp" alt="" loading="lazy">',x[1],b===x[0]);}).join('')+'</div>'+
     '<div class="nk-app-titre">Scène « C’est ton tour » (tontine)</div><div class="nk-app-note">S’affiche en plein écran chez le membre quand son gain est versé, avec « J’ai bien reçu ».</div>'+
-    '<div class="nk-app-grille port">'+NK_TOURS.map(function(x){return btn('tour',x[0],'<img src="'+NK_VIS+'tour/'+x[0]+'_t.webp" alt="" loading="lazy">',x[1],t===x[0]);}).join('')+'</div>'+
+    '<div class="nk-app-grille port">'+NK_TOURS.map(function(x){return btn('tour',x[0],'<img src="'+NK_VIS+'tour/'+(x[0]==='sac'&&CA.devise&&CA.devise!=='EUR'?'sacn':x[0])+'_t.webp" alt="" loading="lazy">',x[1],t===x[0]);}).join('')+'</div>'+
     '<div class="nk-app-titre">Style des cartes de soutien</div>'+
     '<div class="nk-app-grille port">'+NK_CARTES_STYLES.map(function(x){
       var im=x[0]==='dessin'?'<div style="aspect-ratio:9/14;display:flex;align-items:center;background:'+NK_CARTES.mariage.fond+'">'+_nkSvgOrig('mariage')+'</div>'
-        :'<img src="'+NK_VIS+'cartes/'+(x[0]==='luxe'?'lx_':'')+'mariage_t.webp" alt="" loading="lazy">';
+        :'<img src="'+NK_VIS+'cartes/'+_nkCartePrefixe(x[0])+'mariage_t.webp" alt="" loading="lazy">';
       return btn('cartes',x[0],im,x[1],c===x[0]);
     }).join('')+'</div>'+
     '<div class="cfg-save-msg" id="cfg-app-msg" style="margin-top:6px"></div>';
