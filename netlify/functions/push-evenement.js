@@ -163,7 +163,7 @@ async function traiter(ev) {
     const mots = await sbGet("cartes_mots?select=id&carte_id=eq." + enc(r.id));
     const subs = await abonnements({ comptes: [...comptesBenef], membres: [r.beneficiaire_id] });
     return envoyer(subs, { title: "💌 Les membres de " + nomAsso + " vous ont envoyé une carte",
-      body: court(r.titre, 90) + " · " + (mots.length > 1 ? mots.length + " mots vous attendent. " : mots.length ? "Un mot vous attend. " : "") + "Ouvrez votre espace pour découvrir votre carte.",
+      body: court(r.titre, 90) + " · " + (mots.length > 1 ? mots.length + " mots vous attendent. " : mots.length ? "Un mot vous attend. " : "") + "Ouvrez votre espace pour découvrir votre carte." + (r.don_id ? " Votre enveloppe vous attend aussi : confirmez sa réception." : ""),
       url: APP + "/?onglet=accueil#app", tag: "carte-" + r.id });
   }
   if (t === "votes") {
@@ -208,6 +208,9 @@ async function traiter(ev) {
     if (!r.beneficiaire_id) return { ignore: "pas de bénéficiaire" };
     const subs = await abonnements({ comptes: await comptesDeMembres([r.beneficiaire_id]), membres: [r.beneficiaire_id] });
     if (r.statut === "a_verser") return { ignore: "pas encore versée" };
+    // Remise avec une carte de soutien (même événement) : la notification de la carte suffit
+    const carteLiee = await sbGet("cartes_soutien?select=id,statut&don_id=eq." + enc(r.id));
+    if (carteLiee.length && carteLiee[0].statut === "remise") return { ignore: "remise avec la carte de soutien" };
     return envoyer(subs, { title: "✉️ Enveloppe remise — " + nomAsso,
       body: "Une enveloppe de " + montant(r.montant, devise) + " vous a été remise" + (r.motif ? " · " + court(r.motif, 80) : "") + ". Confirmez la réception dans votre espace.",
       url: APP + "/?onglet=finances#app", tag: "don-" + r.id });

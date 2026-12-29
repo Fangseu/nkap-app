@@ -28,6 +28,9 @@ previewDon=prvDon;
 var _addDonEnCours=false;
 addDon=function(){
   var benefId=gV("don-benef"),montant=+E("don-mt").value,date=E("don-dt").value,motif=gV("don-mo");
+  // Circonstance + carte de soutien liée (70-cartes-enveloppes.js)
+  var circ=gV("don-circ")||null,avecCarte=!!(E("don-carte")&&E("don-carte").checked);
+  if(!motif&&circ&&typeof NK_CARTES!=="undefined"&&NK_CARTES[circ])motif=NK_CARTES[circ].nom;
   if(!benefId||!montant||!date){alert("Remplissez tous les champs.");return;}
   if(montant<=0){alert("Montant invalide.");return;}
   var contrib=MC.filter(function(m){return m.statut==="actif"&&m.id!==benefId;});
@@ -43,12 +46,14 @@ addDon=function(){
         "\n\nL'enveloppe peut être enregistrée, mais le versement sera refusé tant que leurs soldes ne suffisent pas.\nEnregistrer quand même ?")){
       _addDonEnCours=false;return;
     }
-    return sb.from("dons").insert({association_id:CA.id,beneficiaire_id:benefId,montant:montant,date_don:date,motif:motif||null,statut:"a_verser"}).select().single().then(function(r){
+    return sb.from("dons").insert({association_id:CA.id,beneficiaire_id:benefId,montant:montant,date_don:date,motif:motif||null,circonstance:circ,statut:"a_verser"}).select().single().then(function(r){
       _addDonEnCours=false;
       if(r.error){toastErr("Erreur : "+r.error.message);return;}
       sH("don-preview","");
-      ["don-benef","don-mt","don-mo"].forEach(function(id){var el=E(id);if(el)el.value="";});
-      if(envPeutVerser()&&date<=td()&&confirm("✅ Enveloppe enregistrée (à verser).\n\nLa remettez-vous maintenant ? Les fonds d'adhésion seront débités aujourd'hui.")){
+      ["don-benef","don-mt","don-mo","don-circ"].forEach(function(id){var el=E(id);if(el)el.value="";});
+      if(typeof envCarteZone==="function")envCarteZone();
+      if(avecCarte&&typeof envCarteOuvrir==="function")envCarteOuvrir(r.data,circ);
+      if(envPeutVerser()&&date<=td()&&confirm("✅ Enveloppe enregistrée (à verser).\n\nLa remettez-vous maintenant ? Les fonds d'adhésion seront débités aujourd'hui."+(avecCarte?"\n\nLa carte de soutien n'a pas encore de mots : elle restera ouverte pour que les membres signent, puis vous la remettrez depuis la Discussion.":""))){
         if(hasPerm("dons-liste"))G("dons-liste");
         envOuvrirVersement(r.data.id);
         return;

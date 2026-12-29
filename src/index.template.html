@@ -894,6 +894,8 @@
           <div class="form-group"><label>Bénéficiaire</label><select id="don-benef"></select></div>
           <div class="form-group"><label>Montant (€)</label><input type="number" id="don-mt" placeholder="200" min="0" oninput="previewDon()"></div>
           <div class="form-group"><label>Date prévue de remise</label><input type="date" id="don-dt"></div>
+          <div class="form-group" style="grid-column:1/-1"><label>Circonstance</label><select id="don-circ" onchange="envCarteZone()"><option value="">Aucune en particulier (accueil de réunion…)</option><option value="naissance">Naissance</option><option value="deuil">Deuil</option><option value="mariage">Mariage</option><option value="maladie">Maladie</option><option value="anniversaire">Anniversaire</option><option value="reussite">Réussite</option><option value="merci">Remerciement</option><option value="autre">Autre événement</option></select></div>
+          <div id="don-carte-zone" style="grid-column:1/-1"></div>
           <div class="form-group" style="grid-column:1/-1"><label>Motif</label><input type="text" id="don-mo" placeholder="Ex : accueil réunion, décès, naissance..."></div>
         </div>
         <div id="don-preview" style="margin-top:12px"></div>
@@ -2214,5 +2216,5 @@
 </div>
 
 </body>
-<script>@@INCLUDE js/50-mobile-raccourcis.js js/51-assistant-ia.js js/52-notifications-push.js js/53-fetes.js js/54-demarrage.js js/55-configuration-onglets.js js/56-historique.js js/57-acces-support.js js/58-abonnement.js js/59-vente-argent-membres.js js/60-mot-de-passe-provisoire.js js/61-enveloppes-versement.js js/62-export-excel.js js/63-acces-provisoires.js js/64-mes-echeances.js js/65-photo-membre.js js/66-apparence.js js/67-nouveautes.js js/68-cartes.js js/69-visuels.js@@</script>
+<script>@@INCLUDE js/50-mobile-raccourcis.js js/51-assistant-ia.js js/52-notifications-push.js js/53-fetes.js js/54-demarrage.js js/55-configuration-onglets.js js/56-historique.js js/57-acces-support.js js/58-abonnement.js js/59-vente-argent-membres.js js/60-mot-de-passe-provisoire.js js/61-enveloppes-versement.js js/62-export-excel.js js/63-acces-provisoires.js js/64-mes-echeances.js js/65-photo-membre.js js/66-apparence.js js/67-nouveautes.js js/68-cartes.js js/69-visuels.js js/70-cartes-enveloppes.js@@</script>
 </html>
