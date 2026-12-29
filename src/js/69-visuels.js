@@ -2,7 +2,7 @@
 // VISUELS ANIMÉS (29/12/2026) — images et vidéos dans landing/visuels/
 // Réglage par association : associations.apparence {banniere, tour, cartes}
 // (sql/2026-12-29_apparence.sql), choisi dans Configuration → Association → Apparence.
-//  1. Bannière en haut de l'Accueil de l'espace membre (aucune par défaut).
+//  1. Bannière en fond de la carte profil de l'espace membre, visible sur tous les onglets (aucune par défaut).
 //  2. Scène plein écran « C'est ton tour » quand le bureau a versé un gain de
 //     tontine pas encore confirmé (une fois par versement, localStorage).
 //  3. Cartes de soutien : vidéo papier découpé ou luxe noir et or à la place du dessin.
@@ -33,15 +33,11 @@ function _nkVisCss(){
   if(E('nk-vis-css'))return;
   var s=document.createElement('style');s.id='nk-vis-css';
   s.textContent=
-    // Bannière espace membre
-    '#nk-ban{position:relative;height:150px;border-radius:8px;overflow:hidden;margin:0 0 14px;background:#2a2118 center/cover no-repeat}'+
-    '#nk-ban::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.6))}'+
-    '#nk-ban .nk-ban-asso{position:absolute;left:16px;right:16px;bottom:14px;z-index:1;display:flex;align-items:center;gap:12px;color:#fff}'+
-    '#nk-ban .nk-ban-logo{width:44px;height:44px;border-radius:50%;flex-shrink:0;overflow:hidden;background:#fff;color:#1d1a16;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;border:2px solid rgba(255,255,255,.85)}'+
-    '#nk-ban .nk-ban-logo img{width:100%;height:100%;object-fit:cover}'+
-    '#nk-ban b{display:block;font-family:var(--nk-serif,Georgia,serif);font-size:21px;font-weight:600;line-height:1.15;text-shadow:0 1px 6px rgba(0,0,0,.45);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
-    '#nk-ban span{font-size:12.5px;opacity:.9}'+
-    '@media(min-width:900px){#nk-ban{height:190px}}'+
+    // Bannière = fond de la carte profil de l'espace membre
+    '.nk-profil-ban{background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;min-height:120px;box-shadow:none!important}'+
+    '.nk-profil-ban div,.nk-profil-ban span:not(.badge){color:#fff!important;text-shadow:0 1px 4px rgba(0,0,0,.55)}'+
+    '.nk-profil-ban>button{background:rgba(255,255,255,.92)!important;color:#1d1a16!important;border-color:transparent!important}'+
+    '@media(min-width:900px){.nk-profil-ban{min-height:150px}}'+
     // Scène « C'est ton tour »
     '#nk-tour{position:fixed;inset:0;z-index:4100;background:#120d08;color:#fff;display:flex;flex-direction:column;overflow:hidden}'+
     '#nk-tour video,#nk-tour .nk-tour-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}'+
@@ -74,22 +70,16 @@ function _nkVisCss(){
 }
 
 // ── 1. Bannière de l'espace membre ──
-function _nkLogoHTML(){
-  var nomA=(CA&&CA.nom)||'';
-  var ini=nomA.split(/\s+/).filter(Boolean).slice(0,2).map(function(w){return w.charAt(0);}).join('').toUpperCase()||'?';
-  var url=String((CA&&CA.logo_url)||'');
-  var ok=/^data:image\//i.test(url)||/^https:\/\//i.test(url);
-  return ok?'<img src="'+esc(url)+'" alt="" onerror="this.parentNode.textContent=\''+escJs(ini)+'\'">':esc(ini);
-}
+// La bannière sert de fond à la carte du profil (nom, photo, « Membre de… »),
+// juste au-dessus des onglets : elle reste visible quel que soit l'onglet.
 function nkBanniereMembre(){
-  var panel=E('mbt-accueil');if(!panel||!window.CA)return;
-  var k=nkApparence('banniere'),ex=E('nk-ban');
-  if(!k){if(ex)ex.remove();return;}
+  var ancien=E('nk-ban');if(ancien)ancien.remove();
+  var nav=E('mb-tabs-nav'),carte=nav&&nav.previousElementSibling;if(!carte||!window.CA)return;
+  var k=nkApparence('banniere');
+  if(!k){carte.classList.remove('nk-profil-ban');carte.style.backgroundImage='';return;}
   _nkVisCss();
-  if(!ex){ex=document.createElement('div');ex.id='nk-ban';}
-  if(panel.firstChild!==ex)panel.insertBefore(ex,panel.firstChild);
-  ex.style.backgroundImage='url('+NK_VIS+'bannieres/'+k+'.webp)';
-  ex.innerHTML='<div class="nk-ban-asso nk-garder-emoji"><div class="nk-ban-logo">'+_nkLogoHTML()+'</div><div style="min-width:0"><b>'+esc(CA.nom||'')+'</b><span>Espace membre</span></div></div>';
+  carte.classList.add('nk-profil-ban');
+  carte.style.backgroundImage='linear-gradient(90deg,rgba(15,10,5,.80),rgba(15,10,5,.50) 55%,rgba(15,10,5,.15)),url('+NK_VIS+'bannieres/'+k+'.webp)';
 }
 
 // ── 2. Scène « C'est ton tour » ──
